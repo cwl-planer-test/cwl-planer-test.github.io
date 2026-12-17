@@ -123,6 +123,13 @@ function warStats(rows,scope,league,put){
   put(league?"league":"war",scope,player(r[1]),v);
  }
 }
+function validateRaidRows(rows){
+ const count=num(rows[0][8],52,1);
+ check(new Set(rows.map(r=>r[1])).size===rows.length);
+ for(const r of rows)check(r[8]===count&&num(r[3])+num(r[4])===num(r[5])+num(r[6])&&
+  num(r[7],count)<=count&&num(r[2])>=0&&r[3]<=5*r[7]&&r[4]<=r[7]);
+ return count;
+}
 function members(book,clan,scope,put){
  check(book.length===3&&book.every((s,i)=>s.name===["All Members","Units","Equipment"][i]));
  const byTag=new Map();
@@ -151,13 +158,24 @@ function members(book,clan,scope,put){
  for(const [t,v] of byTag)put("member",scope,t,v);
 }
 // Workbook boundaries matter for multi-sheet CWL and member exports.
-export function classifyBooks(books,clan){
- const history=[],extra=[];
+export function classifyBooks(books,clan,{automatic=false}={}){
+ const history=[],extra=[],skipped=[],blockedFamilies=new Set();
  for(const {workbook:book,index} of books){
   const first=book[0],head=first.rows[0];
   const kind=head[4]==="War ID"?(head[5]==="Attack Order"?"log":"miss"):
    Object.keys(headers).find(k=>headers[k].every((v,i)=>head[i]===v));
   check(labels[kind],"Unbekanntes ClashPerk-Tabellenformat.");
+  // Explicitly foreign workbooks can be excluded without weakening the
+  // canonical war parser. Mixed or unexplained clan tags still fail closed.
+  const sheetTags=new Set(book.map(s=>/#([A-Z0-9]+)\)/.exec(s.name)?.[1]).filter(Boolean).map(t=>"#"+t));
+  const rowTags=kind==="log"?new Set(first.rows.slice(1).map(r=>r[16])):new Set();
+  const declaredTags=new Set([...sheetTags,...rowTags]);
+  if(automatic&&declaredTags.size===1&&!declaredTags.has(clan)&&
+     /^#[0289PYLQGRJCUV]{3,15}$/.test([...declaredTags][0])){
+   skipped.push({index,label:labels[kind],reason:"Export gehört zu einem anderen Clan"});
+   continue;
+  }
+  try{
   for(const s of book){
    const match=/#([A-Z0-9]+)\)/.exec(s.name);
    if(match)check("#"+match[1]===clan,"Excel-Datei gehört zu einem anderen Clan.");
@@ -171,10 +189,21 @@ export function classifyBooks(books,clan){
   check(book.length===1||kind==="member"||kind==="league");
   const rows=verify(first,kind,clan);
   extra.push({index,kind,book,rows,label:labels[kind]});
+  }catch(error){
+   if(!automatic||["log","miss"].includes(kind))throw error;
+   blockedFamilies.add(evidenceFamily(kind));
+   skipped.push({index,label:labels[kind],reason:error.message});
+  }
  }
- return {history,extra};
+ const safeExtra=extra.filter(item=>{
+  if(!blockedFamilies.has(evidenceFamily(item.kind)))return true;
+  skipped.push({index:item.index,label:item.label,reason:"Zusammengehörige Exportdatei ist ungültig"});
+  return false;
+ });
+ return {history,extra:safeExtra,skipped};
 }
-export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false}={}){
+const evidenceFamily=kind=>["capital","raid"].includes(kind)?"capital/raid":kind;
+export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false,includeHits=true}={}){
  const byKey=new Map(),notes=[],skipped=[],weekends=new Map();
  function put(kind,scope,subject,data){
   const key=[kind,scope,subject].join("|"),old=byKey.get(key);
@@ -183,7 +212,7 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
   if(old)check(Object.entries(fields).every(([k,v])=>!Object.hasOwn(old.data,k)||old.data[k]===v),"Abweichende Werte für denselben Beleg.");
   byKey.set(key,{kind,scope,subject,data:{...old?.data,...fields}});
  }
- for(const e of parsed.events||[]){
+ for(const e of includeHits?parsed.events||[]:[]){
   put("hit",e.war_key,String(e.globalOrder),{home:e.home,attacker:e.attacker_tag,defender:e.defender_tag,
    th:e.attacker_th,targetTh:e.defender_th,position:e.position,target:e.target,gained:e.gained,
    stars:e.stars,destruction:e.reportedDestruction,league:e.clanLeague,enemyLeague:e.opponentLeague});
@@ -221,10 +250,7 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    }
    scope=[...weekends.keys()].sort().filter((_,i,a)=>!i||i===a.length-1).join(" – ");
   }else if(kind==="raid"){
-   const count=num(rows[0][8],52,1);
-   check(new Set(rows.map(r=>r[1])).size===rows.length);
-   for(const r of rows)check(r[8]===count&&num(r[3]) + num(r[4])===num(r[5])+num(r[6])&&
-    num(r[7],count)<=count&&num(r[2])>=0);
+   const count=validateRaidRows(rows);
    const match=[...weekends].filter(([,w])=>w.loot===sum(rows,2)&&w.attacks===sum(rows,5));
    if(count===1){
     if(match.length!==1)throw new UnresolvedScope("Für einzelne Raids den abgeschlossenen, eindeutig passenden Clankapital-Export mit auswählen.");
@@ -260,4 +286,86 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
   }
  }
  return {facts:[...byKey.values()],notes,skipped};
+}
+
+// Independent supplementary families are evaluated as complete groups.
+// Never pick a winner among contradictory copies; capital and raid depend
+// on each other and must remain in the same group. Canonical hits are
+// validated separately and are never discarded by this helper.
+// Undated snapshot keys cover the entire normalized export, not file name,
+// upload time or row order. Numbers are represented as exact decimal strings
+// with at most six fractional digits, mirrored by the server.
+const lex=(a,b)=>a<b?-1:a>b?1:0;
+const canonicalNumber=n=>{
+ check(Number.isFinite(n)&&Math.abs(n)<=1e12&&Number(n.toFixed(6))===n,"Unbekannte Zahlenpräzision.");
+ return n.toFixed(6).replace(/\.?0+$/,"")||"0";
+};
+async function undatedSnapshot(item,clan){
+ const {kind,book,rows}=item;
+ check(["war","raid"].includes(kind)&&book[0].name.endsWith("("+clan+")"));
+ const facts=[];
+ const put=(kind,scope,subject,data)=>{
+  check(!facts.some(f=>f.subject===subject),"Doppelter Spieler im Zusatzexport.");
+  facts.push({kind,subject,data});
+ };
+ if(kind==="war")warStats(rows,"",false,put);
+ else{
+  check(validateRaidRows(rows)>1);
+  for(const r of rows)put(kind,"",player(r[1]),values(r,{loot:2,limit:3,bonus:4,attacks:5,missed:6,participation:7,weekends:8}));
+ }
+ const canonical=JSON.stringify([kind,facts.slice().sort((a,b)=>lex(a.subject,b.subject))
+  .map(f=>[f.subject,Object.entries(f.data).sort(([a],[b])=>lex(a,b)).map(([key,n])=>[key,canonicalNumber(n)])])]);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical))),
+  b=>b.toString(16).padStart(2,"0")).join("");
+ return facts.map(f=>({...f,scope:"u:"+hash}));
+}
+export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now(),skipped=[]}={}){
+ const base=collectEvidence(parsed,[],clan,{now,automatic:true});
+ const result={facts:[...base.facts],notes:[],skipped:[...skipped]};
+ for(const item of skipped)result.notes.push(item.label+" · nicht übernommen: "+item.reason);
+ const families=new Map();
+ for(const item of extra){
+  const key=evidenceFamily(item.kind);
+  if(!families.has(key))families.set(key,[]);
+  families.get(key).push(item);
+ }
+ for(const items of families.values()){
+  try{
+   const undated=items.filter(item=>item.rows.length&&(item.kind==="war"||item.kind==="raid"&&item.rows[0][8]!==1));
+   const part=collectEvidence(parsed,items.filter(i=>!undated.includes(i)),clan,{now,automatic:true,includeHits:false});
+   const snapshots=await Promise.all(undated.map(i=>undatedSnapshot(i,clan)));
+   const unique=new Map();
+   for(const facts of snapshots)for(const fact of facts)
+    unique.set([fact.kind,fact.scope,fact.subject].join("|"),fact);
+   result.facts.push(...part.facts,...unique.values());
+   result.notes.push(...part.notes,...undated.map(i=>i.label+" · "+i.rows.length+" Zeilen · Zeitraum unbekannt (getrennte Speicherung)"));
+   result.skipped.push(...part.skipped);
+  }catch(error){
+   // A bad or contradictory family cannot contribute any partial facts.
+   // Preserve the error, not the underlying workbook contents.
+   for(const item of items){
+    const reason="Zusammengehörige Belege nicht übernommen: "+error.message;
+    result.skipped.push({index:item.index,label:item.label,reason});
+    result.notes.push(item.label+" · "+reason);
+   }
+  }
+ }
+ return result;
+}
+
+// A CWL group is indivisible: rankings and player aggregates use the
+// round-one anchor, while defenses use individual war keys.
+export function evidenceForWars(facts,allowed,excluded){
+ const eligible=key=>allowed.has(key)&&!excluded.has(key);
+ const rounds=facts.filter(f=>f.kind==="round");
+ const anchors=new Map(rounds.map(f=>[f.scope,f.data.anchor]));
+ const blocked=new Set(rounds.filter(f=>!eligible(f.scope)).map(f=>f.data.anchor));
+ const selected=facts.filter(f=>{
+  if(!f.scope.startsWith("cp:"))return true;
+  if(!eligible(f.scope))return false;
+  if(f.kind==="hit")return true;
+  const anchor=["ranking","league"].includes(f.kind)?f.scope:anchors.get(f.scope);
+  return !!anchor&&!blocked.has(anchor);
+ });
+ return {facts:selected,omittedLeagueGroups:blocked.size};
 }
