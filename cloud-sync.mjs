@@ -14,6 +14,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_n8kITw3GOi6cCeOA_jQPDg_0bZa0Eok";
 if(location.origin!=="https://cwl-planer-test.github.io")throw Error("Falsche Testadresse");
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,
  {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'cwl-staging-auth-v1'}});
+window.__cwlStagingSb=sb;
 for(const action of ["signUp","resetPasswordForEmail","updateUser"])
  sb.auth[action]=async()=>({data:{},error:new Error("In der Testumgebung gesperrt")});
 const $=id=>document.getElementById(id);
