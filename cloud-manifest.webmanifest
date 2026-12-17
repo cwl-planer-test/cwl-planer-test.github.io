@@ -1,0 +1,27 @@
+{
+  "id": "./cloud-app.html",
+  "name": "CWL Planer – TESTUMGEBUNG",
+  "short_name": "CWL TEST",
+  "description": "Isolierter ClashPerk-Test. Keine Echtdaten.",
+  "lang": "de",
+  "start_url": "./cloud-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0d14",
+  "theme_color": "#0b1220",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./brand-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
