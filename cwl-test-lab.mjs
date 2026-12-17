@@ -29,7 +29,8 @@ async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(erro
 async function run(fn){if(state.busy)return;state.busy=true;try{await fn();state.msg=state.msg||""}catch(e){state.msg="Fehler: "+e.message;state.err=true}finally{state.busy=false;render()}}
 async function reload(){state.clans=await rpc("cwl_lab_list_clans");
  if(!state.clans.find(c=>c.id===state.selected))state.selected=state.clans[0]?.id||null;
- state.snaps=state.selected?await rpc("cwl_lab_snapshots",{p_clan:state.selected}):[]}
+ state.snaps=state.selected?await rpc("cwl_lab_snapshots",{p_clan:state.selected}):[];
+ state.sync=state.selected?await rpc("cwl_lab_sync_status",{p_clan:state.selected}):{}}
 const sel=()=>state.clans.find(c=>c.id===state.selected);
 function render(){
  if(!panel)return;const c=sel();const root=el("div",{class:"lab-wrap"});
@@ -47,6 +48,15 @@ function render(){
  root.append(el("h3",{},"Praxisclan anlegen"),name,tag,el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
   await rpc("cwl_lab_create_practice_clan",{p_name:name.value,p_tag:tag.value});state.msg="Praxisclan angelegt. Wählen Sie ihn oben im normalen Clanwechsel.";state.err=false;await reload()})},"Anlegen")));
  if(c){
+  const st=state.sync||{};
+  root.append(el("h3",{},`Echte Clash-API (nur lesend): ${c.name}`),
+   el("p",{class:"lab-meta"},`Quelle „live“ nur hier, nie mit simulierten Daten gemischt. Unterstützt: Mitglieder, laufender Krieg. Nicht unterstützt: CWL-Gruppe, Raid, Ranked, Kriegslog. Letzter Erfolg: ${fmt(st.lastOkAt)} · Läufe: ${st.runs||0}${st.lastError?" · Fehler: "+st.lastError:""}`),
+   st.summary?el("p",{class:"lab-meta"},`Letztes Ergebnis: ${st.summary.members??"?"} Mitglieder, Krieg: ${st.summary.currentWar??"?"}${st.summary.war?" ("+st.summary.war.result+")":""}`):null,
+   el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
+    const {data,error}=await sb.functions.invoke("coc-lab-sync",{body:{clanId:c.id}});
+    if(error&&!data)throw Error(error.message);
+    if(data&&data.ok===false)throw Error(data.error);
+    state.msg=`Sync erfolgreich: ${data.summary.members} Mitglieder, Krieg: ${data.summary.currentWar}`;state.err=false;await reload()})},"Jetzt synchronisieren")));
   root.append(el("h3",{},`Zurücksetzen: ${c.name}`),el("p",{class:"lab-meta"},"Betrifft nur die gewählten Datensätze dieses Clans. Konten, Mitgliedschaften und Einladungen bleiben."));
   for(const[id,label,desc]of SETS)root.append(el("label",{},el("input",{type:"checkbox","data-set":id,onchange:()=>{state.preview=null;render()}}),el("span",{},el("b",{},label),el("br"),el("small",{class:"lab-meta"},desc))));
   root.append(el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
