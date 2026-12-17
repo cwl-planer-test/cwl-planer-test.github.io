@@ -111,7 +111,7 @@ function simSection(){
 async function initSim(){try{const m=await import("./cwl-lab-sim.mjs");simMod=m;state.simList=Object.entries(m.SCENARIOS).map(([k,v])=>[k,v.title]);
  state.simName=state.simName||state.simList[0][0];state.simDesc=m.SCENARIOS[state.simName].description}catch{}}
 async function open(){
- if(panel)return;panel=el("div",{id:"cwl-lab-panel",role:"dialog","aria-label":"TEST-Labor"});document.body.append(panel);
+ if(panel)return;panel=el("div",{id:"cwl-lab-panel",role:"dialog","aria-label":"TEST-Labor"});document.body.append(panel);panel.append(el("p",{class:"lab-meta"},"TEST-Labor wird geladen …"));
  await initSim();await run(async()=>{state.who=await rpc("cwl_lab_whoami");try{state.stand=await (await fetch("./stand.json",{cache:"no-store"})).json()}catch{}await reload()})}
 function mount(){
  const grid=document.querySelector('#view-more [data-more-action="help"]');if(!grid||document.getElementById("cwl-lab-tile"))return;
