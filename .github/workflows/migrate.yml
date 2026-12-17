@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: dry-run (Standard) oder apply
+        description: dry-run (Standard) oder apply (Probelauf + Anwenden)
         type: choice
         options: [dry-run, apply]
         default: dry-run
@@ -25,8 +25,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Migrationen ausführen
+      # Probelauf: alle offenen Migrationen als ein Bündel in EINER Transaktion, am Ende Rollback (nichts bleibt bestehen).
+      - name: Probelauf (Rollback)
         env:
           TEST_DB_URL: ${{ secrets.TEST_DB_URL }}
-          MODE: ${{ inputs.mode }}
-        run: node migrate/apply.cjs migrations "$MODE"
+        run: node migrate/apply.cjs migrations dry-run
+      # Bei mode=apply folgt nur nach bestandenem Probelauf derselbe Bündel-Lauf mit Commit (eine Genehmigung für beides).
+      - name: Anwenden (atomar, nur nach bestandenem Probelauf)
+        if: inputs.mode == 'apply'
+        env:
+          TEST_DB_URL: ${{ secrets.TEST_DB_URL }}
+        run: node migrate/apply.cjs migrations apply

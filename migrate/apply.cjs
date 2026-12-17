@@ -14,17 +14,24 @@ say(`Ziel: Test-Projekt ${g.TEST_REF} (${t.kind}); Modus ${mode}; ${list.length}
 // Serverseitig erneut prüfen: Staging-Marker muss existieren, sonst Abbruch (Produktion hat ihn nicht).
 const mk=psql(["-At","-c","select to_regprocedure('cwl_staging_pstthfgrkoklqstyftnx.rotate_logins()') is not null"]).trim();
 if(mk!=="t")throw new Error("ABGEBROCHEN: Staging-Marker fehlt – das ist nicht das Test-Projekt");
-psql(["-c","create table if not exists cwl_staging_pstthfgrkoklqstyftnx.applied_migrations(name text primary key,sha256 text not null check(sha256~'^[0-9a-f]{64}$'),applied_at timestamptz not null default now()); revoke all on cwl_staging_pstthfgrkoklqstyftnx.applied_migrations from public,anon,authenticated,service_role;"]);
-const done=new Map(psql(["-At","-F","|","-c","select name,sha256 from cwl_staging_pstthfgrkoklqstyftnx.applied_migrations"]).split("\n").filter(Boolean).map(l=>l.split("|")));
+const exists=psql(["-At","-c","select to_regclass('cwl_staging_pstthfgrkoklqstyftnx.applied_migrations') is not null"]).trim()==="t";
+const rows=()=>exists?new Map(psql(["-At","-F","|","-c","select name,sha256 from cwl_staging_pstthfgrkoklqstyftnx.applied_migrations"]).split("\n").filter(Boolean).map(l=>l.split("|"))):new Map();
+const done=rows();
 for(const m of done.keys())if(!list.some(x=>x.name===m))say(`Hinweis: angewendete Migration ${m} fehlt im Paket (unkritisch, Historie)`);
-let applied=0;
+const pending=[];
 for(const m of list){
  const h=done.get(m.name);
  if(h&&h!==m.sha256)throw new Error(`ABGEBROCHEN: ${m.name} wurde nach Anwendung verändert (Prüfsumme). Neue Migration anlegen, nie alte ändern.`);
  if(h){say(`✓ ${m.name} bereits angewendet`);continue;}
- if(mode==="dry-run"){say(`→ ${m.name} würde angewendet (Trockenlauf)`);continue;}
- psql(["--single-transaction","-f",path.join(dir,m.name),"-c",`insert into cwl_staging_pstthfgrkoklqstyftnx.applied_migrations(name,sha256) values('${m.name}','${m.sha256}')`]);
- say(`✔ ${m.name} angewendet`);applied++;
+ pending.push(m);say(`→ ${m.name} ${mode==="apply"?"wird angewendet":"wird im Probelauf geprüft"}`);
 }
-say(mode==="apply"?`Fertig: ${applied} neu angewendet.`:"Trockenlauf beendet, nichts verändert (außer Tabelle applied_migrations).");
+if(pending.length){
+ // Ein Bündel, eine Transaktion: dry-run = echter Lauf mit Rollback, apply = derselbe Lauf mit Commit.
+ const out=psql(["-f","-"],g.buildScript(pending,mode,dir));
+ say(out.split("\n").filter(l=>l.trim()&&!/^(BEGIN|COMMIT|ROLLBACK|CREATE|REVOKE|INSERT)/.test(l)).join(" | ").slice(0,600));
+ if(mode==="dry-run"){ // Beweis: nichts ist bestehen geblieben
+  const after=rows();if(after.size!==done.size||(!exists&&psql(["-At","-c","select to_regclass('cwl_staging_pstthfgrkoklqstyftnx.applied_migrations') is not null"]).trim()==="t"))throw new Error("Probelauf hat Änderungen hinterlassen – abgebrochen");
+ }
+}
+say(mode==="apply"?`Fertig: ${pending.length} Migration(en) atomar angewendet.`:`Probelauf bestanden (${pending.length} offen), vollständig zurückgerollt – nichts verändert.`);
 if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,"### TEST-Migrationen\n"+log.map(l=>"- "+l).join("\n")+"\n");

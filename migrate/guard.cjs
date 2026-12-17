@@ -38,4 +38,20 @@ function loadManifest(dir){
  for(const f of files)if(!seen.has(f))throw new Error("Datei nicht im Manifest: "+f);
  return out;
 }
-module.exports={TEST_REF,LIVE_REF,checkDbUrl,loadManifest,sha,NAME};
+// Erzeugt das psql-Skript für alle noch offenen Migrationen in EINER Transaktion (Bündel):
+// dry-run endet mit rollback (nichts bleibt bestehen), apply mit commit. Fehler => psql bricht ab => Rollback.
+function buildScript(pending,mode,dir){
+ if(!["dry-run","apply"].includes(mode))throw new Error("Modus: dry-run|apply");
+ const s=["\\set ON_ERROR_STOP on","begin;",
+  "create table if not exists cwl_staging_pstthfgrkoklqstyftnx.applied_migrations(name text primary key,sha256 text not null check(sha256~'^[0-9a-f]{64}$'),applied_at timestamptz not null default now());",
+  "revoke all on cwl_staging_pstthfgrkoklqstyftnx.applied_migrations from public,anon,authenticated,service_role;"];
+ for(const m of pending){
+  if(!NAME.test(m.name)||!/^[0-9a-f]{64}$/.test(m.sha256))throw new Error("Ungültige Migration");
+  s.push(`\\echo >>> ${m.name}`,`\\i ${path.join(dir,m.name)}`,
+   `insert into cwl_staging_pstthfgrkoklqstyftnx.applied_migrations(name,sha256) values('${m.name}','${m.sha256}');`);
+ }
+ s.push("select 'in Transaktion erfasst: '||count(*) as pruefung from cwl_staging_pstthfgrkoklqstyftnx.applied_migrations;");
+ s.push(mode==="apply"?"commit;":"rollback;");
+ return s.join("\n")+"\n";
+}
+module.exports={buildScript,TEST_REF,LIVE_REF,checkDbUrl,loadManifest,sha,NAME};
