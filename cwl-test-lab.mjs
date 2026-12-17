@@ -48,6 +48,7 @@ function render(){
  root.append(el("h3",{},"Praxisclan anlegen"),name,tag,el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
   await rpc("cwl_lab_create_practice_clan",{p_name:name.value,p_tag:tag.value});state.msg="Praxisclan angelegt. Wählen Sie ihn oben im normalen Clanwechsel.";state.err=false;await reload()})},"Anlegen")));
  if(c){
+  root.append(simSection());
   const st=state.sync||{};
   root.append(el("h3",{},`Echte Clash-API (nur lesend): ${c.name}`),
    el("p",{class:"lab-meta"},`Quelle „live“ nur hier, nie mit simulierten Daten gemischt. Unterstützt: Mitglieder, laufender Krieg. Nicht unterstützt: CWL-Gruppe, Raid, Ranked, Kriegslog. Letzter Erfolg: ${fmt(st.lastOkAt)} · Läufe: ${st.runs||0}${st.lastError?" · Fehler: "+st.lastError:""}`),
@@ -89,9 +90,29 @@ function render(){
  }
  panel.replaceChildren(root);
 }
+let sim=null,simMod=null;
+function simSection(){
+ const box=el("div",{});box.append(el("h3",{},"Simulation (nur Anzeige, schreibt nichts)"),
+  el("p",{class:"lab-meta"},"Quelle: synthetisch. Die Antworten laufen durch die echte Collector-Logik; nichts davon wird als echter Wert gespeichert oder mit der Clash-API vermischt."));
+ const ld=async()=>{simMod||=await import("./cwl-lab-sim.mjs");return simMod};
+ const pick=el("select",{"aria-label":"Szenario",style:"min-height:44px;width:100%;border-radius:10px;background:#101820;color:inherit;border:1px solid #3b4a5c;padding:0 8px"});
+ for(const[k,l]of(state.simList||[]))pick.append(el("option",{value:k,selected:k===state.simName?"":null},l));
+ pick.addEventListener("change",()=>{state.simName=pick.value;state.simDesc=simMod.SCENARIOS[pick.value].description;sim=null;state.simLog=[];render()});
+ const seed=el("input",{type:"text",inputmode:"numeric",value:String(state.simSeed??""),placeholder:"Seed (optional)"});
+ seed.addEventListener("change",()=>{state.simSeed=seed.value;sim=null;state.simLog=[]});
+ const step=async all=>{const m=await ld();if(!sim)sim=m.createSim(state.simName,{seed:state.simSeed!==""&&state.simSeed!=null?Number(state.simSeed):undefined});
+  state.simLog=state.simLog||[];for(let r;(r=sim.step());){state.simLog.push(r);if(!all)break}render()};
+ box.append(pick,el("p",{class:"lab-meta"},state.simDesc||""),seed,
+  el("div",{class:"row"},el("button",{onclick:()=>step(false)},"Schritt"),el("button",{onclick:()=>step(true)},"Alle Schritte"),
+   el("button",{onclick:()=>{sim=null;state.simLog=[];render()}},"Zurücksetzen")));
+ const t=el("table");for(const r of state.simLog||[])t.append(el("tr",{},el("td",{},r.label),
+  el("td",{},r.throws?"abgewiesen: "+r.throws:r.error?"Fehler "+r.error.kind+(r.error.retry?" (wiederholbar)":""):r.members!=null?r.members+" Mitglieder":r.snapshot===null?"kein Stand (noch nicht lesbar)":(r.finalized?"final":"laufend")+(r.missedPlayers!=null?`, ${r.missedPlayers} mit verpasstem Angriff`:"")),el("td",{},r.source)));
+ box.append(t);return box}
+async function initSim(){try{const m=await import("./cwl-lab-sim.mjs");simMod=m;state.simList=Object.entries(m.SCENARIOS).map(([k,v])=>[k,v.title]);
+ state.simName=state.simName||state.simList[0][0];state.simDesc=m.SCENARIOS[state.simName].description}catch{}}
 async function open(){
  if(panel)return;panel=el("div",{id:"cwl-lab-panel",role:"dialog","aria-label":"TEST-Labor"});document.body.append(panel);
- await run(async()=>{state.who=await rpc("cwl_lab_whoami");try{state.stand=await (await fetch("./stand.json",{cache:"no-store"})).json()}catch{}await reload()})}
+ await initSim();await run(async()=>{state.who=await rpc("cwl_lab_whoami");try{state.stand=await (await fetch("./stand.json",{cache:"no-store"})).json()}catch{}await reload()})}
 function mount(){
  const grid=document.querySelector('#view-more [data-more-action="help"]');if(!grid||document.getElementById("cwl-lab-tile"))return;
  const tile=el("button",{type:"button",class:"more-tile",id:"cwl-lab-tile",onclick:open},el("span",{class:"more-tile-symbol","aria-hidden":"true"},"🧪"),
