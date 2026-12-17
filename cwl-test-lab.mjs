@@ -12,7 +12,7 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);
  for(const[k,v]of Object.entries(attrs)){if(v==null)continue;if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}
  for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(String(c)));return e};
 const fmt=t=>t?new Date(t).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):"nie";
-let sb,panel,state={clans:[],selected:null,preview:null,busy:false,msg:"",stand:null};
+let sb,panel,state={sets:new Set(),clans:[],selected:null,preview:null,busy:false,msg:"",stand:null};
 const css=`#cwl-lab-panel{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#0b0f14;color:#e8edf2;font:15px/1.45 system-ui;padding:max(12px,env(safe-area-inset-top)) 14px 40px}
 #cwl-lab-panel .lab-wrap{max-width:760px;margin:0 auto}
 #cwl-lab-panel h2{margin:.2em 0 .1em;font-size:20px}#cwl-lab-panel h3{margin:1.6em 0 .4em;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#9fb3c8}
@@ -58,7 +58,7 @@ function render(){
     if(data&&data.ok===false)throw Error(data.error);
     state.msg=`Sync erfolgreich: ${data.summary.members} Mitglieder, Krieg: ${data.summary.currentWar}`;state.err=false;await reload()})},"Jetzt synchronisieren")));
   root.append(el("h3",{},`Zurücksetzen: ${c.name}`),el("p",{class:"lab-meta"},"Betrifft nur die gewählten Datensätze dieses Clans. Konten, Mitgliedschaften und Einladungen bleiben."));
-  for(const[id,label,desc]of SETS)root.append(el("label",{},el("input",{type:"checkbox","data-set":id,onchange:()=>{state.preview=null;render()}}),el("span",{},el("b",{},label),el("br"),el("small",{class:"lab-meta"},desc))));
+  for(const[id,label,desc]of SETS)root.append(el("label",{},el("input",{type:"checkbox","data-set":id,checked:state.sets.has(id)?"":null,onchange:e=>{e.target.checked?state.sets.add(id):state.sets.delete(id);state.preview=null;render()}}),el("span",{},el("b",{},label),el("br"),el("small",{class:"lab-meta"},desc))));
   root.append(el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
    const sets=[...panel.querySelectorAll("[data-set]:checked")].map(x=>x.dataset.set);
    if(!sets.length)throw Error("Bitte mindestens einen Datensatz wählen");
