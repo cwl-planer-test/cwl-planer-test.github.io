@@ -1,0 +1,32 @@
+name: TEST-Migrationen (nur Test-Supabase)
+# Liegt im Testrepo (Deployment-Ziel). Manuell auslösbar, nur von main, nur mit Genehmigung der Environment "staging-test".
+# Das Secret TEST_DB_URL (Verbindung NUR des Test-Projekts) existiert ausschließlich in dieser Environment.
+# Der Runner lehnt jede Verbindung ab, die nicht eindeutig zum Test-Projekt gehört, und prüft den Staging-Marker in der DB.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run (Standard) oder apply
+        type: choice
+        options: [dry-run, apply]
+        default: dry-run
+permissions:
+  contents: read
+concurrency:
+  group: staging-migrate
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: staging-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Migrationen ausführen
+        env:
+          TEST_DB_URL: ${{ secrets.TEST_DB_URL }}
+          MODE: ${{ inputs.mode }}
+        run: node migrate/apply.cjs migrations "$MODE"

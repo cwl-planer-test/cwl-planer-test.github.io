@@ -1,0 +1,9 @@
+{
+ "project": "pstthfgrkoklqstyftnx",
+ "migrations": [
+  {
+   "name": "0001_lab_sim_ci.sql",
+   "sha256": "8f3d92ab41c625ee820d9c81bd0540492fdf5a0d0574e4e1fe7177a0f1c0788a"
+  }
+ ]
+}
