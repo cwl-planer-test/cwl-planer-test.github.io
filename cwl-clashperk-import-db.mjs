@@ -147,6 +147,35 @@ export async function readAllStatWars(sb,clanId){
  }
  throw Error("Sehr große Historie: Import derzeit gesperrt, damit keine alten Kriege übersehen werden.");
 }
+// Tenant-bound, editor-only read of already stored source observations. Used only to
+// find a UNIQUE existing CWL match or Raid weekend for separately delivered files.
+// A missing RPC or any malformed answer means "no stored context" (fail closed).
+export async function readStoredContext(sb,clanId,existingWars){
+ try{
+  const {data,error}=await sb.rpc("cwl_clashperk_stored_context",{p_clan:clanId});
+  if(error||!data||!Array.isArray(data.hits)||!Array.isArray(data.capital)||
+     data.hits.length>6000||data.capital.length>200)return null;
+  const tag=/^#[0289PYLQGRJCUV]{3,15}$/;
+  const num=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+  const events=[],keys=new Set();
+  for(const h of data.hits){
+   const d=h.data;
+   if(!h||!/^cp:[1-9][0-9]{0,14}$/.test(h.war_key)||!/^[1-9][0-9]{0,2}$/.test(h.order)||!d||typeof d.home!=="boolean"||
+      !tag.test(d.attacker)||!tag.test(d.defender)||!num(d.stars,3)||typeof d.destruction!=="number"||d.destruction<0||d.destruction>100)return null;
+   keys.add(h.war_key);
+   events.push({war_key:h.war_key,globalOrder:Number(h.order),home:d.home,attacker_tag:d.attacker,defender_tag:d.defender,
+    stars:d.stars,reportedDestruction:d.destruction,position:d.position,target:d.target,
+    attacker_th:d.th,defender_th:d.targetTh,gained:d.gained,clanLeague:d.league,opponentLeague:d.enemyLeague});
+  }
+  const wars=existingWars.filter(w=>keys.has(w.war_key)&&w.war_type==="cwl"&&w.source==="import");
+  const weekends=[];
+  for(const c of data.capital){
+   if(!/^20\d\d-\d\d-\d\d$/.test(c.scope)||!c.data||!num(c.data.loot,1e12)||!num(c.data.attacks,1e9))return null;
+   weekends.push([c.scope,{loot:c.data.loot,attacks:c.data.attacks}]);
+  }
+  return {wars,events:events.filter(e=>wars.some(w=>w.war_key===e.war_key)),weekends};
+ }catch{return null}
+}
 function batchPayload(plan,clanTag){
  const payload={
   clanTag:String(clanTag).trim().toUpperCase(),

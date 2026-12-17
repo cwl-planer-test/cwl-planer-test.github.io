@@ -4,7 +4,7 @@ import {loadMemberFormClans,mergeMemberFormClans} from "./cwl-member-form-histor
 import {loadAccessiblePlayerHistory} from "./cwl-player-linked-history.mjs?v=1.21.0";
 import {inspectClashPerkFiles,parseClashPerkSheets,hasClashPerkAttackSheets,parseClashPerkMissedOnly} from "./cwl-clashperk-xlsx.mjs?v=1.74.0";
 import {classifyBooks,collectAutomaticEvidence,evidenceForWars} from "./cwl-clashperk-evidence.mjs?v=1.74.0";
-import {previewClashPerkEvidence,readAllStatWars,planClashPerkMerge,commitClashPerkMerge} from "./cwl-clashperk-import-db.mjs?v=1.74.0";
+import {previewClashPerkEvidence,readAllStatWars,readStoredContext,planClashPerkMerge,commitClashPerkMerge} from "./cwl-clashperk-import-db.mjs?v=1.74.0";
 import {reconcileClashPerkApiHistory,classifyClashPerkApiCandidates,isPotentialClashPerkApiOverlap} from "./cwl-stats-source-reconciliation.mjs?v=1.74.0";
 import {sanitizeSnapshot} from "./cwl-live-core.mjs?v=1.3.6";
 import {computeComparableForm} from "./cwl-comparable-form.mjs?v=1.16.3";
@@ -488,7 +488,9 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       const parsed=!sheets.some(s=>s.rows.length>1)?empty:hasClashPerkAttackSheets(sheets.filter(s=>s.rows.length>1))?
         parseClashPerkSheets(sheets,ctx.clanTag,{existingWars:old}):
         parseClashPerkMissedOnly(sheets.filter(s=>s.rows.length>1),ctx.clanTag,old);
-      const evidence=await collectAutomaticEvidence(parsed,extra,cleanTag(ctx.clanTag),{skipped});
+      const stored=extra.some(i=>i.kind==="league"||i.kind==="raid")?await readStoredContext(sb,clanId,old):null;
+      if(!stillCurrent())throw Error("Clan gewechselt. Bitte Import neu starten.");
+      const evidence=await collectAutomaticEvidence(parsed,extra,cleanTag(ctx.clanTag),{skipped,stored});
       if(!stillCurrent())throw Error("Clan gewechselt.");
       const importedKeys=new Set(parsed.wars.map(w=>w.war_key));
       const overlaps=old.filter(w=>importedKeys.has(w.war_key)||
@@ -528,7 +530,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
         {insert:[],extend:[],skip:[],identical:[],conflicts:[],apiMatched:[],partial:[],attacks:[],missed:[],logicalNew:0};
       const prepare=async candidate=>{
         const excluded=new Set([...candidate.conflicts,...candidate.skip]);
-        const allowed=new Set([...candidate.identical,...candidate.insert.map(w=>w.war_key),...candidate.extend.map(w=>w.war_key)]);
+        const allowed=new Set([...(stored?.wars||[]).map(w=>w.war_key),...candidate.identical,...candidate.insert.map(w=>w.war_key),...candidate.extend.map(w=>w.war_key)]);
         const {facts,omittedLeagueGroups}=evidenceForWars(evidence.facts,allowed,excluded);
         if(!stillCurrent())throw Error("Clan gewechselt.");
         const review=await previewClashPerkEvidence(sb,clanId,cleanTag(ctx.clanTag),{...candidate,facts});

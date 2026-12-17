@@ -203,8 +203,16 @@ export function classifyBooks(books,clan,{automatic=false}={}){
  return {history,extra:safeExtra,skipped};
 }
 const evidenceFamily=kind=>["capital","raid"].includes(kind)?"capital/raid":kind;
-export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false,includeHits=true}={}){
+export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false,includeHits=true,stored=null}={}){
  const byKey=new Map(),notes=[],skipped=[],weekends=new Map();
+ // Previously stored, tenant-bound observations may complete a separately delivered CWL
+ // or single-weekend Raid file. They only add candidates; every match must still be unique,
+ // and the server re-verifies the combined state before commit.
+ const batchWars=new Set((parsed.wars||[]).map(w=>w.war_key));
+ const resolvable=stored?{...parsed,
+  wars:[...(parsed.wars||[]),...stored.wars.filter(w=>!batchWars.has(w.war_key))],
+  events:[...(parsed.events||[]),...stored.events.filter(e=>!batchWars.has(e.war_key))]}:parsed;
+ const storedWeekends=stored?.weekends||[];
  function put(kind,scope,subject,data){
   const key=[kind,scope,subject].join("|"),old=byKey.get(key);
   const fields=Object.fromEntries(Object.entries(data).filter(([,v])=>v!=null));
@@ -251,7 +259,7 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    scope=[...weekends.keys()].sort().filter((_,i,a)=>!i||i===a.length-1).join(" – ");
   }else if(kind==="raid"){
    const count=validateRaidRows(rows);
-   const match=[...weekends].filter(([,w])=>w.loot===sum(rows,2)&&w.attacks===sum(rows,5));
+   const match=[...weekends,...storedWeekends.filter(([date])=>!weekends.has(date))].filter(([,w])=>w.loot===sum(rows,2)&&w.attacks===sum(rows,5));
    if(count===1){
     if(match.length!==1)throw new UnresolvedScope("Für einzelne Raids den abgeschlossenen, eindeutig passenden Clankapital-Export mit auswählen.");
     scope=match[0][0];
@@ -261,7 +269,7 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    scope=day(scopeFor(item,"Belegtes Exportdatum (JJJJ-MM-TT)"),now);
    members(book,clan,scope,put);
   }else if(kind==="league"){
-   scope=leagueFacts(book,clan,parsed,put)+" · 7 abgeglichene Runden";
+   scope=leagueFacts(book,clan,resolvable,put)+" · 7 abgeglichene Runden";
   }else{
    const input=scopeFor(item,"Belegter Zeitraum und Modus (JJJJ-MM-TT/JJJJ-MM-TT/cw oder /alle)");
    check(/^\d{4}-\d\d-\d\d\/\d{4}-\d\d-\d\d\/(cw|alle)$/.test(input),"Zeitraum oder Kriegsart fehlt.");
@@ -319,7 +327,7 @@ async function undatedSnapshot(item,clan){
   b=>b.toString(16).padStart(2,"0")).join("");
  return facts.map(f=>({...f,scope:"u:"+hash}));
 }
-export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now(),skipped=[]}={}){
+export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now(),skipped=[],stored=null}={}){
  const base=collectEvidence(parsed,[],clan,{now,automatic:true});
  const result={facts:[...base.facts],notes:[],skipped:[...skipped]};
  for(const item of skipped)result.notes.push(item.label+" · nicht übernommen: "+item.reason);
@@ -332,7 +340,7 @@ export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now()
  for(const items of families.values()){
   try{
    const undated=items.filter(item=>item.rows.length&&(item.kind==="war"||item.kind==="raid"&&item.rows[0][8]!==1));
-   const part=collectEvidence(parsed,items.filter(i=>!undated.includes(i)),clan,{now,automatic:true,includeHits:false});
+   const part=collectEvidence(parsed,items.filter(i=>!undated.includes(i)),clan,{now,automatic:true,includeHits:false,stored});
    const snapshots=await Promise.all(undated.map(i=>undatedSnapshot(i,clan)));
    const unique=new Map();
    for(const facts of snapshots)for(const fact of facts)
