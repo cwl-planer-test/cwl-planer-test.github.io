@@ -28,6 +28,10 @@
   {
    "name": "0007_plan_restore_donation_samples.sql",
    "sha256": "f0e84a72b57eb60a7c79ddd657e8232dce8a944db02f37a3082bea44e817b599"
+  },
+  {
+   "name": "0008_sim_cwl_archive.sql",
+   "sha256": "7708199e4a9266ee3c1cd595010fe62abd3b274bf5492d853af8ba1e6d099280"
   }
  ]
 }
