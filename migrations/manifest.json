@@ -20,6 +20,14 @@
   {
    "name": "0005_sim_raid.sql",
    "sha256": "22a9b2b89befa5cd8d0ceff7ca12a3d2f287fdc04e1e356ec110dd01c1991445"
+  },
+  {
+   "name": "0006_sim_raid_window.sql",
+   "sha256": "f59b21d60bba29eaca7438e49049179abaefa576c24890716ab1ef6944a62726"
+  },
+  {
+   "name": "0007_plan_restore_donation_samples.sql",
+   "sha256": "f0e84a72b57eb60a7c79ddd657e8232dce8a944db02f37a3082bea44e817b599"
   }
  ]
 }
