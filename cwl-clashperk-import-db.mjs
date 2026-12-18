@@ -191,6 +191,20 @@ function batchPayload(plan,clanTag){
  return payload;
 }
 
+// Server refusals the user can act on. Everything else keeps the generic text (no raw SQL in the UI).
+const REFUSALS=[
+ ["Ambiguous CWL match","Eine CWL-Runde passt zu mehreren gespeicherten Kriegen, die sich nicht unterscheiden lassen. Nichts wurde übernommen. Bitte den zugehörigen CWL Attack Log desselben Zeitraums mit auswählen."],
+ ["Ambiguous weekend","Ein Raid-Wochenende passt zu mehreren gespeicherten Clankapital-Wochenenden mit gleicher Summe. Nichts wurde übernommen. Bitte die Raid-Datei zusammen mit dem Clankapital-Export auswählen."],
+ ["Unverified CWL ranking","Die CWL-Wertung passt nicht zu den sieben gespeicherten Runden. Nichts wurde übernommen. Bitte den vollständigen CWL-Export mit allen Runden auswählen."],
+ ["Unverified war evidence","Belege passen nicht zu den gespeicherten Angriffen des Krieges. Nichts wurde übernommen. Bitte den Krieg und die zugehörigen Dateien prüfen."],
+ ["Source clan changed","Die Belege gehören zu einem anderen ClashPerk-Clan als der gewählte. Nichts wurde übernommen."]
+];
+export function refusalText(error){
+ const m=String(error?.message||"");
+ const hit=REFUSALS.find(([k])=>m.includes(k));
+ return hit?hit[1]:null;
+}
+
 export async function previewClashPerkEvidence(sb,clanId,clanTag,plan){
  const {facts}=plan;
  const {data,error}=await sb.rpc("cwl_clashperk_batch",{
@@ -199,7 +213,7 @@ export async function previewClashPerkEvidence(sb,clanId,clanTag,plan){
  if(error||!data||!data.revision||!["added","enriched","identical","conflicts"].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||
     data.added+data.enriched+data.identical+data.conflicts!==facts.length)
   throw Error(error?.code==="PGRST202"?"Der aktualisierte Import ist noch nicht auf dem Server verfügbar.":
-    "Die Belege konnten nicht bestätigt werden. Bitte Clan, Zeitraum und Werte prüfen.");
+    refusalText(error)||"Die Belege konnten nicht bestätigt werden. Bitte Clan, Zeitraum und Werte prüfen.");
  return data;
 }
 
@@ -232,7 +246,7 @@ export async function commitClashPerkMerge(sb,plan,{
   if(error.code==="PGRST202"||error.code==="42883")
    throw Error("Der aktualisierte ClashPerk-Import ist noch nicht auf dem Server verfügbar. Es wurden keine Daten übernommen.");
   if(plan.review)throw Error(error.code==="40001"?"Die Daten haben sich geändert. Bitte Vorschau neu öffnen.":
-   "Import nicht bestätigt. Bitte Daten neu laden und Zuordnung, Abdeckung und Rechte prüfen.");
+   refusalText(error)||"Import nicht bestätigt. Bitte Daten neu laden und Zuordnung, Abdeckung und Rechte prüfen.");
   const details=String(error.message||"Datenbankfehler").slice(0,230);
   if(details.includes("Stored ClashPerk attack evidence differs")||
      details.includes("Cannot prove complete legacy attack mapping"))

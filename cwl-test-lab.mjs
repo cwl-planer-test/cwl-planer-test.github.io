@@ -24,89 +24,130 @@ const css=`#cwl-lab-panel{position:fixed;inset:0;z-index:2147483000;overflow:aut
 #cwl-lab-panel label{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
 #cwl-lab-panel table{width:100%;border-collapse:collapse;font-size:13px}#cwl-lab-panel td{padding:3px 4px;border-bottom:1px solid #1f2b38}
 #cwl-lab-panel .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#cwl-lab-panel .msg{margin:10px 0;padding:8px 10px;border-radius:8px;background:#14301f}
-#cwl-lab-panel .msg.err{background:#3a1515}`;
+#cwl-lab-panel .msg.err{background:#3a1515}
+#cwl-lab-panel .lab-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#cwl-lab-panel .lab-tabs button.on{background:#25405c;border-color:#5b8fc7;font-weight:700}
+#cwl-lab-panel .lab-source{margin:8px 0;padding:10px 12px;border-radius:10px;background:#101820;border:1px solid #2a3a4c}
+#cwl-lab-panel details{margin:10px 0}#cwl-lab-panel summary{min-height:36px;cursor:pointer;color:#9fb3c8}#cwl-lab-panel .lab-danger summary{color:#f3a3a3}
+#cwl-lab-panel .row h2{flex:1;margin:0}`;
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw Error(error.message);return data}
 async function run(fn){if(state.busy)return;state.busy=true;try{await fn();state.msg=state.msg||""}catch(e){state.msg="Fehler: "+e.message;state.err=true}finally{state.busy=false;render()}}
 async function reload(){state.clans=await rpc("cwl_lab_list_clans");
- if(!state.clans.find(c=>c.id===state.selected))state.selected=state.clans[0]?.id||null;
+ const practice=state.clans.filter(c=>c.kind==="practice");
+ if(!practice.find(c=>c.id===state.selected))state.selected=practice[0]?.id||null;
  state.snaps=state.selected?await rpc("cwl_lab_snapshots",{p_clan:state.selected}):[];
- state.sync=state.selected?await rpc("cwl_lab_sync_status",{p_clan:state.selected}):{}}
-const sel=()=>state.clans.find(c=>c.id===state.selected);
+ state.sync=state.selected?await rpc("cwl_lab_sync_status",{p_clan:state.selected}):{};
+ const sc=state.clans.find(c=>c.kind==="sim");state.simState=sc?await rpc("cwl_lab_sim_state",{p_clan:sc.id}):null}
+const sel=()=>state.clans.find(c=>c.id===state.selected&&c.kind==="practice");
+const simClan=()=>state.clans.find(c=>c.kind==="sim");
+const isPractice=()=>state.who?.scope==="practice";
+const WAR={notInWar:"kein Krieg",preparation:"Vorbereitung",inWar:"läuft",warEnded:"beendet"};
+const SRC={synthetic:"erfunden",recorded:"aufgezeichnet",live:"live"};
+const TABS=[["praxis","Echter Clan"],["sim","Simulation"],["daten","Zurücksetzen & Wiederherstellen"]];
+function tabs(root){
+ const bar=el("div",{class:"lab-tabs",role:"tablist"});
+ for(const[id,l]of TABS){if(id!=="praxis"&&id!=="sim"&&!isPractice())continue;if(id==="praxis"&&!isPractice())continue;
+  bar.append(el("button",{role:"tab","aria-selected":state.tab===id?"true":"false",class:state.tab===id?"on":"",onclick:()=>{state.tab=id;state.msg="";render()}},l))}
+ root.append(bar)}
+function sourceCard(root,c){
+ const sc=simClan();
+ const txt=state.tab==="sim"?(sc?`Simulation – erfundene Daten im Simulationsclan „${sc.name}“. Nichts davon stammt aus Clash.`:"Simulation – erfundene Daten. Zum Speichern in der App zuerst einen Simulationsclan anlegen.")
+  :c?`Echter Clan „${c.name}“ (${c.tag}) – Daten aus der Clash-API und aus deinen Importen.`:"Noch kein echter Clan verbunden.";
+ root.append(el("div",{class:"lab-source"},el("small",{},"Aktive Datenquelle"),el("br"),txt))}
 function render(){
  if(!panel)return;const c=sel();const root=el("div",{class:"lab-wrap"});
+ if(!state.tab)state.tab=isPractice()?"praxis":"sim";
  root.append(el("div",{class:"lab-banner"},"TEST-LABOR · nur Testprojekt · keine Produktivdaten"),
-  el("h2",{},"TEST-Labor"),
-  el("div",{class:"lab-meta"},`Projekt pstthfgrkoklqstyftnx · Schema ${state.who?.schemaVersion||"?"} · App ${(state.stand?.app||"?").slice(0,8)} · Datengrundlage: Original-Importe des Nutzers (privat), keine API-Synchronisierung aktiv`),
-  el("button",{onclick:()=>{panel.remove();panel=null}},"Schließen"));
- if(state.msg)root.append(el("div",{class:"msg"+(state.err?" err":"")},state.msg));
- root.append(el("h3",{},"Private Praxisclans"));
- if(!state.clans.length)root.append(el("p",{},"Noch kein Praxisclan. Legen Sie unten einen mit dem echten Clan-Tag an."));
- for(const k of state.clans)root.append(el("label",{},el("input",{type:"radio",name:"labclan",checked:k.id===state.selected?"":null,
-   onchange:()=>run(async()=>{state.selected=k.id;state.preview=null;state.msg="";await reload()})}),
-  el("span",{},el("b",{},k.name)," ",k.tag,el("br"),el("small",{class:"lab-meta"},`letzter Reset: ${fmt(k.lastResetAt)} · Snapshots: ${k.snapshots} · Rollen: ${k.members.map(m=>m.email.split("@")[0]+"="+m.role).join(", ")||"nur Owner"}`))));
- const name=el("input",{type:"text",placeholder:"Clanname (z. B. Hauptclan)",maxlength:"40"}),tag=el("input",{type:"text",placeholder:"Echter Clan-Tag, z. B. #2PP",autocapitalize:"characters"});
- root.append(el("h3",{},"Praxisclan anlegen"),name,tag,el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
-  await rpc("cwl_lab_create_practice_clan",{p_name:name.value,p_tag:tag.value});state.msg="Praxisclan angelegt. Wählen Sie ihn oben im normalen Clanwechsel.";state.err=false;await reload()})},"Anlegen")));
- if(c){
-  root.append(simSection());
-  const st=state.sync||{};
-  root.append(el("h3",{},`Echte Clash-API (nur lesend): ${c.name}`),
-   el("p",{class:"lab-meta"},`Quelle „live“ nur hier, nie mit simulierten Daten gemischt. Unterstützt: Mitglieder, laufender Krieg. Nicht unterstützt: CWL-Gruppe, Raid, Ranked, Kriegslog. Letzter Erfolg: ${fmt(st.lastOkAt)} · Läufe: ${st.runs||0}${st.lastError?" · Fehler: "+st.lastError:""}`),
-   st.summary?el("p",{class:"lab-meta"},`Letztes Ergebnis: ${st.summary.members??"?"} Mitglieder, Krieg: ${st.summary.currentWar??"?"}${st.summary.war?" ("+st.summary.war.result+")":""}`):null,
-   el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
-    const {data,error}=await sb.functions.invoke("coc-lab-sync",{body:{clanId:c.id}});
-    if(error&&!data)throw Error(error.message);
-    if(data&&data.ok===false)throw Error(data.error);
-    state.msg=`Sync erfolgreich: ${data.summary.members} Mitglieder, Krieg: ${data.summary.currentWar}`;state.err=false;await reload()})},"Jetzt synchronisieren")));
-  root.append(el("h3",{},`Zurücksetzen: ${c.name}`),el("p",{class:"lab-meta"},"Betrifft nur die gewählten Datensätze dieses Clans. Konten, Mitgliedschaften und Einladungen bleiben."));
-  for(const[id,label,desc]of SETS)root.append(el("label",{},el("input",{type:"checkbox","data-set":id,checked:state.sets.has(id)?"":null,onchange:e=>{e.target.checked?state.sets.add(id):state.sets.delete(id);state.preview=null;render()}}),el("span",{},el("b",{},label),el("br"),el("small",{class:"lab-meta"},desc))));
-  root.append(el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
-   const sets=[...panel.querySelectorAll("[data-set]:checked")].map(x=>x.dataset.set);
-   if(!sets.length)throw Error("Bitte mindestens einen Datensatz wählen");
-   state.preview=await rpc("cwl_lab_reset_preview",{p_clan:c.id,p_datasets:sets});state.previewSets=sets;state.msg=""})},"Vorschau")));
-  if(state.preview){const p=state.preview;
-   const t=el("table");for(const r of p.tables)t.append(el("tr",{},el("td",{},r.table),el("td",{},String(r.rows))));
-   const confirm=el("input",{type:"text",placeholder:"Zur Bestätigung Clannamen eintippen",autocomplete:"off"});
-   const snap=el("input",{type:"checkbox",checked:""});
-   root.append(el("div",{class:"lab-meta"},`${p.rows} Zeilen würden gelöscht. ${p.keeps}.`),t,confirm,
-    el("label",{},snap,"Vorher Snapshot sichern (empfohlen, ermöglicht Wiederherstellung)"),
-    el("div",{class:"row"},el("button",{class:"danger",onclick:()=>run(async()=>{
-     const r=await rpc("cwl_lab_reset_apply",{p_clan:c.id,p_datasets:state.previewSets,p_digest:p.digest,p_confirm_name:confirm.value,p_snapshot:snap.checked});
-     state.preview=null;state.msg=`Zurückgesetzt: ${r.removedRows} Zeilen entfernt, danach verifiziert leer.`;state.err=false;await reload()})},"Endgültig zurücksetzen")));
-  }
-  root.append(el("h3",{},"Snapshots"));
-  if(!state.snaps.length)root.append(el("p",{class:"lab-meta"},"Keine Snapshots."));
-  for(const s of state.snaps){const conf=el("input",{type:"text",placeholder:"Clannamen zur Wiederherstellung eintippen"});
-   root.append(el("div",{},el("b",{},s.label)," · ",s.rows," Zeilen · ",s.datasets.join(", ")),conf,
-    el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{const r=await rpc("cwl_lab_restore",{p_clan:c.id,p_snapshot:s.id,p_confirm_name:conf.value});
-     state.msg=`Wiederhergestellt: ${r.restoredRows} Zeilen.`;state.err=false;await reload()})},"Wiederherstellen")))}
-  root.append(el("h3",{},"Rollenprüfung (echte getrennte Anmeldung)"),el("p",{class:"lab-meta"},"Ordnen Sie die synthetischen Testidentitäten diesem Clan zu, melden Sie sich dann regulär als vize/beobachter an. Kennwörter werden hier nie angezeigt."));
-  for(const login of["vize","beobachter"])root.append(el("div",{class:"row"},el("b",{},login),
-   ...[["editor","Editor"],["viewer","Beobachter"],["none","entfernen"]].filter(([r])=>login==="vize"?r!=="viewer":r!=="editor").map(([r,l])=>el("button",{onclick:()=>run(async()=>{
-    await rpc("cwl_lab_set_member",{p_clan:c.id,p_login:login,p_role:r});state.msg=`${login}: ${l}`;state.err=false;await reload()})},l))));
-  const del=el("input",{type:"text",placeholder:"Clannamen zum Entfernen des Praxisclans eintippen"});
-  root.append(el("h3",{},"Praxisclan entfernen"),del,el("div",{class:"row"},el("button",{class:"danger",onclick:()=>run(async()=>{
-   await rpc("cwl_lab_delete_practice_clan",{p_clan:c.id,p_confirm_name:del.value});state.msg="Praxisclan entfernt.";state.err=false;await reload()})},"Praxisclan samt Daten entfernen")));
- }
+  el("div",{class:"row"},el("h2",{},"TEST-Labor"),el("button",{onclick:()=>{panel.remove();panel=null}},"Schließen")),
+  el("details",{class:"lab-meta"},el("summary",{},"Technische Angaben"),`Projekt pstthfgrkoklqstyftnx · Schema ${state.who?.schemaVersion||"?"} · App ${(state.stand?.app||"?").slice(0,8)}`));
+ tabs(root);sourceCard(root,c);
+ if(state.msg)root.append(el("div",{class:"msg"+(state.err?" err":""),role:"status"},state.msg));
+ if(state.tab==="sim")root.append(simSection());
+ else if(isPractice()&&state.tab==="praxis")praxisTab(root,c);
+ else if(isPractice()&&state.tab==="daten")datenTab(root,c);
  panel.replaceChildren(root);
 }
+function praxisTab(root,c){
+ const list=state.clans.filter(k=>k.kind==="practice");
+ root.append(el("h3",{},"1 · Clan verbinden"));
+ if(!list.length)root.append(el("p",{},"Noch kein Clan verbunden. Trage den echten Clan-Tag ein, der Clan erscheint danach im normalen Clanwechsel der App."));
+ for(const k of list)root.append(el("label",{},el("input",{type:"radio",name:"labclan",checked:k.id===state.selected?"":null,
+   onchange:()=>run(async()=>{state.selected=k.id;state.preview=null;state.msg="";await reload()})}),
+  el("span",{},el("b",{},k.name)," ",k.tag,el("br"),el("small",{class:"lab-meta"},`Zuletzt zurückgesetzt: ${fmt(k.lastResetAt)} · Gesicherte Stände: ${k.snapshots}`))));
+ const name=el("input",{type:"text",placeholder:"Clanname (z. B. Hauptclan)",maxlength:"40","aria-label":"Clanname"}),tag=el("input",{type:"text",placeholder:"Echter Clan-Tag, z. B. #2PP",autocapitalize:"characters","aria-label":"Clan-Tag"});
+ root.append(el("details",{open:list.length?null:""},el("summary",{},"Weiteren Clan verbinden"),name,tag,el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
+  await rpc("cwl_lab_create_practice_clan",{p_name:name.value,p_tag:tag.value});state.msg="Clan verbunden. Du findest ihn im normalen Clanwechsel.";state.err=false;await reload()})},"Verbinden"))));
+ if(!c)return;
+ const st=state.sync||{};
+ root.append(el("h3",{},"2 · Daten von Clash abrufen"),
+  el("p",{class:"lab-meta"},"Es wird nur gelesen. Abrufbar: Mitglieder und der laufende Krieg. Noch nicht abrufbar: CWL-Gruppe, Raid, Ranked und Kriegslog."),
+  el("p",{class:"lab-meta"},st.runs?`Zuletzt erfolgreich: ${fmt(st.lastOkAt)}${st.summary?` · ${st.summary.members??"?"} Mitglieder · Krieg: ${WAR[st.summary.currentWar]||st.summary.currentWar||"unbekannt"}`:""}${st.lastError?` · Letzter Fehler: ${st.lastError}`:""}`:"Noch nicht abgerufen."),
+  el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
+   const {data,error}=await sb.functions.invoke("coc-lab-sync",{body:{clanId:c.id}});
+   if(error&&!data)throw Error(error.message);
+   if(data&&data.ok===false)throw Error(data.error);
+   state.msg=`Sync erfolgreich: ${data.summary.members} Mitglieder, Krieg: ${WAR[data.summary.currentWar]||data.summary.currentWar}`;state.err=false;await reload()})},"Jetzt synchronisieren")),
+  el("h3",{},"3 · Originaldateien importieren"),el("p",{class:"lab-meta"},"In der App unter Mehr → Sicherung & Import. Importierte und abgerufene Daten werden im Clan quellenbewusst zusammengeführt."),
+  el("h3",{},"4 · Ergebnis prüfen"),el("p",{class:"lab-meta"},"Statistik, Planung und Mitglieder in der App ansehen. Zum Wiederholen: Reiter „Zurücksetzen & Wiederherstellen“."),
+  el("details",{},el("summary",{},"Test-Rollen (erweitert)"),el("p",{class:"lab-meta"},"Ordne die Testidentitäten diesem Clan zu und melde dich danach regulär als vize oder beobachter an. Kennwörter werden hier nie angezeigt."),
+   ...["vize","beobachter"].map(login=>el("div",{class:"row"},el("b",{},login),
+    ...[["editor","Editor"],["viewer","Beobachter"],["none","entfernen"]].filter(([r])=>login==="vize"?r!=="viewer":r!=="editor").map(([r,l])=>el("button",{onclick:()=>run(async()=>{
+     await rpc("cwl_lab_set_member",{p_clan:c.id,p_login:login,p_role:r});state.msg=`${login}: ${l}`;state.err=false;await reload()})},l))))))}
+function datenTab(root,c){
+ if(!c){root.append(el("p",{},"Zuerst im Reiter „Echter Clan“ einen Clan verbinden."));return}
+ root.append(el("h3",{},`Zurücksetzen: ${c.name}`),el("p",{class:"lab-meta"},"Wähle, was gelöscht werden soll. Konten, Mitgliedschaften und Einladungen bleiben. Vor dem Löschen siehst du eine Vorschau und kannst einen Stand sichern."));
+ for(const[id,label,desc]of SETS)root.append(el("label",{},el("input",{type:"checkbox","data-set":id,checked:state.sets.has(id)?"":null,onchange:e=>{e.target.checked?state.sets.add(id):state.sets.delete(id);state.preview=null;render()}}),el("span",{},el("b",{},label),el("br"),el("small",{class:"lab-meta"},desc))));
+ root.append(el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
+  const sets=[...panel.querySelectorAll("[data-set]:checked")].map(x=>x.dataset.set);
+  if(!sets.length)throw Error("Bitte mindestens einen Bereich wählen");
+  state.preview=await rpc("cwl_lab_reset_preview",{p_clan:c.id,p_datasets:sets});state.previewSets=sets;state.msg=""})},"Vorschau")));
+ if(state.preview){const p=state.preview;
+  const t=el("table");for(const r of p.tables)t.append(el("tr",{},el("td",{},r.table),el("td",{},String(r.rows))));
+  const confirm=el("input",{type:"text",placeholder:"Zur Bestätigung Clannamen eintippen",autocomplete:"off"});
+  const snap=el("input",{type:"checkbox",checked:""});
+  root.append(el("div",{class:"lab-meta"},`${p.rows} Zeilen würden gelöscht. ${p.keeps}.`),t,confirm,
+   el("label",{},snap,"Vorher einen Stand sichern (empfohlen, ermöglicht Wiederherstellung)"),
+   el("div",{class:"row"},el("button",{class:"danger",onclick:()=>run(async()=>{
+    const r=await rpc("cwl_lab_reset_apply",{p_clan:c.id,p_datasets:state.previewSets,p_digest:p.digest,p_confirm_name:confirm.value,p_snapshot:snap.checked});
+    state.preview=null;state.msg=`Zurückgesetzt: ${r.removedRows} Zeilen entfernt, danach verifiziert leer.`;state.err=false;await reload()})},"Endgültig zurücksetzen")));
+ }
+ root.append(el("h3",{},"Gesicherte Stände"));
+ if(!state.snaps.length)root.append(el("p",{class:"lab-meta"},"Noch keine gesicherten Stände."));
+ for(const s of state.snaps){const conf=el("input",{type:"text",placeholder:"Clannamen zur Wiederherstellung eintippen"});
+  root.append(el("div",{},el("b",{},s.label)," · ",s.rows," Zeilen · ",s.datasets.join(", ")),conf,
+   el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{const r=await rpc("cwl_lab_restore",{p_clan:c.id,p_snapshot:s.id,p_confirm_name:conf.value});
+    state.msg=`Wiederhergestellt: ${r.restoredRows} Zeilen.`;state.err=false;await reload()})},"Wiederherstellen")))}
+ const del=el("input",{type:"text",placeholder:"Clannamen zum Entfernen eintippen"});
+ root.append(el("details",{class:"lab-danger"},el("summary",{},"Gefährlicher Bereich"),el("p",{class:"lab-meta"},"Entfernt den verbundenen Clan samt aller Daten dauerhaft aus dem Test."),del,el("div",{class:"row"},el("button",{class:"danger",onclick:()=>run(async()=>{
+  await rpc("cwl_lab_delete_practice_clan",{p_clan:c.id,p_confirm_name:del.value});state.msg="Clan entfernt.";state.err=false;await reload()})},"Clan samt Daten entfernen"))))}
 let sim=null,simMod=null;
 function simSection(){
- const box=el("div",{});box.append(el("h3",{},"Simulation (nur Anzeige, schreibt nichts)"),
-  el("p",{class:"lab-meta"},"Quelle: synthetisch. Die Antworten laufen durch die echte Collector-Logik; nichts davon wird als echter Wert gespeichert oder mit der Clash-API vermischt."));
+ const box=el("div",{}),sc=simClan();box.append(el("h3",{},"Simulation"),
+  el("p",{class:"lab-meta"},"Hier läuft ein erfundenes Spielgeschehen Schritt für Schritt durch dieselbe Verarbeitung wie echte Clash-Daten. Es wird nie mit echten Clandaten vermischt. Ohne Haken unten bleibt alles nur in dieser Anzeige."));
+ if(!sc){box.append(el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{await rpc("cwl_lab_sim_create_clan",{p_name:"Labor"});state.msg="Simulationsclan angelegt.";state.err=false;await reload()})},"Simulationsclan anlegen (damit Ergebnisse in der App sichtbar werden)")))}
+ else box.append(el("label",{},el("input",{type:"checkbox",id:"cwl-lab-simwrite",checked:state.simWrite?"":null,onchange:e=>{state.simWrite=e.target.checked}}),
+  el("span",{},`Ergebnisse in der App sichtbar machen (Simulationsclan „${sc.name}“) · gespeicherte Zeilen: ${state.simState?.rows??0}`)));
  const ld=async()=>{simMod||=await import("./cwl-lab-sim.mjs");return simMod};
  const pick=el("select",{"aria-label":"Szenario",style:"min-height:44px;width:100%;border-radius:10px;background:#101820;color:inherit;border:1px solid #3b4a5c;padding:0 8px"});
  for(const[k,l]of(state.simList||[]))pick.append(el("option",{value:k,selected:k===state.simName?"":null},l));
  pick.addEventListener("change",()=>{state.simName=pick.value;state.simDesc=simMod.SCENARIOS[pick.value].description;sim=null;state.simLog=[];render()});
- const seed=el("input",{type:"text",inputmode:"numeric",value:String(state.simSeed??""),placeholder:"Seed (optional)"});
+ const seed=el("input",{type:"text",inputmode:"numeric",value:String(state.simSeed??""),placeholder:"Startwert (leer = Standard)","aria-label":"Startwert für Zufall"});
  seed.addEventListener("change",()=>{state.simSeed=seed.value;sim=null;state.simLog=[]});
- const step=async all=>{const m=await ld();if(!sim)sim=m.createSim(state.simName,{seed:state.simSeed!==""&&state.simSeed!=null?Number(state.simSeed):undefined});
-  state.simLog=state.simLog||[];for(let r;(r=sim.step());){state.simLog.push(r);if(!all)break}render()};
- box.append(pick,el("p",{class:"lab-meta"},state.simDesc||""),seed,
-  el("div",{class:"row"},el("button",{onclick:()=>step(false)},"Schritt"),el("button",{onclick:()=>step(true)},"Alle Schritte"),
-   el("button",{onclick:()=>{sim=null;state.simLog=[];render()}},"Zurücksetzen")));
- const t=el("table");for(const r of state.simLog||[])t.append(el("tr",{},el("td",{},r.label),
-  el("td",{},r.throws?"abgewiesen: "+r.throws:r.error?"Fehler "+r.error.kind+(r.error.retry?" (wiederholbar)":""):r.members!=null?r.members+" Mitglieder":r.snapshot===null?"kein Stand (noch nicht lesbar)":(r.finalized?"final":"laufend")+(r.missedPlayers!=null?`, ${r.missedPlayers} mit verpasstem Angriff`:"")),el("td",{},r.source)));
+ const step=async all=>{const m=await ld();if(!sim)sim=m.createSim(state.simName,{seed:state.simSeed!==""&&state.simSeed!=null?Number(state.simSeed):undefined,own:sc?.tag});
+  state.simLog=state.simLog||[];for(let r;(r=sim.step());){
+   if(state.simWrite&&sc&&r.snapshot){try{r.written=await rpc("cwl_lab_sim_record",{p_clan:sc.id,p_war:r.snapshot.war,p_attacks:r.snapshot.attacks,p_missed:r.snapshot.missed})}catch(e){r.written="Fehler: "+e.message}}
+   state.simLog.push(r);if(!all)break}
+  if(sc)state.simState=await rpc("cwl_lab_sim_state",{p_clan:sc.id});render()};
+ box.append(pick,el("p",{class:"lab-meta"},state.simDesc||""),el("details",{},el("summary",{},"Erweitert"),el("p",{class:"lab-meta"},"Der Startwert legt fest, wie die erfundenen Zahlen zufällig ausfallen. Gleicher Startwert = gleicher Ablauf."),seed),
+  el("div",{class:"row"},el("button",{onclick:()=>run(()=>step(false))},"Schritt"),el("button",{onclick:()=>run(()=>step(true))},"Alle Schritte"),
+   el("button",{onclick:()=>{sim=null;state.simLog=[];render()}},"Neu starten"),
+   sc?el("button",{class:"danger",onclick:()=>run(async()=>{const r=await rpc("cwl_lab_sim_reset",{p_clan:sc.id});state.msg=`Simulationsdaten gelöscht: ${r.removedRows} Zeilen.`;state.err=false;await reload()})},"Gespeicherte Simulationsdaten löschen"):null));
+ const text=r=>r.throws?"abgewiesen: "+r.throws:r.error?"Fehler "+r.error.kind+(r.error.retry?" (wiederholbar)":""):
+  r.members!=null?r.members+" Mitglieder"+(r.unknownDonations?`, ${r.unknownDonations} Spenden unbekannt`:""):
+  r.observations!=null?`${r.observations} Raid-Beleg(e)`+(r.issues.length?" · "+r.issues.join(", "):""):
+  r.records!=null?`${r.records} Kampfeinträge`+(r.ambiguous?`, ${r.ambiguous} mehrdeutig`:"")+(r.rejected?`, ${r.rejected} verworfen`:""):
+  r.status?`Ranked ${r.status}${r.choose?" ("+r.choose+")":""}${r.attackStatus&&r.attackStatus!=="observed"?" · "+r.attackStatus:""}`:
+  r.snapshot===null?"kein Stand (noch nicht lesbar)":(r.finalized?"final":"laufend")+(r.missedPlayers!=null?`, ${r.missedPlayers} mit verpasstem Angriff`:"");
+ const t=el("table");for(const r of state.simLog||[])t.append(el("tr",{},el("td",{},r.label),el("td",{},text(r)+(r.written?" → "+r.written:"")),el("td",{},SRC[r.source]||r.source)));
  box.append(t);return box}
 async function initSim(){try{const m=await import("./cwl-lab-sim.mjs");simMod=m;state.simList=Object.entries(m.SCENARIOS).map(([k,v])=>[k,v.title]);
  state.simName=state.simName||state.simList[0][0];state.simDesc=m.SCENARIOS[state.simName].description}catch{}}
@@ -116,7 +157,7 @@ async function open(){
 function mount(){
  const grid=document.querySelector('#view-more [data-more-action="help"]');if(!grid||document.getElementById("cwl-lab-tile"))return;
  const tile=el("button",{type:"button",class:"more-tile",id:"cwl-lab-tile",onclick:open},el("span",{class:"more-tile-symbol","aria-hidden":"true"},"🧪"),
-  el("span",{},el("strong",{},"TEST-Labor"),el("small",{},"Praxisclans, Reset und Rollenprüfung (nur Test)")),el("span",{"aria-hidden":"true"},"›"));
+  el("span",{},el("strong",{},"TEST-Labor"),el("small",{},"Echter Clan, Simulation, Zurücksetzen (nur Test)")),el("span",{"aria-hidden":"true"},"›"));
  grid.before(tile)}
 async function init(){
  document.head.append(el("style",{},css));
