@@ -5,6 +5,7 @@ const TEST_REF="pstthfgrkoklqstyftnx",LIVE_REF="yjldnvfwposfwmzmcsow";
 const NAME=/^\d{4}_[a-z0-9_]+\.sql$/;
 const DENY=[[/yjldnvfwposfwmzmcsow/i,"Produktions-Projektreferenz"],[/\b(create|alter|drop)\s+role\b/i,"Rollenänderung"],
  [/\bdrop\s+(database|schema\s+public)\b/i,"zerstörerische DDL"],[/\bpg_terminate_backend\b/i,"Backend-Abbruch"],
+ [/^\s*(begin|commit|rollback|start\s+transaction)\s*;/im,"eigene Transaktionssteuerung (würde den Dry-Run-Rollback aushebeln)"],
  [/sb_secret_|eyJhbGciOi/,"Schlüsselmaterial"],[/\bcopy\b[^;]*\b(program|to\s+'\/)/i,"Server-Dateizugriff"]];
 function checkDbUrl(raw){
  let u;try{u=new URL(raw);}catch{throw new Error("TEST_DB_URL ist keine gültige Verbindungs-URL");}

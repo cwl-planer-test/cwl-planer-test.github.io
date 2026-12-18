@@ -8,6 +8,18 @@
   {
    "name": "0002_sim_roster_time.sql",
    "sha256": "80a04696ffbd4919a6901baaa131275e0a79422c4c18a92014d344c2d249f670"
+  },
+  {
+   "name": "0003_clashperk_cwl_ambiguity_v2.sql",
+   "sha256": "9a4d979ea2928210389820d9e2e8d98afa4367981e47ca7404a0a21831d64d42"
+  },
+  {
+   "name": "0004_import_baseline.sql",
+   "sha256": "3ff212ccfec2fe06886dbdba8cb37cd064cd395d6dcb50c80feccc67032cb2bc"
+  },
+  {
+   "name": "0005_sim_raid.sql",
+   "sha256": "22a9b2b89befa5cd8d0ceff7ca12a3d2f287fdc04e1e356ec110dd01c1991445"
   }
  ]
 }
