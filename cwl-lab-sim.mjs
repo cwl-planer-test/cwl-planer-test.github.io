@@ -123,16 +123,19 @@ SCENARIOS["grind-battlelog"]={title:"Grind: Start, Live-Fortschritt, Ende, versp
   {label:"Widerspruch gleicher Zeitpunkt",atMs:GR0+31*HOUR,battle:{tag:P,items:[bl(0),bl(0,{stars:3}),bl(1)]},expect:{records:1,ambiguous:1}},
   {label:"Ungültige Einträge",atMs:GR0+32*HOUR,battle:{tag:P,items:[bl(0,{mode:"friendly"}),bl(1,{stars:7}),{attack:false},bl(2)]},expect:{records:1,rejected:2}}]}};
 /** Auswertung eines Schritts über die echte Collector-Logik. */
-const evalState={rankedPrev:null};
-export function evaluateStep(step,source="synthetic"){
+/** Zustand der Auswertung gehört einer Simulationsinstanz (nie modulglobal): `ctx.rankedPrev` = zuletzt gewählter Ranked-Referenzstand. */
+export const newEvalCtx=()=>({rankedPrev:null});
+export function evaluateStep(step,source="synthetic",ctx=newEvalCtx()){
  if(!SOURCE_MODES.includes(source))throw Error("unknown_source_mode");
  const base={label:step.label,at:new Date(step.atMs).toISOString(),source};
  if(step.battle){const n=normalizeBattleLog(step.battle.tag,step.battle.items);return{...base,records:n.records.length,ambiguous:n.ambiguous,rejected:n.rejected,coverage:n.coverage}}
- if(step.raid){const b=raidObservationBatch(step.own,step.raid);return{...base,observations:b.observations.length,issues:[...new Set(b.issues)],coverage:b.coverage}}
+ if(step.raid){const b=raidObservationBatch(step.own,step.raid);return{...base,observations:b.observations.length,issues:[...new Set(b.issues)],coverage:b.coverage,seasons:b.observations}}
  if(step.ranked){const n=normalizeRankedSnapshot({...step.ranked.ctx,profile:step.ranked.profile,response:step.ranked.response});const out={...base,status:n.status,attackStatus:n.attack?.status??null};
-  if(step.ranked.previousOf&&evalState.rankedPrev){out.choose=chooseRankedSnapshot(evalState.rankedPrev,n)===evalState.rankedPrev?"previous":"next"}
-  else if(n.status==="observed")out.choose="next";if(n.status==="observed")evalState.rankedPrev=n;return out}
- if(step.roster){try{const ev=rosterEvidence(step.roster);return{...base,members:ev.length,unknownDonations:ev.filter(m=>m.donations===null).length,tags:ev.map(m=>m.tag)}}catch(e){return{...base,throws:e.message}}}
+  if(step.ranked.previousOf&&ctx.rankedPrev){const keep=chooseRankedSnapshot(ctx.rankedPrev,n)===ctx.rankedPrev;out.choose=keep?"previous":"next";
+   if(!keep&&n.status==="observed")ctx.rankedPrev=n}                                   // eine verworfene ältere Beobachtung ersetzt den gewählten Referenzstand nie
+  else if(n.status==="observed"){out.choose="next";ctx.rankedPrev=n}
+  return out}
+ if(step.roster){try{const ev=rosterEvidence(step.roster);return{...base,members:ev.length,unknownDonations:ev.filter(m=>m.donations===null).length,tags:ev.map(m=>m.tag),evidence:ev}}catch(e){return{...base,throws:e.message}}}
  if(step.http!==undefined)return{...base,error:classifyHttp(step.http)};
  try{const snap=buildWarSnapshot(step.response,step.own||OWN,{warType:step.warType||"normal",warTag:step.warTag||"",now:step.atMs});
   return{...base,snapshot:snap,key:snap?.war.war_key??null,finalized:snap?.war.finalized??null,missedPlayers:snap?.missed.length??null,missedComplete:snap?.war.missed_log_complete??null}}
@@ -142,10 +145,10 @@ export function evaluateStep(step,source="synthetic"){
 export function createSim(name,{seed,own,source="synthetic"}={}){
  const sc=SCENARIOS[name];if(!sc)throw Error("unknown_scenario");
  const params={...sc.params,own:own||OWN,...(seed!==undefined?{seed}:{})},steps=sc.steps(params).map(x=>({own:params.own,...x}));
- const st={name,params,index:0,paused:true,log:[],source};evalState.rankedPrev=null;
+ const st={name,params,index:0,paused:true,log:[],source},ctx=newEvalCtx();
  return{state:()=>JSON.parse(JSON.stringify(st)),total:steps.length,
-  step(){if(st.index>=steps.length)return null;const s=steps[st.index++],r=evaluateStep(s,st.source);r.expect=s.expect;st.log.push(r);return r},
+  step(){if(st.index>=steps.length)return null;const s=steps[st.index++],r=evaluateStep(s,st.source,ctx);r.expect=s.expect;st.log.push(r);return r},
   play(){st.paused=false;const out=[];while(!st.paused&&st.index<steps.length)out.push(this.step());return out},
-  pause(){st.paused=true},reset(){st.index=0;st.log=[];st.paused=true;evalState.rankedPrev=null},
-  restore(saved){if(saved.name!==name)throw Error("scenario_mismatch");st.index=0;st.log=[];evalState.rankedPrev=null;for(let i=0;i<saved.index;i++)this.step()}};
+  pause(){st.paused=true},reset(){st.index=0;st.log=[];st.paused=true;ctx.rankedPrev=null},
+  restore(saved){if(saved.name!==name)throw Error("scenario_mismatch");st.index=0;st.log=[];ctx.rankedPrev=null;for(let i=0;i<saved.index;i++)this.step()}};
 }

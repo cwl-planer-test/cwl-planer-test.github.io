@@ -115,7 +115,7 @@ function datenTab(root,c){
  for(const s of state.snaps){const conf=el("input",{type:"text",placeholder:"Clannamen zur Wiederherstellung eintippen"});
   root.append(el("div",{},el("b",{},s.label)," · ",s.rows," Zeilen · ",s.datasets.join(", ")),conf,
    el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{const r=await rpc("cwl_lab_restore",{p_clan:c.id,p_snapshot:s.id,p_confirm_name:conf.value});
-    state.msg=`Wiederhergestellt: ${r.restoredRows} Zeilen.`;state.err=false;await reload()})},"Wiederherstellen")))}
+    const bad=Array.isArray(r.mismatches)?r.mismatches:[];state.msg=bad.length?`Wiederhergestellt: ${r.restoredRows} Zeilen, aber ${bad.length} Tabelle(n) weichen vom Snapshot ab: ${bad.map(m=>`${m.table} (${m.found} statt ${m.expected})`).join(", ")}.`:`Wiederhergestellt: ${r.restoredRows} Zeilen, Zeilenzahlen mit dem Snapshot verglichen.`;state.err=bad.length>0;await reload()})},"Wiederherstellen")))}
  const del=el("input",{type:"text",placeholder:"Clannamen zum Entfernen eintippen"});
  root.append(el("details",{class:"lab-danger"},el("summary",{},"Gefährlicher Bereich"),el("p",{class:"lab-meta"},"Entfernt den verbundenen Clan samt aller Daten dauerhaft aus dem Test."),del,el("div",{class:"row"},el("button",{class:"danger",onclick:()=>run(async()=>{
   await rpc("cwl_lab_delete_practice_clan",{p_clan:c.id,p_confirm_name:del.value});state.msg="Clan entfernt.";state.err=false;await reload()})},"Clan samt Daten entfernen"))))}
@@ -132,12 +132,33 @@ function simSection(){
  pick.addEventListener("change",()=>{state.simName=pick.value;state.simDesc=simMod.SCENARIOS[pick.value].description;sim=null;state.simLog=[];render()});
  const seed=el("input",{type:"text",inputmode:"numeric",value:String(state.simSeed??""),placeholder:"Startwert (leer = Standard)","aria-label":"Startwert für Zufall"});
  seed.addEventListener("change",()=>{state.simSeed=seed.value;sim=null;state.simLog=[]});
+ const startIn=el("input",{type:"number",min:"1",max:"50",value:String(state.simStart??1),"aria-label":"Mit Schritt beginnen"});startIn.addEventListener("change",()=>{state.simStart=Math.max(1,Math.min(50,Number(startIn.value)||1));sim=null;state.simLog=[]});
+ const OKW=/^(saved|already_final)$/;   // Rückgaben der regulären Speicherfunktion, die „sauber gespeichert“ bedeuten; alles andere ist eine fachliche Ablehnung
+ const writeOf=async r=>{
+  if(!(state.simWrite&&sc))return{};
+  try{
+   if(r.snapshot){const x=await rpc("cwl_lab_sim_record",{p_clan:sc.id,p_war:r.snapshot.war,p_attacks:r.snapshot.attacks,p_missed:r.snapshot.missed});r.written=String(x);return OKW.test(String(x))?{}:{rejected:String(x)}}
+   if(r.evidence){const x=await rpc("cwl_lab_sim_roster",{p_clan:sc.id,p_at:r.at,p_members:r.evidence});r.written=`${x.observed} Mitglieder gespeichert (Zeitpunkt ${r.at.slice(0,10)})`}
+   if(r.seasons){const x=await rpc("cwl_lab_sim_raid",{p_clan:sc.id,p_seasons:r.seasons});r.written=`${x.inserted??0} neu, ${x.duplicates??0} schon vorhanden`+(x.skipped?` (${x.skipped})`:"")}
+  }catch(e){return{error:e.message}}
+  return{};
+ };
  const step=async all=>{const m=await ld();if(!sim)sim=m.createSim(state.simName,{seed:state.simSeed!==""&&state.simSeed!=null?Number(state.simSeed):undefined,own:sc?.tag});
-  state.simLog=state.simLog||[];for(let r;(r=sim.step());){
-   if(state.simWrite&&sc&&r.snapshot){try{r.written=await rpc("cwl_lab_sim_record",{p_clan:sc.id,p_war:r.snapshot.war,p_attacks:r.snapshot.attacks,p_missed:r.snapshot.missed})}catch(e){r.written="Fehler: "+e.message}}
-   state.simLog.push(r);if(!all)break}
+  state.simLog=state.simLog||[];const fresh=!state.simLog.length;
+  // „Mitten im Ablauf starten“: frühere Schritte zuerst in einem Zug schreiben; Grenze = Szenariolänge
+  const want=Math.max(1,Number(state.simStart||1)),first=Math.min(want,sim.total);let skip=fresh?first-1:0;
+  if(fresh&&want>sim.total){state.simStart=first;state.msg=`Dieses Szenario hat nur ${sim.total} Schritte; Start bei Schritt ${first}.`;state.err=false}
+  for(;;){
+   const r=sim.step();if(!r)break;const n=state.simLog.length+1,w=await writeOf(r);
+   if(w.error||(skip>0&&w.rejected)){
+    const why=w.error?`Fehler: ${w.error}`:`abgelehnt: ${w.rejected}`;state.err=true;
+    if(skip>0){sim=null;state.simLog=[];state.msg=`Vorlauf unvollständig bei Schritt ${n} („${r.label}“, ${why}). Es wurde nichts weitergeführt. Für einen sauberen Neuaufbau zuerst „Gespeicherte Simulationsdaten löschen“, dann neu starten.`}
+    else{sim.restore({name:state.simName,index:state.simLog.length});state.msg=`Schritt ${n} („${r.label}“) konnte nicht gespeichert werden (${why}). Der Ablauf bleibt vor diesem Schritt stehen; „Schritt“ wiederholt ihn.`}
+    break}
+   if(w.rejected)r.written="abgelehnt: "+w.rejected;
+   state.simLog.push(r);if(skip>0){skip--;continue}if(!all)break}
   if(sc)state.simState=await rpc("cwl_lab_sim_state",{p_clan:sc.id});render()};
- box.append(pick,el("p",{class:"lab-meta"},state.simDesc||""),el("details",{},el("summary",{},"Erweitert"),el("p",{class:"lab-meta"},"Der Startwert legt fest, wie die erfundenen Zahlen zufällig ausfallen. Gleicher Startwert = gleicher Ablauf."),seed),
+ box.append(pick,el("p",{class:"lab-meta"},state.simDesc||""),el("details",{},el("summary",{},"Erweitert"),el("p",{class:"lab-meta"},"Der Startwert legt fest, wie die erfundenen Zahlen zufällig ausfallen. Gleicher Startwert = gleicher Ablauf."),seed,el("p",{class:"lab-meta"},"Mitten im Ablauf starten: Nummer des ersten sichtbaren Schritts (1 = von Anfang an). Frühere Schritte werden vorher in einem Zug geschrieben, danach geht es Schritt für Schritt weiter."),startIn),
   el("div",{class:"row"},el("button",{onclick:()=>run(()=>step(false))},"Schritt"),el("button",{onclick:()=>run(()=>step(true))},"Alle Schritte"),
    el("button",{onclick:()=>{sim=null;state.simLog=[];render()}},"Neu starten"),
    sc?el("button",{class:"danger",onclick:()=>run(async()=>{const r=await rpc("cwl_lab_sim_reset",{p_clan:sc.id});state.msg=`Simulationsdaten gelöscht: ${r.removedRows} Zeilen.`;state.err=false;await reload()})},"Gespeicherte Simulationsdaten löschen"):null));
