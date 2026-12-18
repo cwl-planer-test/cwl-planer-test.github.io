@@ -1,4 +1,4 @@
--- 0001: Simulationsclans + CI-Testidentitaet + Probe (Test-Supabase). Das Runner-Skript fuehrt die Datei atomar aus.
+-- 0001: Simulationsclans + CI-Testidentitaet + Probe (Test-Supabase). Erzeugt aus lab-sim.sql + probe-sim.sql (bundle-pending.sh).
 -- TEST-Labor Etappe C/D: Simulationsclans (synthetisch) + CI-Testidentität. Nur Test-Supabase.
 do $$ begin
  if to_regprocedure('cwl_staging_pstthfgrkoklqstyftnx.rotate_logins()') is null or to_regclass('cwl_staging_pstthfgrkoklqstyftnx.lab_admins') is null then
@@ -156,8 +156,9 @@ revoke all on function cwl_staging_pstthfgrkoklqstyftnx.rotate_ci_login() from p
 
 -- TEST-Labor Sim/CI-Probe. Nur Test-Supabase. Läuft nach lab-sim.sql; jede Änderung wird per Sentinel zurückgerollt.
 do $$
-declare c uuid; o uuid; p uuid; l uuid; sc uuid; r jsonb; res text; n int; war jsonb;
+declare c uuid; o uuid; p uuid; l uuid; sc uuid; r jsonb; res text; n int; war jsonb; aur0 bigint;
 begin
+ select count(*) into aur0 from public.cwl_stat_wars where clan_id='00000000-0000-4000-8000-000000000001';
  begin
   select id into strict l from auth.users where email='labci@cwl.example.invalid';
   select id into strict p from auth.users where email='praxis@cwl.example.invalid';
@@ -196,7 +197,7 @@ begin
  r:=public.cwl_lab_sim_reset(sc);
  reset role;
  select count(*) into n from public.cwl_stat_wars where clan_id=sc; if n<>0 then raise exception 'FAIL sim reset left %',n; end if;
- if (select count(*) from public.cwl_stat_wars where clan_id='00000000-0000-4000-8000-000000000001')<>2 then raise exception 'FAIL aurora changed'; end if;
+ if (select count(*) from public.cwl_stat_wars where clan_id='00000000-0000-4000-8000-000000000001')<>aur0 then raise exception 'FAIL aurora changed'; end if;
  raise exception 'PROBE_OK';
 exception when others then
  if sqlerrm<>'PROBE_OK' then raise; end if;

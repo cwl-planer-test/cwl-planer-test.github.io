@@ -3,7 +3,11 @@
  "migrations": [
   {
    "name": "0001_lab_sim_ci.sql",
-   "sha256": "8f3d92ab41c625ee820d9c81bd0540492fdf5a0d0574e4e1fe7177a0f1c0788a"
+   "sha256": "277f9432df7cd3ea3edac4cb45f122863e2b5f96b34549eab325470fb404a60c"
+  },
+  {
+   "name": "0002_sim_roster_time.sql",
+   "sha256": "80a04696ffbd4919a6901baaa131275e0a79422c4c18a92014d344c2d249f670"
   }
  ]
 }
