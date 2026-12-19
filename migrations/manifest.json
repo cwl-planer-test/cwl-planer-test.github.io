@@ -32,6 +32,10 @@
   {
    "name": "0008_sim_cwl_archive.sql",
    "sha256": "7708199e4a9266ee3c1cd595010fe62abd3b274bf5492d853af8ba1e6d099280"
+  },
+  {
+   "name": "0009_goldpass_draw_sim_only.sql",
+   "sha256": "10a6bf60490bcb493267850f139a4025e3d578b5e376cec2564ff2ad6a1dc961"
   }
  ]
 }
