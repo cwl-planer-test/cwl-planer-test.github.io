@@ -80,6 +80,41 @@ export const SCENARIOS={
 SCENARIOS["cwl-7-days"]={title:"CWL über 7 Tage mit Ausfall",description:"Sieben Kriegstage (1 Angriff je Spieler), Tag 3 mit nicht gesetztem Angriff, Tag 7 läuft noch. Jeder Tag hat einen eigenen war_key; laufender Tag wird nie final.",params:{size:15,seed:100},
  steps:p=>{const out=[];for(let d=1;d<=6;d++){const forget=d===3?[4]:[];const r=cwlStep(p,d,"warEnded",{forgetPlayers:forget});r.expect={finalized:true,missedPlayers:forget.length,distinctKey:true};out.push(r)}
   const live=cwlStep(p,7,"inWar",{attackShare:.6});live.atMs=T0+6*24*HOUR+8*HOUR;out.push(live);return out}};
+/** Gruppen- und Aufstellungsarchiv zu einem CWL-Tag in der Form, die der Statusdienst speichert (nur eigene Aufstellung, keine gegnerischen Angriffe).
+ *  Acht Clans, sieben Runden nach dem Kreisverfahren; künftige Runden sind nicht verfügbar. Zahlen der Gegner sind aus Seed und Tag ableitbar. */
+export const CWL_OPP_TAGS=Object.freeze(["#8PP0","#8PP2","#8PP8","#8PP9","#8PPP","#8PPY","#8PPL"]);
+export function cwlArchiveFor({p,day,state,warOf}){
+ const own=p.own,tags=[own,...CWL_OPP_TAGS],season="2026-12",rnd=prng(p.seed*977+day),size=p.size;
+ const clans=tags.map((tag,i)=>({tag,name:i===0?"SIM Clan":"Gegner-Clan "+i,badgeUrl:null}));
+ const side=(tag,stars,d,attacks)=>({tag,name:clans.find(c=>c.tag===tag).name,stars,destructionPercentage:Math.round(d*100)/100,attacks,badgeUrl:null});
+ const rounds=[];
+ for(let r=1;r<=7;r++){
+  if(r>day){rounds.push({day:r,matches:[{available:false},{available:false},{available:false},{available:false}]});continue}
+  const rot=[1,2,3,4,5,6,7].map((_,i)=>1+((i+r-1)%7));
+  const pairs=[[0,rot[0]],[rot[1],rot[6]],[rot[2],rot[5]],[rot[3],rot[4]]];
+  const ended=r<day||state==="warEnded";
+  rounds.push({day:r,matches:pairs.map(([a,b],i)=>{
+   const warTag="#8PP"+"0289PYLQGRJCUV"[r]+(i?"0289PYLQGRJCUV"[i]:"");
+   if(a===0){const w=r===day?warOf(r,state):warOf(r,"warEnded"),c=w.clan;
+    const oppAttacks=ended?size:Math.round(size*.5),oppStars=Math.floor(oppAttacks*(1.3+rnd()*1.2));
+    return {available:true,state:ended?"warEnded":"inWar",teamSize:size,warTag:w.tag,
+     clan:side(own,c.stars,c.destructionPercentage,c.attacks),opponent:side(tags[b],oppStars,oppStars/(size*3)*100*(0.85+rnd()*.1),oppAttacks)}}
+   const sa=Math.floor(size*(1.4+rnd()*1.1)),sb=Math.floor(size*(1.4+rnd()*1.1));
+   return {available:true,state:"warEnded",teamSize:size,warTag,clan:side(tags[a],sa,sa/(size*3)*95,size),opponent:side(tags[b],sb,sb/(size*3)*95,size)}})});
+ }
+ const cur=warOf(day,state),members=cur.clan.members.map(m=>({tag:m.tag,name:m.name,townhallLevel:m.townhallLevel,mapPosition:m.mapPosition,
+  attacks:m.attacks.map(a=>({stars:a.stars,destructionPercentage:a.destructionPercentage}))}));
+ return{season,day,state,group:{season,clanTag:own,clans,rounds},lineup:{warTag:cur.tag,teamSize:size,state,lineup:{members}}};
+}
+SCENARIOS["cwl-complete"]={title:"Komplette CWL mit Gruppe, Aufstellungen und Goldpass-Grundlage",description:"Sieben Tage (15 Spieler, 1 Angriff je Spieler, Tag 3 mit nicht gesetztem Angriff, Tag 7 zuerst laufend, dann beendet). Schreibt zusätzlich Gruppen- und Aufstellungsarchiv des Simulationsclans: danach zeigt die App die CWL-Gruppe, und die Goldpass-Testziehung ist erst nach dem Ende von Tag 7 möglich.",params:{size:15,seed:31},
+ steps:p=>{const out=[];const tagFor=d=>"#8PP"+"0289PYLQGRJCUV"[d];
+  const extraOf=(d,state)=>d===3?{forgetPlayers:[4]}:d===7&&state==="inWar"?{attackShare:.6}:{};
+  const warOf=(d,state)=>({tag:tagFor(d),...makeWar({seed:p.seed+d,clanTag:p.own,oppTag:OPP,size:p.size,startMs:T0+(d-1)*24*HOUR,state,attackSlots:1,...extraOf(d,state)})});
+  const mk=(d,state,extra,at)=>{const r=cwlStep(p,d,state,extra);r.atMs=at;r.cwlArchive=cwlArchiveFor({p,day:d,state,warOf});return r};
+  for(let d=1;d<=6;d++){const forget=d===3?[4]:[];const r=mk(d,"warEnded",{forgetPlayers:forget},T0+d*24*HOUR+10*60e3);r.label="CWL Tag "+d+" beendet";r.expect={finalized:true,missedPlayers:forget.length,distinctKey:true,archive:true};out.push(r)}
+  const live=mk(7,"inWar",{attackShare:.6},T0+6*24*HOUR+8*HOUR);live.expect={finalized:false,archive:true};out.push(live);
+  const end=mk(7,"warEnded",{},T0+7*24*HOUR+10*60e3);end.label="CWL Tag 7 beendet";end.expect={finalized:true,missedPlayers:0,distinctKey:true,archive:true};out.push(end);
+  return out}};
 SCENARIOS["roster-join-leave"]={title:"Clanbeitritt, Austritt, Wiedereintritt und Spenden",description:"Vollständige Mitgliederlisten werden akzeptiert; fehlende Spendenzähler bleiben unbekannt (null, nie 0); abgeschnittene Seite wird abgewiesen (niemand wird als abwesend gewertet).",params:{size:12,seed:7},
  steps:p=>[
   {label:"Start: 12 Mitglieder",atMs:T0,roster:makeRoster({seed:p.seed,size:p.size}),expect:{members:12}},
@@ -138,7 +173,7 @@ export function evaluateStep(step,source="synthetic",ctx=newEvalCtx()){
  if(step.roster){try{const ev=rosterEvidence(step.roster);return{...base,members:ev.length,unknownDonations:ev.filter(m=>m.donations===null).length,tags:ev.map(m=>m.tag),evidence:ev}}catch(e){return{...base,throws:e.message}}}
  if(step.http!==undefined)return{...base,error:classifyHttp(step.http)};
  try{const snap=buildWarSnapshot(step.response,step.own||OWN,{warType:step.warType||"normal",warTag:step.warTag||"",now:step.atMs});
-  return{...base,snapshot:snap,key:snap?.war.war_key??null,finalized:snap?.war.finalized??null,missedPlayers:snap?.missed.length??null,missedComplete:snap?.war.missed_log_complete??null}}
+  return{...base,snapshot:snap,key:snap?.war.war_key??null,finalized:snap?.war.finalized??null,missedPlayers:snap?.missed.length??null,missedComplete:snap?.war.missed_log_complete??null,...(step.cwlArchive?{archive:step.cwlArchive}:{})}}
  catch(e){return{...base,throws:e.message}}
 }
 /** Simulationsuhr: Start/Pause/Weiter/Schritt/Reset. Zustand ist serialisierbar und mit Seed reproduzierbar. */

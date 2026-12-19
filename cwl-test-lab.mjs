@@ -137,7 +137,9 @@ function simSection(){
  const writeOf=async r=>{
   if(!(state.simWrite&&sc))return{};
   try{
-   if(r.snapshot){const x=await rpc("cwl_lab_sim_record",{p_clan:sc.id,p_war:r.snapshot.war,p_attacks:r.snapshot.attacks,p_missed:r.snapshot.missed});r.written=String(x);return OKW.test(String(x))?{}:{rejected:String(x)}}
+   if(r.snapshot){const x=await rpc("cwl_lab_sim_record",{p_clan:sc.id,p_war:r.snapshot.war,p_attacks:r.snapshot.attacks,p_missed:r.snapshot.missed});r.written=String(x);if(!OKW.test(String(x)))return{rejected:String(x)};
+    if(r.archive){const a=await rpc("cwl_lab_sim_cwl_archive",{p_clan:sc.id,p_season:r.archive.season,p_day:r.archive.day,p_group:r.archive.group,p_lineup:r.archive.lineup});r.written+=` · Gruppe und Aufstellung Tag ${a.day} archiviert`}
+    return{}}
    if(r.evidence){const x=await rpc("cwl_lab_sim_roster",{p_clan:sc.id,p_at:r.at,p_members:r.evidence});r.written=`${x.observed} Mitglieder gespeichert (Zeitpunkt ${r.at.slice(0,10)})`}
    if(r.seasons){const x=await rpc("cwl_lab_sim_raid",{p_clan:sc.id,p_seasons:r.seasons});r.written=`${x.inserted??0} neu, ${x.duplicates??0} schon vorhanden`+(x.skipped?` (${x.skipped})`:"")}
   }catch(e){return{error:e.message}}

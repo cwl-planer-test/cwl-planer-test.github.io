@@ -130,12 +130,12 @@ function validateRaidRows(rows){
   num(r[7],count)<=count&&num(r[2])>=0&&r[3]<=5*r[7]&&r[4]<=r[7]);
  return count;
 }
-function members(book,clan,scope,put){
+function members(book,clan,scope,put,keep=null){
  check(book.length===3&&book.every((s,i)=>s.name===["All Members","Units","Equipment"][i]));
  const byTag=new Map();
  for(const [i,kind] of ["member","units","equipment"].entries()){
   const sheet=book[i],head=sheet.rows[0],seen=new Set();
-  for(const row of verify(sheet,kind,clan)){
+  for(const row of verify(sheet,kind,clan).filter(r=>!keep||keep.has(r[1]))){
    const t=player(row[1]);
    check(!seen.has(t));seen.add(t);
    if(!i)byTag.set(t,{th:num(row[10],30,1),trophies:num(row[7]),role:row[6],preference:row[9],tier:row[8]});
@@ -203,7 +203,62 @@ export function classifyBooks(books,clan,{automatic=false}={}){
  return {history,extra:safeExtra,skipped};
 }
 const evidenceFamily=kind=>["capital","raid"].includes(kind)?"capital/raid":kind;
-export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false,includeHits=true,stored=null}={}){
+// Clan names that ClashPerk itself pairs with this clan tag inside the selected files (sheet title "Name (#TAG)",
+// attack-log "Clan Tag"/"Clan Name" columns). Used only to bind exports that carry the clan NAME but no tag.
+const normName=x=>String(x??"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("de");
+export function clanNamesFromBooks(books,clan){
+ const names=new Set();
+ for(const {workbook:book} of books){
+  for(const sheet of book){
+   const m=/^(.*?)\s*\(#([A-Z0-9]+)\)$/.exec(String(sheet.name||"").trim());
+   if(m&&"#"+m[2]===clan&&m[1])names.add(m[1]);
+  }
+  const head=book[0]?.rows?.[0];
+  if(head?.[4]==="War ID"&&head[5]==="Attack Order")
+   for(const r of book[0].rows.slice(1))if(r[16]===clan&&r[17])names.add(String(r[17]));
+ }
+ return [...names];
+}
+// Plausible export dates for undated snapshots: not in the future, not before the oldest proven date.
+export function exportDateBounds({now=Date.now(),wars=[]}={}){
+ const dates=wars.map(w=>String(w.started_at||"").slice(0,10)).filter(d=>/^20\d\d-\d\d-\d\d$/.test(d)).sort();
+ return {min:dates[0]||"2020-01-01",max:new Date(now).toISOString().slice(0,10),oldestProven:!!dates.length};
+}
+export function validateExportDate(value,bounds){
+ const time=/^20\d\d-\d\d-\d\d$/.test(value||"")?Date.parse(value+"T00:00:00Z"):NaN;
+ if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==value)return "Bitte ein gültiges Datum wählen.";
+ if(value>bounds.max)return "Das Datum liegt in der Zukunft.";
+ if(value<bounds.min)return "Das Datum liegt vor dem ältesten belegten Datum dieses Clans ("+bounds.min+").";
+ return null;
+}
+// Name-only Season exports: clan identity = name pairing + overlap of the player tags with known (current or former)
+// clan members. Only rows of KNOWN players are ever taken over; strangers stay unknown, never 0.
+function bindByName(rows,identity){
+ const names=new Set((identity.names||[]).map(normName).filter(Boolean));
+ const known=identity.knownTags||new Set();
+ if(!known.size){
+  // First import into a clan without any known member (empty roster, no history): the player tags cannot be compared.
+  // Only if EVERY row carries this clan's name can the file be bound by name, and only after a conscious confirmation.
+  if(rows.length&&names.size&&rows.every(r=>names.has(normName(r[5]))))
+   return {rows,stats:{known:0,total:rows.length,nameRows:rows.length,nameOnly:true},
+    warn:"Es gibt noch keine bekannten Clan-Mitglieder zum Abgleich. Die Zuordnung beruht nur auf dem Clan-Namen."};
+  return {refuse:"Keine bekannten aktuellen oder früheren Clan-Mitglieder zum Abgleich vorhanden. Nichts übernommen."};
+ }
+ const mine=rows.filter(r=>known.has(r[1]));
+ if(!mine.length)return {refuse:"Keine Überschneidung mit aktuellen oder früheren Clan-Mitgliedern. Nichts übernommen."};
+ const stats={known:mine.length,total:rows.length,nameRows:rows.filter(r=>names.has(normName(r[5]))).length,
+  noNames:rows.filter(r=>String(r[5]??"").trim()==="").length};
+ // "Strong" needs BOTH: the clan name on the majority of the rows AND at least half of the players known.
+ // A single name hit (e.g. one former member of a sister clan) is no identity.
+ const nameMajority=stats.nameRows*2>=stats.total,knownMajority=mine.length*2>=rows.length;
+ let warn=null;
+ if(!nameMajority)warn=stats.noNames===stats.total?"Der Export nennt keinen Clan-Namen ("+mine.length+" von "+stats.total+" Spielern sind bekannt).":
+  stats.nameRows?"Nur "+stats.nameRows+" von "+stats.total+" Einträgen tragen den Namen dieses Clans ("+mine.length+" bekannt).":
+  "Der Clan-Name im Export passt nicht zum gewählten Clan ("+mine.length+" von "+stats.total+" Spielern sind bekannt).";
+ else if(!knownMajority)warn="Nur "+mine.length+" von "+stats.total+" Spielern sind aktuelle oder frühere Clan-Mitglieder.";
+ return {rows:mine,stats,warn};
+}
+export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>null,automatic=false,includeHits=true,stored=null,identity=null}={}){
  const byKey=new Map(),notes=[],skipped=[],weekends=new Map();
  // Previously stored, tenant-bound observations may complete a separately delivered CWL
  // or single-weekend Raid file. They only add candidates; every match must still be unique,
@@ -226,27 +281,50 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    stars:e.stars,destruction:e.reportedDestruction,league:e.clanLeague,enemyLeague:e.opponentLeague});
  }
  for(const item of [...extra].sort((a,b)=>Number(b.kind==="capital")-Number(a.kind==="capital"))){
-  const {kind,book,rows,label}=item;
-  let scope="";
+  const {kind,book,label}=item;
+  let rows=item.rows,nameBound=null,memberDate=null,scope="";
   if(!rows.length){
    check(book.every(s=>s.rows.length===1),"Unvollständige Exportdatei.");
    notes.push(label+" · leer");continue;
   }
-  const omit=reason=>{skipped.push({index:item.index,label,reason});notes.push(label+" · nicht übernommen: "+reason);};
+  const omit=(reason,more={})=>{skipped.push({index:item.index,label,reason,...more});notes.push(label+" · nicht übernommen: "+reason);};
   if(automatic){
    // The existing server/restore contract requires a proven dated scope.
    // Never substitute upload date, file name, or current clan membership.
    if(["war","last"].includes(kind)){omit("Zeitraum oder Kriegsart nicht eindeutig belegt");continue;}
-   if(kind==="member"){omit("Exportdatum und Clanbindung nicht eindeutig belegt");continue;}
+   if(kind==="member"){
+    // Clan by name + tag overlap (as for Season); the export DATE is never invented: it comes from a proven file
+    // timestamp the user confirmed, or from a date the user chose. Only known players are stored.
+    const bound=identity?bindByName(rows,identity):null;
+    if(!bound||bound.refuse){omit(bound?.refuse||"Exportdatum und Clanbindung nicht eindeutig belegt");continue;}
+    const chosen=identity.dates?.get(item.index);
+    if(!chosen){
+     omit("Das Exportdatum fehlt im Export. Nichts übernommen, damit kein Datum erfunden wird.",
+      {needsDate:{suggested:book.exportedAt||null,fileDate:identity.fileDates?.get(item.index)||null,bounds:identity.bounds||null,
+       known:bound.stats.known,total:bound.stats.total,nameOnly:!!bound.stats.nameOnly,warn:bound.warn}});
+     continue;
+    }
+    const bad=validateExportDate(chosen,identity.bounds||exportDateBounds({now}));
+    if(bad){omit(bad);continue;}
+    rows=bound.rows;nameBound=bound.stats;memberDate=chosen;
+   }
    if(kind==="raid"&&rows[0][8]!==1){omit("Wochenenden nicht eindeutig datiert");continue;}
-   if(kind==="season"&&!book[0].name.endsWith("("+clan+")")){omit("Clan nicht eindeutig im Export belegt");continue;}
+   if(kind==="season"&&!book[0].name.endsWith("("+clan+")")){
+    const bound=identity?bindByName(rows,identity):null;
+    if(!bound){omit("Clan nicht eindeutig im Export belegt");continue;}
+    if(bound.refuse){omit(bound.refuse);continue;}
+    if(bound.warn&&!identity.accepted?.has(item.index)){
+     omit(bound.warn+" Nur nach ausdrücklicher Bestätigung übernommen.",{confirm:bound.stats});continue;
+    }
+    rows=bound.rows;nameBound=bound.stats;
+   }
   }
   // CWL validation may discover a missing match after earlier rounds.
   // Never leave partial evidence for a skipped workbook.
   const before=automatic?new Map(byKey):null;
   try{
   if(kind==="season"){
-   scope=season(automatic?book[0].name.slice(0,-("("+clan+")").length).trim():book[0].name,now);
+   scope=season(automatic&&!nameBound?book[0].name.slice(0,-("("+clan+")").length).trim():book[0].name,now);
    for(const r of rows)put(kind,scope,player(r[1]),values(r,{th:6,donated:7,received:8,versusAttacks:10,trophies:11,
     endTrophies:12,versus:13,warStars:14,cwlStars:15,gold:16,elixir:17,dark:18,games:19,loot:20,contributed:21}));
   }else if(kind==="capital"){
@@ -266,8 +344,8 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    }else scope=day(scopeFor(item,"Exportdatum (JJJJ-MM-TT), Zeitraum unbekannt"),now)+"/"+count;
    for(const r of rows)put(kind,scope,player(r[1]),values(r,{loot:2,limit:3,bonus:4,attacks:5,missed:6,participation:7,weekends:8}));
   }else if(kind==="member"){
-   scope=day(scopeFor(item,"Belegtes Exportdatum (JJJJ-MM-TT)"),now);
-   members(book,clan,scope,put);
+   scope=memberDate||day(scopeFor(item,"Belegtes Exportdatum (JJJJ-MM-TT)"),now);
+   members(book,clan,scope,put,memberDate?new Set(rows.map(r=>r[1])):null);
   }else if(kind==="league"){
    scope=leagueFacts(book,clan,resolvable,put)+" · 7 abgeglichene Runden";
   }else{
@@ -286,7 +364,9 @@ export function collectEvidence(parsed,extra,clan,{now=Date.now(),scopeFor=()=>n
    }
   }
   if(kind==="raid"&&scope.includes("/"))scope="Stand "+scope.split("/")[0]+" · "+scope.split("/")[1]+" Wochenenden, Zeitraum offen";
-  notes.push(label+" · "+rows.length+(rows.length===1?" Zeile · ":" Zeilen · ")+scope);
+  notes.push(label+" · "+rows.length+(rows.length===1?" Zeile · ":" Zeilen · ")+scope+(nameBound?
+   nameBound.nameOnly?" · Clan nur per Name zugeordnet (noch keine bekannten Mitglieder zum Abgleich)":
+   " · Clan per Name zugeordnet, "+nameBound.known+" von "+nameBound.total+" Spielern bekannt, übrige bleiben unbekannt":""));
   }catch(error){
    if(!automatic||!(error instanceof UnresolvedScope))throw error;
    byKey.clear();for(const [k,v] of before)byKey.set(k,v);
@@ -327,8 +407,18 @@ async function undatedSnapshot(item,clan){
   b=>b.toString(16).padStart(2,"0")).join("");
  return facts.map(f=>({...f,scope:"u:"+hash}));
 }
-export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now(),skipped=[],stored=null}={}){
+export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now(),skipped=[],stored=null,identity=null}={}){
  const base=collectEvidence(parsed,[],clan,{now,automatic:true});
+ if(identity){
+  // Tags proven for this clan by the selection itself (tag-bound sheets, own attacks, hit evidence) join the caller's known tags.
+  const known=new Set(identity.knownTags||[]);
+  for(const a of parsed.attacks||[])known.add(a.attacker_tag);
+  for(const m of parsed.missed||[])known.add(m.player_tag);
+  for(const e of parsed.events||[])if(e.home)known.add(e.attacker_tag);
+  for(const item of extra)if(["war","league"].includes(item.kind)&&item.book[0].name.endsWith("("+clan+")"))
+   for(const r of item.rows)known.add(r[1]);
+  identity={...identity,knownTags:known,bounds:identity.bounds||exportDateBounds({now,wars:parsed.wars})};
+ }
  const result={facts:[...base.facts],notes:[],skipped:[...skipped]};
  for(const item of skipped)result.notes.push(item.label+" · nicht übernommen: "+item.reason);
  const families=new Map();
@@ -340,7 +430,7 @@ export async function collectAutomaticEvidence(parsed,extra,clan,{now=Date.now()
  for(const items of families.values()){
   try{
    const undated=items.filter(item=>item.rows.length&&(item.kind==="war"||item.kind==="raid"&&item.rows[0][8]!==1));
-   const part=collectEvidence(parsed,items.filter(i=>!undated.includes(i)),clan,{now,automatic:true,includeHits:false,stored});
+   const part=collectEvidence(parsed,items.filter(i=>!undated.includes(i)),clan,{now,automatic:true,includeHits:false,stored,identity});
    const snapshots=await Promise.all(undated.map(i=>undatedSnapshot(i,clan)));
    const unique=new Map();
    for(const facts of snapshots)for(const fact of facts)

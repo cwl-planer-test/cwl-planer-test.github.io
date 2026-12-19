@@ -40,7 +40,7 @@ export async function readClashPerkXlsx(file){
  if(!count||count>120||count===65535||cdOffset+cdSize>bytes.length)
   throw Error("Excel-Datei ist zu groß oder beschädigt.");
  const decoder=new TextDecoder("utf-8",{fatal:true});
- const entries=new Map();let cursor=cdOffset,totalInflated=0;
+ const entries=new Map(),zipDays=[];let cursor=cdOffset,totalInflated=0;
  for(let i=0;i<count;i++){
   if(cursor+46>bytes.length||read32(dv,cursor)!==0x02014b50)
    throw Error("Beschädigtes Excel-Dateiverzeichnis.");
@@ -58,6 +58,10 @@ export async function readClashPerkXlsx(file){
   if(totalInflated>58000000)throw Error("Excel-Datei ist entpackt zu groß.");
   if(/(?:^|\/)(?:vbaProject\.bin|externalLinks|connections\.xml|embeddings|activeX|macrosheets)(?:\/|$)/i.test(name))
     throw Error("Excel-Datei enthält externe oder aktive Inhalte.");
+  // MS-DOS date of the entry as written by the exporting program. Year 1980 (=0) means "no date written".
+  const dosDate=read16(dv,cursor+14),dosTime=read16(dv,cursor+12),year=1980+(dosDate>>9),month=(dosDate>>5)&15,dayOfMonth=dosDate&31;
+  if(year>=2020&&month>=1&&month<=12&&dayOfMonth>=1&&dayOfMonth<=31&&(dosTime>>11)<24)
+   zipDays.push(year+"-"+String(month).padStart(2,"0")+"-"+String(dayOfMonth).padStart(2,"0"));
   entries.set(name,{compressed,expanded,offset,method});
   cursor+=46+nameLength+extra+comment;
  }
@@ -166,6 +170,9 @@ export async function readClashPerkXlsx(file){
   if(rows.length)sheets.push({name,rows});
  }
  if(!sheets.length)throw Error("Excel-Datei enthält keine Exporttabellen.");
+ // Export date proof: only if EVERY entry carries the same plausible day (or two adjacent days around midnight).
+ const days=[...new Set(zipDays)].sort(),spread=days.length?(Date.parse(days.at(-1))-Date.parse(days[0]))/86400000:NaN;
+ Object.defineProperty(sheets,"exportedAt",{value:zipDays.length===count&&spread<=1?days.at(-1):null,enumerable:false});
  return sheets;
 }
 
@@ -235,7 +242,9 @@ export async function inspectClashPerkFiles(files,{onFile=()=>{}}={}){
   }
   dates.sort();
   reports.push({name:file.name,duplicateOf,kinds:[...kinds],clans:[...clans].filter(Boolean),
-   hasAttacks,hasMissed,wars:warKeys.size,from:dates[0],to:dates.at(-1)});
+   hasAttacks,hasMissed,wars:warKeys.size,from:dates[0],to:dates.at(-1),
+   exportedAt:workbook.exportedAt??null,
+   fileDate:Number.isFinite(file.lastModified)&&file.lastModified>0?new Date(file.lastModified).toISOString().slice(0,10):null});
  }
  return {sheets,reports,books};
 }

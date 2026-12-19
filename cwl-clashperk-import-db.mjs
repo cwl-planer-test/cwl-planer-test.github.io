@@ -266,3 +266,125 @@ export async function commitClashPerkMerge(sb,plan,{
  if(!assertCurrent())throw Error("Der Clan wurde während des Imports gewechselt. Daten wurden nur im zuvor bestätigten Clan übernommen.");
  return {...data,skippedApi:data.skippedApi+plan.skip.length};
 }
+
+// ---- Overview before confirmation and read-back after the commit (pure helpers + one read-only verification) ----
+const nf=n=>Number(n||0).toLocaleString("de-DE");
+const KIND_LABEL={hit:"Angriffsbelege",round:"CWL-Runden",ranking:"CWL-Wertungen",league:"CWL-Ligen",defense:"Verteidigungen",
+ capital:"Clankapital-Wochenenden",raid:"Raid-Wochenenden",war:"Kriegsstatistiken",season:"Saisonwerte",member:"Mitgliederdaten"};
+// Compact "at a glance" block shown above the detailed summary. Only counts and reasons, no names or tags.
+export function importOverview({fileCount=0,duplicates=0,skipped=[],plan,parsed={},conflicts=0}){
+ const skippedFiles=new Set(skipped.map(s=>s.index));
+ const groups=new Map();
+ for(const s of skipped){
+  const key=s.label+"\u0000"+s.reason;
+  if(!groups.has(key))groups.set(key,{label:s.label,reason:s.reason,files:new Set()});
+  groups.get(key).files.add(s.index);
+ }
+ const wars=plan.insert.length+plan.extend.length;
+ const missedSum=plan.missed.reduce((n,m)=>n+m.missed_count,0);
+ const kinds={};for(const f of plan.facts||[])kinds[f.kind]=(kinds[f.kind]||0)+1;
+ const kindText=Object.entries(kinds).map(([k,n])=>nf(n)+" "+(KIND_LABEL[k]||k)).join(", ");
+ const lines=["Auf einen Blick",
+  "Dateien: "+fileCount+" · ausgewertet "+Math.max(0,fileCount-skippedFiles.size-duplicates)+" · nicht übernommen "+skippedFiles.size+
+   (duplicates?" · Duplikate "+duplicates:"")];
+ const store=[];
+ if(wars)store.push(nf(wars)+" Kriege");
+ if(plan.attacks.length)store.push(nf(plan.attacks.length)+" eigene Angriffe");
+ if(plan.missed.length)store.push(nf(plan.missed.length)+" Missed-Einträge (Summe "+nf(missedSum)+")");
+ if(plan.review&&(plan.review.added||plan.review.enriched))
+  store.push(nf(plan.review.added)+" neue und "+nf(plan.review.enriched)+" ergänzbare Zusatzbelege");
+ lines.push(store.length?"Zum Speichern vorgesehen: "+store.join(" · "):"Zum Speichern vorgesehen: nichts Neues");
+ if(kindText)lines.push("Belege in der Auswahl: "+kindText);
+ for(const g of groups.values())lines.push("Nicht übernommen · "+g.label+" ("+g.files.size+(g.files.size===1?" Datei":" Dateien")+"): "+g.reason);
+ const left=[];
+ if(parsed.unmatchedMissed)left.push(nf(parsed.unmatchedMissed)+" Missed-Einträge ohne passenden Attack-Log-Krieg");
+ if(parsed.ignoredRecentWars)left.push(parsed.ignoredRecentWars+" laufende oder sehr neue Kriege");
+ if(conflicts)left.push(conflicts+" Konflikte");
+ if(left.length)lines.push("Ausgelassen: "+left.join(" · "));
+ lines.push("Nicht Übernommenes bleibt unbekannt und wird nie als 0 gewertet.");
+ return lines.join("\n");
+}
+
+// Reads what the commit stored (tenant-bound, read-only) and compares it with what the user confirmed.
+// Never throws: "mismatch" and "unreadable" are results, because the atomic commit has already happened.
+export async function verifyStoredImport(sb,clanId,clanTag,plan){
+ const wars=[...plan.insert,...plan.extend];
+ const keys=[...new Set(wars.map(w=>w.war_key))];
+ const checked={wars:wars.length,attacks:plan.attacks.length,missed:plan.missed.length,evidence:(plan.facts||[]).length};
+ const problems=[];
+ try{
+  const read=async(table,fields,orders)=>{
+   const rows=[];
+   for(let i=0;i<keys.length;i+=40){
+    for(let offset=0;offset<10000;offset+=500){
+     let q=sb.from(table).select(fields).eq("clan_id",clanId).in("war_key",keys.slice(i,i+40));
+     for(const o of orders)q=q.order(o);
+     const {data,error}=await q.range(offset,offset+499);
+     if(error)throw error;
+     rows.push(...(data||[]));
+     if(!data||data.length<500)break;
+     if(offset+500>=10000)throw Error("too large");
+    }
+   }
+   return rows;
+  };
+  const [dbWars,dbAttacks,dbMissed]=keys.length?await Promise.all([
+   read("cwl_stat_wars","war_key,war_type,team_size,opponent_tag",["war_key"]),
+   read("cwl_stat_attacks","war_key,attacker_tag,defender_tag,stars,destruction",["war_key","attacker_tag","attack_order"]),
+   read("cwl_stat_missed","war_key,player_tag,missed_count",["war_key","player_tag"])
+  ]):[[],[],[]];
+  const stored=new Map(dbWars.map(w=>[w.war_key,w]));
+  let bad=wars.filter(w=>{const d=stored.get(w.war_key);
+   return !d||d.war_type!==w.war_type||Number(d.team_size)!==Number(w.team_size)||normalizeTag(d.opponent_tag)!==normalizeTag(w.opponent_tag)}).length;
+  if(bad)problems.push(bad+" Kriege fehlen oder weichen ab");
+  const sig=a=>a.war_key+"|"+attackSignature({...a,destruction:Math.round(Number(a.destruction))});
+  const have=new Map();
+  for(const a of dbAttacks)have.set(sig(a),(have.get(sig(a))||0)+1);
+  bad=0;
+  for(const a of plan.attacks){const k=sig(a),n=have.get(k)||0;if(n<=0)bad++;else have.set(k,n-1)}
+  if(bad)problems.push(bad+" eigene Angriffe fehlen oder weichen ab");
+  const missed=new Map(dbMissed.map(m=>[m.war_key+"|"+normalizeTag(m.player_tag),Number(m.missed_count)]));
+  bad=plan.missed.filter(m=>missed.get(m.war_key+"|"+normalizeTag(m.player_tag))!==Number(m.missed_count)).length;
+  if(bad)problems.push(bad+" Missed-Einträge fehlen oder weichen ab");
+  if(plan.review&&checked.evidence){
+   // The server's own preview must now see everything as identical: nothing left to add, nothing to enrich, no conflict.
+   const r=await previewClashPerkEvidence(sb,clanId,clanTag,plan);
+   if(r.added||r.enriched||r.conflicts||r.identical!==checked.evidence)
+    problems.push((r.added+r.enriched+r.conflicts)+" Belege sind nicht wie bestätigt gespeichert");
+  }
+ }catch{return {status:"unreadable",checked,problems:[]}}
+ return {status:problems.length?"mismatch":"verified",checked,problems};
+}
+export function verificationText(v){
+ if(v.status==="verified"){
+  const c=v.checked,parts=[];
+  if(c.wars)parts.push(nf(c.wars)+" Kriege");
+  if(c.attacks)parts.push(nf(c.attacks)+" Angriffe");
+  if(c.missed)parts.push(nf(c.missed)+" Missed-Einträge");
+  if(c.evidence)parts.push(nf(c.evidence)+" Belege");
+  return "Gespeichert und geprüft: "+(parts.join(", ")||"keine Änderungen")+" wurden aus der Datenbank zurückgelesen und stimmen mit den bestätigten Daten überein.";
+ }
+ if(v.status==="mismatch")return "Gespeichert, aber die Rückprüfung weicht ab: "+v.problems.join("; ")+
+  ". Bitte den Import mit denselben Dateien erneut öffnen, die Vorschau zeigt, was abweicht.";
+ return "Gespeichert. Die Rückprüfung konnte nicht gelesen werden (Verbindung oder Rechte). Das Ergebnis ist nicht bestätigt, bitte die Statistik neu laden.";
+}
+
+// Players known to this clan from its own stored statistics (tenant-bound reads, RLS applies): every own attacker and
+// every missed player, i.e. also former members. Independent of whether the statistics view has finished loading.
+// A failed read returns what was read so far; fewer known players only ever means fewer rows are taken over.
+export async function readKnownPlayerTags(sb,clanId){
+ const tags=new Set();
+ for(const [table,column,orders] of [["cwl_stat_attacks","attacker_tag",["war_key","attacker_tag","attack_order"]],["cwl_stat_missed","player_tag",["war_key","player_tag"]]]){
+  try{
+   for(let offset=0;offset<20000;offset+=1000){
+    let q=sb.from(table).select(column).eq("clan_id",clanId);
+    for(const o of orders)q=q.order(o);
+    const {data,error}=await q.range(offset,offset+999);
+    if(error)break;
+    for(const row of data||[])if(row?.[column])tags.add(row[column]);
+    if(!data||data.length<1000)break;
+   }
+  }catch{/* fail closed: fewer known players */}
+ }
+ return tags;
+}
