@@ -36,6 +36,10 @@
   {
    "name": "0009_goldpass_draw_sim_only.sql",
    "sha256": "10a6bf60490bcb493267850f139a4025e3d578b5e376cec2564ff2ad6a1dc961"
+  },
+  {
+   "name": "0010_sim_profile.sql",
+   "sha256": "6933fc0c65617fef2a467344f1f60722b68057c4dcb72ceca63bc5a91018c484"
   }
  ]
 }
