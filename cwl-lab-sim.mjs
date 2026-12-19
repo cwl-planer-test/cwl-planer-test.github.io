@@ -106,15 +106,35 @@ export function cwlArchiveFor({p,day,state,warOf}){
   attacks:m.attacks.map(a=>({stars:a.stars,destructionPercentage:a.destructionPercentage}))}));
  return{season,day,state,group:{season,clanTag:own,clans,rounds},lineup:{warTag:cur.tag,teamSize:size,state,lineup:{members}}};
 }
+/** Clanprofil (Planer-Daten) des Simulationsclans passend zum CWL-Stand: 20 Mitglieder (15 im Krieg, 5 Reserve), beendete Tage gesperrt
+ *  mit den echten Aufstellungen des jeweiligen Kriegs. So zeigen Plan, Rotation und Zusammenfassung einen realistischen Mitten-in-der-CWL-Stand.
+ *  Quelle der Aufstellungen sind dieselben Kriegsantworten, die der Collector verarbeitet – nichts wird frei erfunden. */
+export const CWL_PROFILE_BENCH=5;
+export function cwlProfileFor({p,day,state,warOf}){
+ const STR=["high","medium","low","verylow","unknown"],n=p.size+CWL_PROFILE_BENCH,war=warOf(1,"warEnded").clan.members;
+ const members=Array.from({length:n},(_,i)=>({id:"sim"+(i+1),name:i<p.size?"Sim "+(i+1):"Reserve "+(i+1),playerTag:pt(i,"2"),participating:true,fixed:false,priority:0,
+  rotationWeight:i%7===5?"less":i%7===6?"preferred":"balanced",note:"",threeStar:STR[i%STR.length],townHall:i<p.size?war[i].townhallLevel:12+(i%4),
+  statuses:Array(7).fill("auto"),firstDay:null,outFromDay:null,targetDays:null}));
+ const snap=m=>({id:m.id,name:m.name,playerTag:m.playerTag,townHall:m.townHall,threeStar:m.threeStar,fixed:false});
+ const locks=Array.from({length:7},(_,i)=>{const d=i+1,done=d<day||(d===day&&state==="warEnded");
+  if(!done)return{locked:false,lineup:[],snapshots:{}};
+  const w=warOf(d,"warEnded"),ids=w.clan.members.map(m=>members.find(x=>x.playerTag===m.tag).id);
+  return{locked:true,lineup:ids,snapshots:Object.fromEntries(ids.map(id=>[id,snap(members.find(x=>x.id===id))])),source:"coc-api",warTag:w.tag,season:"2026-12",endTime:w.endTime}});
+ return{name:"SIM Clan",config:{slots:p.size,days:7,memberSort:"manual"},members,archivedMembers:[],
+  dayGoals:Array.from({length:7},()=>({townHall:{},strength:{high:0,medium:0,low:0,verylow:0}})),locks,archives:[]};
+}
 SCENARIOS["cwl-complete"]={title:"Komplette CWL mit Gruppe, Aufstellungen und Goldpass-Grundlage",description:"Sieben Tage (15 Spieler, 1 Angriff je Spieler, Tag 3 mit nicht gesetztem Angriff, Tag 7 zuerst laufend, dann beendet). Schreibt zusätzlich Gruppen- und Aufstellungsarchiv des Simulationsclans: danach zeigt die App die CWL-Gruppe, und die Goldpass-Testziehung ist erst nach dem Ende von Tag 7 möglich.",params:{size:15,seed:31},
  steps:p=>{const out=[];const tagFor=d=>"#8PP"+"0289PYLQGRJCUV"[d];
   const extraOf=(d,state)=>d===3?{forgetPlayers:[4]}:d===7&&state==="inWar"?{attackShare:.6}:{};
   const warOf=(d,state)=>({tag:tagFor(d),...makeWar({seed:p.seed+d,clanTag:p.own,oppTag:OPP,size:p.size,startMs:T0+(d-1)*24*HOUR,state,attackSlots:1,...extraOf(d,state)})});
-  const mk=(d,state,extra,at)=>{const r=cwlStep(p,d,state,extra);r.atMs=at;r.cwlArchive=cwlArchiveFor({p,day:d,state,warOf});return r};
+  const mk=(d,state,extra,at)=>{const r=cwlStep(p,d,state,extra);r.atMs=at;r.cwlArchive=cwlArchiveFor({p,day:d,state,warOf});r.cwlProfile=cwlProfileFor({p,day:d,state,warOf});return r};
   for(let d=1;d<=6;d++){const forget=d===3?[4]:[];const r=mk(d,"warEnded",{forgetPlayers:forget},T0+d*24*HOUR+10*60e3);r.label="CWL Tag "+d+" beendet";r.expect={finalized:true,missedPlayers:forget.length,distinctKey:true,archive:true};out.push(r)}
   const live=mk(7,"inWar",{attackShare:.6},T0+6*24*HOUR+8*HOUR);live.expect={finalized:false,archive:true};out.push(live);
   const end=mk(7,"warEnded",{},T0+7*24*HOUR+10*60e3);end.label="CWL Tag 7 beendet";end.expect={finalized:true,missedPlayers:0,distinctKey:true,archive:true};out.push(end);
   return out}};
+SCENARIOS["cwl-mid"]={title:"CWL mitten drin: Tag 4 läuft, Plan zeigt die Restplanung",description:"Drei beendete Kriegstage (15 von 20 Spielern im Krieg, 5 Reserve), Tag 4 läuft mit 60 % Angriffen. Schreibt Kriegsdaten, Gruppe/Aufstellung und das Clanprofil: in der Planer-Ansicht des Simulationsclans sind Tag 1–3 gesperrt, die Reserve rückt für die offenen Tage nach.",params:{size:15,seed:31},
+ steps:p=>SCENARIOS["cwl-complete"].steps(p).slice(0,3).concat((()=>{const warOf=(d,state)=>({tag:"#8PP"+"0289PYLQGRJCUV"[d],...makeWar({seed:p.seed+d,clanTag:p.own,oppTag:OPP,size:p.size,startMs:T0+(d-1)*24*HOUR,state,attackSlots:1,...(state==="inWar"?{attackShare:.6}:{})})});
+  const r=cwlStep(p,4,"inWar",{attackShare:.6});r.atMs=T0+3*24*HOUR+8*HOUR;r.cwlArchive=cwlArchiveFor({p,day:4,state:"inWar",warOf});r.cwlProfile=cwlProfileFor({p,day:4,state:"inWar",warOf});r.expect={finalized:false,archive:true};return[r]})())};
 SCENARIOS["roster-join-leave"]={title:"Clanbeitritt, Austritt, Wiedereintritt und Spenden",description:"Vollständige Mitgliederlisten werden akzeptiert; fehlende Spendenzähler bleiben unbekannt (null, nie 0); abgeschnittene Seite wird abgewiesen (niemand wird als abwesend gewertet).",params:{size:12,seed:7},
  steps:p=>[
   {label:"Start: 12 Mitglieder",atMs:T0,roster:makeRoster({seed:p.seed,size:p.size}),expect:{members:12}},
@@ -173,7 +193,7 @@ export function evaluateStep(step,source="synthetic",ctx=newEvalCtx()){
  if(step.roster){try{const ev=rosterEvidence(step.roster);return{...base,members:ev.length,unknownDonations:ev.filter(m=>m.donations===null).length,tags:ev.map(m=>m.tag),evidence:ev}}catch(e){return{...base,throws:e.message}}}
  if(step.http!==undefined)return{...base,error:classifyHttp(step.http)};
  try{const snap=buildWarSnapshot(step.response,step.own||OWN,{warType:step.warType||"normal",warTag:step.warTag||"",now:step.atMs});
-  return{...base,snapshot:snap,key:snap?.war.war_key??null,finalized:snap?.war.finalized??null,missedPlayers:snap?.missed.length??null,missedComplete:snap?.war.missed_log_complete??null,...(step.cwlArchive?{archive:step.cwlArchive}:{})}}
+  return{...base,snapshot:snap,key:snap?.war.war_key??null,finalized:snap?.war.finalized??null,missedPlayers:snap?.missed.length??null,missedComplete:snap?.war.missed_log_complete??null,...(step.cwlArchive?{archive:step.cwlArchive}:{}),...(step.cwlProfile?{profile:step.cwlProfile}:{})}}
  catch(e){return{...base,throws:e.message}}
 }
 /** Simulationsuhr: Start/Pause/Weiter/Schritt/Reset. Zustand ist serialisierbar und mit Seed reproduzierbar. */
