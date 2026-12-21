@@ -50,14 +50,10 @@ function compare(left,right,mode,choice) {
   }
   return playerName(left).localeCompare(playerName(right),"de-AT");
 }
-const buttons = (items,selected,kind) => Object.entries(items).map(([id,label])=>
-  '<button type="button" class="stats-section-tab" data-ranked-action="'+kind+'" data-value="'+id+
-  '" aria-pressed="'+(id===selected)+'">'+label+"</button>").join("");
-const options = (values,selected) => values.map(([key,label])=>'<option value="'+markup(key)+'"'+
-  (String(key)===selected ? " selected" : "")+">"+markup(label)+"</option>").join("");
-const metricFact = (label,text,samples,side) => '<div><dt>'+label+'</dt><dd>'+text+(samples>0 ?
-  ' <small>aus '+value(samples)+(side==='attack'?(samples===1?' Angriff':' Angriffen'):(samples===1?' Verteidigung':' Verteidigungen'))+'</small>' : '')+'</dd></div>';
-const highlight = (label,text) => '<div><dt>'+label+'</dt><dd>'+text+'</dd></div>';
+// ---- Plain view models (the legacy DOM below and the app shell both draw from them) ----
+const tabItems = (items,selected) => Object.entries(items).map(([id,label])=>({id,label,pressed:id===selected}));
+const optionItems = (values,selected) => values.map(([key,label])=>({value:String(key),label,selected:String(key)===selected}));
+const samplesText = (samples,side) => samples>0 ? "aus "+value(samples)+(side==="attack"?(samples===1?" Angriff":" Angriffen"):(samples===1?" Verteidigung":" Verteidigungen")) : "";
 const rowStats = (entry,mode) => {
   if (mode==="all") return [
     ["Gesamt",value(entry.totalTrophies)],["Angriffe",count(entry.attack)],["Defense",count(entry.defense)],
@@ -71,38 +67,68 @@ const rowStats = (entry,mode) => {
     ["Ø Zerstörung",rate(side.averageDestruction==null ? null : side.averageDestruction/100)]];
 };
 const formatMatch = row => row.at && Number.isFinite(Date.parse(row.at)) ? dateTime.format(Date.parse(row.at)) : null;
-function fightCard(row,side,layout) {
-  const tone = row.kind==="credit" ? "credit" : row.stars===3 ? side==="attack" ? "triple" : "received" : "";
-  const time=formatMatch(row);
-  const title=row.kind==="credit" ? "Automatische Gutschrift" : row.opponent || "Gegner unbekannt";
-  const subtitle=[row.opponentTownHall ? "RH "+row.opponentTownHall : null,time,row.duration!=null ? duration(row.duration) : null].filter(Boolean).join(" · ");
-  if (row.kind==="credit") return '<li data-tone="credit" class="ranked-fight-credit"><strong>'+
-    markup(signed(row.trophies))+' 🏆</strong><span>Automatische Gutschrift'+
-    (row.slots ? " bei "+value(row.slots)+" offenen Defense-Slots" : "")+'</span></li>';
-  const stars=row.stars==null ? "– ★" : "★".repeat(row.stars)+"☆".repeat(3-row.stars);
-  const destruction=rate(row.destruction==null ? null : row.destruction/100);
-  return '<li data-tone="'+tone+'"><div class="ranked-fight-name"><b>'+markup(title)+'</b>'+
-    (layout==="list" && subtitle ? '<small>'+markup(subtitle)+'</small>' : '')+
-    '</div><span class="ranked-fight-score"><span aria-label="'+
-    (row.stars==null ? "Sterne unbekannt" : row.stars+" Sterne")+'">'+stars+'</span><small>'+destruction+
-    '</small></span><strong aria-label="'+markup(signed(row.trophies))+' Trophäen">'+markup(signed(row.trophies))+' 🏆</strong></li>';
+const rowKeyOf = row => JSON.stringify([row.player_tag,row.summary.seasonId,row.summary.groupTag]);
+
+/** Leaderboard of the Ranked tab: filters, options, status texts and the visible rows. `s.overview` maps season ("" = latest) to {data,error}. */
+export function rankedListModel(s) {
+  const {mode,sort,search,tier,townHall,season,overview}=s;
+  const state=overview.get(season), rows=state?.data?.rows ?? [];
+  const seasons=[...(state?.data?.seasons ?? overview.get("")?.data?.seasons ?? [])];
+  if(season && !seasons.includes(season))seasons.push(season);
+  const sync=state?.data?.sync;
+  const term=search.trim().toLocaleLowerCase("de-AT");
+  const filtered=rows.filter(row=>(!term || (playerName(row)+" "+row.player_tag).toLocaleLowerCase("de-AT").includes(term))
+    && (!tier || String(row.summary.tierId)===tier) && (!townHall || String(row.summary.townHallLevel)===townHall));
+  filtered.sort((a,b)=>compare(a,b,mode,sort));
+  const tiers=new Map(rows.filter(r=>r.summary.tierId!=null).map(r=>[String(r.summary.tierId),league(r.summary)]));
+  const halls=[...new Set(rows.map(r=>r.summary.townHallLevel).filter(Number.isFinite))].sort((a,b)=>b-a);
+  const tierOptions=[...tiers].sort(([a],[b])=>Number(b)-Number(a));
+  if (tier && !tiers.has(tier)) tierOptions.push([tier,"Gewählte Liga"]);
+  if (townHall && !halls.includes(Number(townHall))) halls.push(Number(townHall));
+  const status=!state ? "Ranked-Daten werden geladen …" : state.error
+    ? (rows.length ? "Aktualisierung fehlgeschlagen. Gespeicherter Stand wird angezeigt." : "Ranked-Daten konnten nicht geladen werden.") : filtered.length ? filtered.length+" Spieler in der Auswahl"
+    : rows.length ? "Keine Spieler für diese Filter." : "Für diese Auswahl sind noch keine Ranked-Turniere erfasst.";
+  return {filtered,model:{
+    mode,
+    sync:sync?.last_success_at ? "Zuletzt erfolgreich aktualisiert "+dateTime.format(Date.parse(sync.last_success_at))
+      +(Date.now()-Date.parse(sync.last_success_at)>2*3600000 ? " · Datenstand älter als 2 Stunden" : "")+
+      (sync.errors ? " · Einzelne Abrufe fehlgeschlagen" : "") : "",
+    modes:tabItems(viewLabels,mode),
+    seasons:optionItems([["","Jeweils neuestes"],...seasons.sort((a,b)=>b.localeCompare(a,"de",{numeric:true})).map(id=>[id,seasonDate(id)])],season),
+    tiers:optionItems([["","Alle Ligen"],...tierOptions],tier),
+    townHalls:optionItems([["","Alle Rathäuser"],...halls.map(level=>[level,"RH "+level])],townHall),
+    sorts:optionItems(sortOptions[mode],sort),
+    status,
+    rows:filtered.map((row,i)=>{
+      const e=row.summary;
+      return {key:rowKeyOf(row),position:i+1,name:playerName(row),
+        context:[league(e),e.townHallLevel ? "RH "+e.townHallLevel : "",sourceNote(row),season ? "" : seasonDate(e.seasonId)].filter(Boolean).join(" · "),
+        stats:rowStats(e,mode).map(([label,score])=>({label,value:score}))};
+    })}};
 }
-function fightColumn(detail,side,layout,shownSide) {
+function fightModel(row,side,layout) {
+  if (row.kind==="credit") return {kind:"credit",trophies:signed(row.trophies),text:"Automatische Gutschrift"+(row.slots ? " bei "+value(row.slots)+" offenen Defense-Slots" : "")};
+  const tone=row.stars===3 ? side==="attack" ? "triple" : "received" : "";
+  const time=formatMatch(row);
+  const subtitle=[row.opponentTownHall ? "RH "+row.opponentTownHall : null,time,row.duration!=null ? duration(row.duration) : null].filter(Boolean).join(" · ");
+  return {kind:"fight",tone,title:row.opponent || "Gegner unbekannt",subtitle:layout==="list" ? subtitle : "",
+    stars:row.stars==null ? "– ★" : "★".repeat(row.stars)+"☆".repeat(3-row.stars),
+    starsLabel:row.stars==null ? "Sterne unbekannt" : row.stars+" Sterne",
+    destruction:rate(row.destruction==null ? null : row.destruction/100),trophies:signed(row.trophies)};
+}
+function fightColumnModel(detail,side,layout,shownSide) {
   const entry=detail.summary, sideData=entry[side];
   const rows=detail[side+"_rows"];
   const credits=side==="defense" && sideData.unloggedCredit ? [{kind:"credit",trophies:sideData.unloggedCredit,slots:sideData.unloggedCreditSlots}] : [];
-  const items=rows?.length || credits.length ? [...(rows ?? []),...credits].map(row=>fightCard(row,side,layout)).join("") : "";
-  return '<section class="ranked-fight-side" data-mobile-shown="'+(side===shownSide)+'"><h4>'+sides[side]+
-    ' <small>'+count(sideData)+'</small></h4>'+
-    (items ? '<ol class="ranked-fights" data-layout="'+layout+'">'+items+'</ol>' :
-    '<p class="stats-note">'+(rows ? "Keine Kämpfe im erfassten Log." : "Für dieses Turnier ist kein Kampflog verfügbar.")+'</p>')+
-    '</section>';
+  const items=rows?.length || credits.length ? [...(rows ?? []),...credits].map(row=>fightModel(row,side,layout)) : [];
+  return {side,title:sides[side],count:count(sideData),shown:side===shownSide,layout,items,
+    note:items.length ? "" : rows ? "Keine Kämpfe im erfassten Log." : "Für dieses Turnier ist kein Kampflog verfügbar."};
 }
-function summarySide(entry,side) {
-  const fact=(label,text,samples)=>metricFact(label,text,samples,side);
+function summarySideModel(entry,side) {
+  const fact=(label,text,samples)=>({label,text,samples:samplesText(samples,side)});
   const s=entry[side];
   const trophyTotal=side==="attack" ? s.trophies : s.totalTrophies ?? s.trophies;
-  const values=[
+  return {side,title:sides[side],facts:[
     fact(side==="defense" && s.totalTrophies==null ? "Trophäen im Kampflog" : "Trophäen",signed(trophyTotal)),
     ...(side==="defense" && s.creditTrophies!=null ? [fact("Davon ohne Kampf",signed(s.creditTrophies))] : []),
     fact("Ø Trophäen / Kampf",value(s.averageTrophies),s.trophySamples),
@@ -111,21 +137,93 @@ function summarySide(entry,side) {
     fact(side==="attack" ? "Eigene Triples" : "Erhaltene Triples",
       s.triples==null ? "–" : value(s.triples)+" · "+rate(s.tripleRate),s.tripleSamples),
     ...(side==="attack" ? [fact("Ø Angriffsdauer",duration(s.averageDuration),s.durationSamples)] : [])
-  ];
-  return '<section><h4>'+sides[side]+'</h4><dl class="ranked-metrics">'+values.join("")+'</dl></section>';
+  ]};
 }
-function historyRows(rows,selected) {
+function historyModel(rows,selected) {
   return rows.map(({summary:s,active},i)=>{
     const earlier=rows[i+1]?.summary;
     const movement=earlier && s.tierId && earlier.tierId && s.tierId!==earlier.tierId && s.seasonId!==earlier.seasonId
       ? (s.tierId>earlier.tierId ? "↑ Liga gestiegen" : "↓ Liga gesunken") : "";
     const label=sourceNote({summary:s,active});
-    return '<li><button type="button" data-ranked-action="history" data-season="'+markup(s.seasonId)+
-      '" data-group="'+markup(s.groupTag)+'" aria-current="'+(s.seasonId===selected.seasonId && s.groupTag===selected.groupTag)+'">'+
-      '<span><b>'+markup(league(s))+'</b><small>'+markup(seasonDate(s.seasonId)+" · "+label+(movement ? " · "+movement : ""))+
-      '</small></span><span><b>'+value(s.totalTrophies)+' 🏆</b><small>'+markup((s.placement ? "#"+s.placement+" · " : "")+
-        count(s.attack)+" AG · "+count(s.defense)+" DEF")+'</small></span></button></li>';
-  }).join("");
+    return {seasonId:s.seasonId,groupTag:s.groupTag,current:s.seasonId===selected.seasonId && s.groupTag===selected.groupTag,
+      title:league(s),sub:seasonDate(s.seasonId)+" · "+label+(movement ? " · "+movement : ""),
+      total:value(s.totalTrophies),subRight:(s.placement ? "#"+s.placement+" · " : "")+count(s.attack)+" AG · "+count(s.defense)+" DEF"};
+  });
+}
+/** Tournament detail of one player: headline figures, tabs and the body of the chosen tab. */
+export function rankedDetailModel({selected,playerData,playerError,view,side,layout}) {
+  const row=playerData?.detail ?? selected, s=row.summary;
+  const phase=sourceNote(row);
+  const placement=s.placement || s.calculatedPlacement;
+  const modeLabel={ranked:"Ranked",legend_modified:"Legenden-Liga mit Modifikatoren",legend1:"Legenden-Liga I · Defense mit Trophäenabzug"}[s.mode];
+  const m={name:playerName(row),
+    context:[league(s),seasonDate(s.seasonId),phase,s.townHallLevel ? "RH "+s.townHallLevel : null].filter(Boolean).join(" · "),
+    headline:[
+      ["Gesamttrophäen",value(s.totalTrophies)],
+      [!s.placement && s.calculatedPlacement ? "Gruppenrang" : "Turnierplatz",placement ? "#"+value(placement) : "–"],
+      ["Angriffstrophäen",signed(s.attack.trophies)],
+      [s.defense.totalTrophies==null?"Defense im Log":"Defense-Trophäen",signed(s.defense.totalTrophies ?? s.defense.trophies)],
+      ["Angriffe",count(s.attack)],["Defense",count(s.defense)]].map(([label,text])=>({label,value:text})),
+    tabs:tabItems(detailLabels,view),
+    status:playerError ? "Spielerdetails konnten nicht geladen werden."+(playerData?" Gespeicherter Stand wird angezeigt.":"")
+      : !playerData ? "Spielerdetails werden geladen …" : ""};
+  if (view==="history") m.body={kind:"history",rows:playerData?.history?.length ? historyModel(playerData.history,s) : []};
+  else if (view==="log") m.body={kind:"log",sideTabs:tabItems({attack:"Angriffe",defense:"Defense"},side),layoutTabs:tabItems({tiles:"Kacheln",list:"Liste"},layout),
+    columns:playerData?.detail ? Object.keys(sides).map(key=>fightColumnModel(row,key,layout,side)) : null};
+  else m.body={kind:"overview",note:[modeLabel,dataCoverage(s),s.trophyDifference ? "Turniersumme und Kampflog weichen um "+value(s.trophyDifference)+" Trophäen ab." : null].filter(Boolean).join(" · "),
+    sides:Object.keys(sides).map(key=>summarySideModel(s,key))};
+  return m;
+}
+
+// ---- HTML of the existing page (same markup as before the model split) ----
+const buttons = (items,kind) => items.map(({id,label,pressed})=>
+  '<button type="button" class="stats-section-tab" data-ranked-action="'+kind+'" data-value="'+id+
+  '" aria-pressed="'+pressed+'">'+label+"</button>").join("");
+const options = items => items.map(({value:key,label,selected})=>'<option value="'+markup(key)+'"'+
+  (selected ? " selected" : "")+">"+markup(label)+"</option>").join("");
+const metricFact = f => '<div><dt>'+f.label+'</dt><dd>'+f.text+(f.samples ? ' <small>'+f.samples+'</small>' : '')+'</dd></div>';
+const highlight = ({label,value:text}) => '<div><dt>'+label+'</dt><dd>'+text+'</dd></div>';
+function fightCard(f) {
+  if (f.kind==="credit") return '<li data-tone="credit" class="ranked-fight-credit"><strong>'+
+    markup(f.trophies)+' 🏆</strong><span>'+markup(f.text)+'</span></li>';
+  return '<li data-tone="'+f.tone+'"><div class="ranked-fight-name"><b>'+markup(f.title)+'</b>'+
+    (f.subtitle ? '<small>'+markup(f.subtitle)+'</small>' : '')+
+    '</div><span class="ranked-fight-score"><span aria-label="'+f.starsLabel+'">'+f.stars+'</span><small>'+f.destruction+
+    '</small></span><strong aria-label="'+markup(f.trophies)+' Trophäen">'+markup(f.trophies)+' 🏆</strong></li>';
+}
+function fightColumn(c) {
+  return '<section class="ranked-fight-side" data-mobile-shown="'+c.shown+'"><h4>'+c.title+
+    ' <small>'+c.count+'</small></h4>'+
+    (c.items.length ? '<ol class="ranked-fights" data-layout="'+c.layout+'">'+c.items.map(fightCard).join("")+'</ol>' :
+    '<p class="stats-note">'+c.note+'</p>')+
+    '</section>';
+}
+const summarySide = x => '<section><h4>'+x.title+'</h4><dl class="ranked-metrics">'+x.facts.map(metricFact).join("")+'</dl></section>';
+const historyRows = rows => rows.map(r=>'<li><button type="button" data-ranked-action="history" data-season="'+markup(r.seasonId)+
+  '" data-group="'+markup(r.groupTag)+'" aria-current="'+r.current+'">'+
+  '<span><b>'+markup(r.title)+'</b><small>'+markup(r.sub)+
+  '</small></span><span><b>'+r.total+' 🏆</b><small>'+markup(r.subRight)+'</small></span></button></li>').join("");
+const PLAYER_ICON='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2"/></svg>';
+function htmlLeaderboard(m) {
+  return '<ol class="ranked-leaderboard" data-mode="'+m.mode+'">'+m.rows.map(r=>{
+    const metrics=r.stats.map(x=>'<span class="ranked-row-stat"><small>'+x.label+'</small><b>'+x.value+'</b></span>').join("");
+    const key=markup(r.key), name=markup(r.name);
+    return `<li class="stats-action-row"><button type="button" data-ranked-action="player" data-key="${key}" aria-label="Profil von ${name}">
+          <span class="ranked-clan-position" aria-label="Clanrang ${r.position}">${r.position}</span>
+          <span class="ranked-player-name"><b>${PLAYER_ICON} ${name}</b></span></button>
+          <button type="button" data-ranked-action="tournament" data-key="${key}">
+          <span class="ranked-context"><span class="sr-only">Turnierdetails </span>${markup(r.context)}</span>
+          ${metrics}<span aria-hidden="true" class="ranked-chevron">›</span></button></li>`;
+  }).join("")+'</ol>';
+}
+function htmlDetailBody(m) {
+  const b=m.body;
+  if (b.kind==="history") return b.rows.length ? '<ol class="ranked-history">'+historyRows(b.rows)+'</ol>' : "";
+  if (b.kind==="log") return '<div class="ranked-log-controls"><div class="ranked-log-switch" role="group" aria-label="Kampfseite">'+
+    buttons(b.sideTabs,"side")+
+    '</div><div role="group" aria-label="Darstellung">'+buttons(b.layoutTabs,"layout")+
+    '</div></div>'+(b.columns ? '<div class="ranked-columns">'+b.columns.map(fightColumn).join("")+'</div>' : "");
+  return '<p class="stats-note">'+markup(b.note)+'</p><div class="ranked-columns">'+b.sides.map(summarySide).join("")+'</div>';
 }
 
 export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}) {
@@ -138,8 +236,10 @@ export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}
   const syncStatus = root.querySelector(".ranked-sync");
   const controls = Object.fromEntries([...root.querySelectorAll("[data-ranked-filter]")].map(el=>[el.dataset.rankedFilter,el]));
   let clan, epoch=0, selectionEpoch=0, opened=false, overview=new Map(), overviewRequests=new Map();
-  const rowKey=row=>JSON.stringify([row.player_tag,row.summary.seasonId,row.summary.groupTag]);
+  const rowKey=rowKeyOf;
   let origin, backToOverview;
+  const listeners=new Set();
+  const emit=()=>{for(const fn of [...listeners])try{fn()}catch(error){console.warn(error)}};
   function returnToList(){
     selectionEpoch++;selected=null;playerData=null;
     visibleRows=renderList();
@@ -160,57 +260,33 @@ export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}
     controls.search.value="";
     results.replaceChildren();detailBody.replaceChildren();syncStatus.textContent="";resultsStatus.textContent="";
     filters.hidden=true;results.hidden=false;detail.hidden=true;
+    emit();
   }
   let visibleRows=[];
   reset();
 
+  // The list as plain data (the app shell reads the same model, see `model()`).
+  const listState=()=>rankedListModel({mode,sort,search,tier,townHall,season,overview});
   function renderList() {
     const focus=root.ownerDocument.activeElement;
     const keep=results.contains(focus)||modeHost.contains(focus);
-    const state=overview.get(season), rows=state?.data?.rows ?? [];
-    const seasons=[...(state?.data?.seasons ?? overview.get("")?.data?.seasons ?? [])];
-    if(season && !seasons.includes(season))seasons.push(season);
-    const sync=state?.data?.sync;
-    const term=search.trim().toLocaleLowerCase("de-AT");
-    const filtered=rows.filter(row=>(!term || (playerName(row)+" "+row.player_tag).toLocaleLowerCase("de-AT").includes(term))
-      && (!tier || String(row.summary.tierId)===tier) && (!townHall || String(row.summary.townHallLevel)===townHall));
-    filtered.sort((a,b)=>compare(a,b,mode,sort));
+    const {filtered,model:m}=listState();
     filters.hidden=false;results.hidden=!!selected;detail.hidden=!selected;
-    syncStatus.textContent=sync?.last_success_at ? "Zuletzt erfolgreich aktualisiert "+dateTime.format(Date.parse(sync.last_success_at))
-      +(Date.now()-Date.parse(sync.last_success_at)>2*3600000 ? " · Datenstand älter als 2 Stunden" : "")+
-      (sync.errors ? " · Einzelne Abrufe fehlgeschlagen" : "") : "";
-    modeHost.innerHTML=buttons(viewLabels,mode,"mode");
-    controls.season.innerHTML=options([["","Jeweils neuestes"],...seasons.sort((a,b)=>b.localeCompare(a,"de",{numeric:true}))
-      .map(id=>[id,seasonDate(id)])],season);
-    const tiers=new Map(rows.filter(r=>r.summary.tierId!=null).map(r=>[String(r.summary.tierId),league(r.summary)]));
-    const halls=[...new Set(rows.map(r=>r.summary.townHallLevel).filter(Number.isFinite))].sort((a,b)=>b-a);
-    const tierOptions=[...tiers].sort(([a],[b])=>Number(b)-Number(a));
-    if (tier && !tiers.has(tier)) tierOptions.push([tier,"Gewählte Liga"]);
-    if (townHall && !halls.includes(Number(townHall))) halls.push(Number(townHall));
-    controls.tier.innerHTML=options([["","Alle Ligen"],...tierOptions],tier);
-    controls.townHall.innerHTML=options([["","Alle Rathäuser"],...halls.map(level=>[level,"RH "+level])],townHall);
-    controls.sort.innerHTML=options(sortOptions[mode],sort);
+    syncStatus.textContent=m.sync;
+    modeHost.innerHTML=buttons(m.modes,"mode");
+    controls.season.innerHTML=options(m.seasons);
+    controls.tier.innerHTML=options(m.tiers);
+    controls.townHall.innerHTML=options(m.townHalls);
+    controls.sort.innerHTML=options(m.sorts);
     filters.hidden=!!selected;
     resultsStatus.hidden=!!selected;
     if (!selected) {
-      resultsStatus.textContent=!state ? "Ranked-Daten werden geladen …" : state.error
-        ? (rows.length ? "Aktualisierung fehlgeschlagen. Gespeicherter Stand wird angezeigt." : "Ranked-Daten konnten nicht geladen werden.") : filtered.length ? filtered.length+" Spieler in der Auswahl"
-        : rows.length ? "Keine Spieler für diese Filter." : "Für diese Auswahl sind noch keine Ranked-Turniere erfasst.";
-      results.innerHTML='<ol class="ranked-leaderboard" data-mode="'+mode+'">'+filtered.map((row,i)=>{
-        const s=row.summary;
-        const metrics=rowStats(s,mode).map(([label,score])=>'<span class="ranked-row-stat"><small>'+label+
-          '</small><b>'+score+'</b></span>').join("");
-        const key=markup(rowKey(row)), name=markup(playerName(row));
-        return `<li class="stats-action-row"><button type="button" data-ranked-action="player" data-key="${key}" aria-label="Profil von ${name}">
-          <span class="ranked-clan-position" aria-label="Clanrang ${i+1}">${i+1}</span>
-          <span class="ranked-player-name"><b><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2"/></svg> ${name}</b></span></button>
-          <button type="button" data-ranked-action="tournament" data-key="${key}">
-          <span class="ranked-context"><span class="sr-only">Turnierdetails </span>${markup([league(s),s.townHallLevel ? "RH "+s.townHallLevel : "",sourceNote(row),season ? "" : seasonDate(s.seasonId)].filter(Boolean).join(" · "))}</span>
-          ${metrics}<span aria-hidden="true" class="ranked-chevron">›</span></button></li>`;
-      }).join("")+'</ol>';
+      resultsStatus.textContent=m.status;
+      results.innerHTML=htmlLeaderboard(m);
     }
     if(keep)[...root.querySelectorAll("button")].find(b=>b.dataset.rankedAction===focus.dataset.rankedAction &&
       b.dataset.key===focus.dataset.key && b.dataset.value===focus.dataset.value)?.focus({preventScroll:true});
+    emit();
     return filtered;
   }
   function renderDetail(){
@@ -218,44 +294,20 @@ export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}
     const restore=detail.contains(active) && active.dataset.rankedAction;
     paintDetail();
     if(restore)[...detail.querySelectorAll("button")].find(b=>JSON.stringify(b.dataset)===JSON.stringify(active.dataset))?.focus({preventScroll:true});
+    emit();
   }
+  const detailState=()=>rankedDetailModel({selected,playerData,playerError,view,side,layout});
   function paintDetail() {
     filters.hidden=!!selected;results.hidden=!!selected;resultsStatus.hidden=!!selected;detail.hidden=!selected;
     if (!selected) return;
-    const row=playerData?.detail ?? selected, s=row.summary;
-    const phase=sourceNote(row);
-    const placement=s.placement || s.calculatedPlacement;
-    const modeLabel={ranked:"Ranked",legend_modified:"Legenden-Liga mit Modifikatoren",legend1:"Legenden-Liga I · Defense mit Trophäenabzug"}[s.mode];
-    root.querySelector(".ranked-detail-name").textContent=playerName(row);
-    root.querySelector(".ranked-detail-context").textContent=[league(s),seasonDate(s.seasonId),phase,s.townHallLevel ? "RH "+s.townHallLevel : null].filter(Boolean).join(" · ");
-    root.querySelector(".ranked-headline-metrics").innerHTML=[
-      highlight("Gesamttrophäen",value(s.totalTrophies)),
-      highlight(!s.placement && s.calculatedPlacement ? "Gruppenrang" : "Turnierplatz",placement ? "#"+value(placement) : "–"),
-      highlight("Angriffstrophäen",signed(s.attack.trophies)),
-      highlight(s.defense.totalTrophies==null?"Defense im Log":"Defense-Trophäen",signed(s.defense.totalTrophies ?? s.defense.trophies)),
-      highlight("Angriffe",count(s.attack)),highlight("Defense",count(s.defense))
-    ].join("");
-    root.querySelector(".ranked-detail-tabs").innerHTML=buttons(detailLabels,view,"detail");
-    const status=playerError ? "Spielerdetails konnten nicht geladen werden."+(playerData?" Gespeicherter Stand wird angezeigt.":"")
-      : !playerData ? "Spielerdetails werden geladen …" : "";
-    root.querySelector(".ranked-detail-status").textContent=status;
-    if (view==="history") {
-      detailBody.innerHTML=playerData?.history?.length ? '<ol class="ranked-history">'+historyRows(playerData.history,s)+'</ol>' : "";
-      return;
-    }
-    if (view==="log") {
-      detailBody.innerHTML='<div class="ranked-log-controls"><div class="ranked-log-switch" role="group" aria-label="Kampfseite">'+
-        buttons({attack:"Angriffe",defense:"Defense"},side,"side")+
-        '</div><div role="group" aria-label="Darstellung">'+buttons({tiles:"Kacheln",list:"Liste"},layout,"layout")+
-        '</div></div>'+(playerData?.detail ? '<div class="ranked-columns">'+
-          Object.keys(sides).map(key=>fightColumn(row,key,layout,side)).join("")+'</div>' : "");
-      return;
-    }
-    const note=[modeLabel,dataCoverage(s),s.trophyDifference ? "Turniersumme und Kampflog weichen um "+value(s.trophyDifference)+" Trophäen ab." : null].filter(Boolean).join(" · ");
-    detailBody.innerHTML='<p class="stats-note">'+markup(note)+'</p><div class="ranked-columns">'+
-      Object.keys(sides).map(key=>summarySide(s,key)).join("")+'</div>';
+    const m=detailState();
+    root.querySelector(".ranked-detail-name").textContent=m.name;
+    root.querySelector(".ranked-detail-context").textContent=m.context;
+    root.querySelector(".ranked-headline-metrics").innerHTML=m.headline.map(highlight).join("");
+    root.querySelector(".ranked-detail-tabs").innerHTML=buttons(m.tabs,"detail");
+    root.querySelector(".ranked-detail-status").textContent=m.status;
+    detailBody.innerHTML=htmlDetailBody(m);
   }
-
   async function load(force=false) {
     const contextNow=context();
     if (!contextNow.active || !contextNow.clanId) { reset(); return; }
@@ -315,41 +367,61 @@ export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}
     renderDetail();
     return !playerError;
   }
+  // One path for the page and the app shell: every control calls these commands.
+  const commands={
+    setSearch(next){search=String(next??"");if(controls.search.value!==search)controls.search.value=search;visibleRows=renderList();},
+    setSeason(next){season=String(next??"");tier="";townHall="";void load();},
+    setTier(next){tier=String(next??"");visibleRows=renderList();},
+    setTownHall(next){townHall=String(next??"");visibleRows=renderList();},
+    setSort(next){sort=String(next??"");visibleRows=renderList();},
+    setMode(next){if(!viewLabels[next])return;mode=next;sort="trophies";visibleRows=renderList();},
+    /** action "player" goes to the profile callback of the page (when given), "tournament" opens the tournament detail. Returns the row or null. */
+    openRow(key,action,position=null){
+      const row=visibleRows.find(r=>rowKey(r)===key);
+      if(!row)return null;
+      root.querySelector('[data-ranked-action="back"]').textContent="← Zur Clan-Rangliste";
+      origin={key,action,top:position};
+      if(action==="player" && onProfile){onProfile(row);return row}
+      void loadPlayer(row,"overview",true);
+      return row;
+    },
+    /** The raw Ranked row of a list entry (profile dialog "Ranked"): a copy, never the live row. */
+    rowOf(key){const row=visibleRows.find(r=>rowKey(r)===key);return row?JSON.parse(JSON.stringify(row)):null;},
+    back(){returnToList();},
+    setDetailView(next){if(!detailLabels[next])return;view=next;renderDetail();},
+    setSide(next){if(!["attack","defense"].includes(next))return;side=next;renderDetail();},
+    setLayout(next){if(!["tiles","list"].includes(next))return;layout=next;renderDetail();},
+    openHistory(seasonId,groupTag){if(selected)void loadPlayer(selected,"overview",true,seasonId,groupTag);},
+  };
   root.addEventListener("input",event=>{
     if (event.target!==controls.search) return;
-    search=controls.search.value;visibleRows=renderList();
+    commands.setSearch(controls.search.value);
   });
   root.addEventListener("change",event=>{
     const target=event.target;
-    if (target===controls.season) {season=target.value;tier="";townHall="";void load();return;}
-    if (target===controls.tier) tier=target.value;
-    else if (target===controls.townHall) townHall=target.value;
-    else if (target===controls.sort) sort=target.value;
-    else return;
-    visibleRows=renderList();
+    if (target===controls.season) commands.setSeason(target.value);
+    else if (target===controls.tier) commands.setTier(target.value);
+    else if (target===controls.townHall) commands.setTownHall(target.value);
+    else if (target===controls.sort) commands.setSort(target.value);
   });
   root.addEventListener("click",event=>{
     const button=event.target.closest("[data-ranked-action]");
     if (!button) return;
     const {rankedAction:action,value:next}=button.dataset;
-    if (action==="mode") {mode=next;sort="trophies";visibleRows=renderList();}
+    if (action==="mode") commands.setMode(next);
     if (action==="player" || action==="tournament") {
-      const row=visibleRows.find(r=>rowKey(r)===button.dataset.key);
-      if(!row)return;
-      root.querySelector('[data-ranked-action="back"]').textContent="← Zur Clan-Rangliste";
-      origin={key:rowKey(row),action,top:button.getBoundingClientRect().top};
-      if(action==="player" && onProfile){button.focus({preventScroll:true});return onProfile(row)}
-      void loadPlayer(row,"overview",true);
+      const row=commands.openRow(button.dataset.key,action,button.getBoundingClientRect().top);
+      if(row && action==="player" && onProfile)button.focus({preventScroll:true});
       return;
     }
     if (action==="back") {returnToList();return;}
-    if (action==="history") {void loadPlayer(selected,"overview",true,button.dataset.season,button.dataset.group);return;}
-    if (action==="detail") {view=next;renderDetail();}
-    if (action==="side") {side=next;renderDetail();}
-    if (action==="layout") {layout=next;renderDetail();}
+    if (action==="history") {commands.openHistory(button.dataset.season,button.dataset.group);return;}
+    if (action==="detail") commands.setDetailView(next);
+    if (action==="side") commands.setSide(next);
+    if (action==="layout") commands.setLayout(next);
     if (next) root.querySelector('[data-ranked-action="'+action+'"][data-value="'+next+'"]')?.focus({preventScroll:true});
   });
-  return {
+  const api={
     openPlayer:(row,back)=>{
       backToOverview=back;
       root.querySelector('[data-ranked-action="back"]').textContent=back?"← Zum Überblick":"← Zur Clan-Rangliste";
@@ -371,6 +443,16 @@ export function createRankedView({root,sb,context,readRanked,onProfile,onSeason}
       }
       return results.every(r=>r.value===true);
     },
-    reset
+    reset,
+    /** Plain data for the app shell: {active, selected, list, detail, search, backLabel}; list/detail are the models the page draws from. */
+    model(){
+      const c=context();
+      if(!c.active||!c.clanId||!opened)return {active:!!c.active&&!!c.clanId,loaded:false,selected:false,list:null,detail:null,search:"",backLabel:""};
+      return {active:true,loaded:true,selected:!!selected,list:listState().model,detail:selected?detailState():null,search,
+        backLabel:backToOverview?"← Zum Überblick":"← Zur Clan-Rangliste"};
+    },
+    subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
+    commands,
   };
+  return api;
 }

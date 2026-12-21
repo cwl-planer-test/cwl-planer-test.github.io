@@ -1,0 +1,93 @@
+/* GENERIERT aus planner-ui/tokens.css durch scripts/shell/build-flat.cjs. Nicht von Hand ändern. */
+/* CWL Planer - design tokens (Obsidian Gold V4.1 basis from the Grind page, extended for the whole app).
+   Dark is the reference look. Light and "System" use the same semantic names, so components never
+   hard-code a colour. Names are prefixed (--pl-) so the module can coexist with the old stylesheet
+   during step-by-step migration. */
+:root {
+  color-scheme: dark;
+  --pl-bg: #090909;
+  --pl-bg-glow: #39270058;
+  --pl-panel: #111112;
+  --pl-panel-2: #161617;
+  --pl-raised: #1a1a1b;
+  --pl-hover: #242425;
+  --pl-line: #29292b;
+  --pl-line-strong: #49494c;
+  --pl-text: #fafafa;
+  --pl-muted: #a3a3a8;
+  --pl-faint: #7d7d82;
+  --pl-gold: #ffbf00;
+  --pl-gold-ink: #171101;
+  --pl-gold-text: #ffcf56;
+  --pl-gold-soft: #262015;
+  --pl-gold-line: #5a4719;
+  --pl-good: #5be3a2;
+  --pl-good-soft: #12291f;
+  --pl-warn: #ffb23f;
+  --pl-warn-soft: #2d2210;
+  --pl-bad: #ff7a7a;
+  --pl-bad-soft: #321616;
+  --pl-info: #7db7ff;
+  --pl-header-bg: #101010cc;
+  --pl-glass: #ffffff07;
+  --pl-glass-line: #ffffff12;
+  --pl-shadow: 0 6px 24px #0003;
+  --pl-backdrop: #000000a8;
+  --pl-radius: 15px;
+  --pl-radius-ctl: 10px;
+  --pl-ease: cubic-bezier(.2, .8, .2, 1);
+  --pl-fast: 160ms;
+  --pl-mid: 280ms;
+  --pl-header-h: 64px;
+  --pl-nav-h: 64px;
+  --pl-touch: 44px;
+  --pl-gap: 14px;
+  --pl-pad: 14px;
+  --pl-content-max: 1180px;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --pl-bg: #f5f2ea;
+  --pl-bg-glow: #ffd97a55;
+  --pl-panel: #ffffff;
+  --pl-panel-2: #faf7f0;
+  --pl-raised: #f1ede3;
+  --pl-hover: #e9e3d4;
+  --pl-line: #e1dccd;
+  --pl-line-strong: #bfb7a2;
+  --pl-text: #1b1a17;
+  --pl-muted: #5f5b52;
+  --pl-faint: #7b766a;
+  --pl-gold: #e6a10a;
+  --pl-gold-ink: #1a1200;
+  --pl-gold-text: #7a5200;
+  --pl-gold-soft: #fbf0d3;
+  --pl-gold-line: #e3c36d;
+  --pl-good: #136b44;
+  --pl-good-soft: #dcf3e7;
+  --pl-warn: #8a5500;
+  --pl-warn-soft: #fcefd2;
+  --pl-bad: #b42323;
+  --pl-bad-soft: #fde3e3;
+  --pl-info: #1d5fb8;
+  --pl-header-bg: #f5f2eacc;
+  --pl-glass: #00000005;
+  --pl-glass-line: #0000000f;
+  --pl-shadow: 0 6px 22px #3a2e0e14;
+  --pl-backdrop: #1b1a1799;
+}
+/* Tablet and up: slightly roomier rhythm. Ultrawide gets a wider container and a second column
+   (see .pl-split in components.css); it never stretches single text columns. */
+@media (min-width: 700px) { :root { --pl-gap: 18px; --pl-pad: 22px; } }
+@media (min-width: 1000px) { :root { --pl-header-h: 70px; --pl-pad: 28px; } }
+@media (min-width: 1900px) { :root { --pl-content-max: 1560px; --pl-pad: 36px; font-size: 16px; } }
+@media (min-width: 2500px) { :root { --pl-content-max: 1960px; font-size: 17px; } }
+
+/* Motion is decoration. Reduced motion (OS) or data-motion="off" removes it completely. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --pl-fast: 1ms; --pl-mid: 1ms; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="off"] { --pl-fast: 1ms; --pl-mid: 1ms; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

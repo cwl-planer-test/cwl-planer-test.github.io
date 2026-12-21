@@ -4,7 +4,7 @@ import {summarizeArchivedDeployments} from "./cwl-archived-deployments-core.mjs?
 import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.18.1";
 import {unifyCwlArchiveSeasons} from "./cwl-unified-archive-core.mjs?v=1.18.1";
 import {summarizeCwlSeason} from "./cwl-season-core.mjs?v=1.18.1";
-import {viewRounds,viewPlayers} from "./cwl-season-view.mjs?v=1.18.1";
+import {roundsViewModel,playersViewModel,htmlRounds,htmlPlayers} from "./cwl-season-view.mjs?v=1.18.1";
 
 import {safeBadgeUrl} from "./cwl-live-core.mjs?v=1.18.1";
 const $=id=>document.getElementById(id);
@@ -15,18 +15,21 @@ const month=season=>{
   return y&&m>=1&&m<=12?new Date(Date.UTC(y,m-1,1)).toLocaleDateString("de-AT",
     {month:"long",year:"numeric",timeZone:"UTC"}):String(season);
 };
-const badge=x=>{
-  const uri=safeBadgeUrl(x?.badgeUrl);
-  return uri?'<img class="season-badge" src="'+esc(uri)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':
-    '<span class="season-badge-fallback" aria-hidden="true">◇</span>';
-};
+const safe=x=>safeBadgeUrl(x?.badgeUrl)||"";
+const htmlBadge=url=>url?'<img class="season-badge" src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':
+  '<span class="season-badge-fallback" aria-hidden="true">◇</span>';
 const score=(m,s)=>s==="preparation"?"–":m?.stars===null||m?.stars===undefined?"–":String(m.stars);
-function groupTable(data){
+// ---- Pure models; the old page draws them as HTML (html* below), the app shell draws them natively. ----
+function groupTableModel(data){
+  return {headers:["Platz","Clan","Siege","Sterne","Zerstörung Σ"],rows:data.clans.map(c=>({position:c.position,own:c.tag===data.clanTag,
+    badge:safe(c),name:c.name,wins:c.wins,stars:c.stars,destruction:fmt(c.totalDestruction)}))};
+}
+function htmlGroupTable(m){
   return '<div class="season-group-scroll"><table class="season-group-table">'+
-    '<thead><tr><th>Platz</th><th>Clan</th><th>Siege</th><th>Sterne</th><th>Zerstörung Σ</th></tr></thead><tbody>'+
-    data.clans.map(c=>'<tr'+(c.tag===data.clanTag?' class="season-own-clan"':'')+'>'+
-    '<td>'+c.position+'.</td><td><span class="season-clan">'+badge(c)+'<strong>'+esc(c.name)+'</strong></span></td>'+
-    '<td>'+c.wins+'</td><td><strong>'+c.stars+'</strong></td><td>'+fmt(c.totalDestruction)+'</td></tr>').join("")+
+    '<thead><tr>'+m.headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+
+    m.rows.map(c=>'<tr'+(c.own?' class="season-own-clan"':'')+'>'+
+    '<td>'+c.position+'.</td><td><span class="season-clan">'+htmlBadge(c.badge)+'<strong>'+esc(c.name)+'</strong></span></td>'+
+    '<td>'+c.wins+'</td><td><strong>'+c.stars+'</strong></td><td>'+c.destruction+'</td></tr>').join("")+
     '</tbody></table></div>';
 }
 // A lineage-safe lookup. Never match a roster just by a displayed month name.
@@ -75,42 +78,52 @@ function ownLineupForDay(group,day,rows,profile){
   if(server)return {source:"clash",state:server.state,members:server.lineup_json.members};
   return extractLineup(profile,group.season,day,own.warTag,group.clanTag);
 }
-function lineupDetail(lineup,season,day){
-  if(!lineup?.members?.length)return "";
+function lineupModel(lineup,season,day){
+  if(!lineup?.members?.length)return null;
   const trusted=lineup.source==="clash";
   const status=trusted?(lineup.state==="warEnded"?"Clash · Krieg abgeschlossen":"Clash · Aufstellung fix"):
     "Aus dem Planarchiv · nicht mit Clash abgeglichen";
-  const rows=lineup.members.map(m=>{
-    const hasAttacks=Array.isArray(m.attacks);
-    const hits=hasAttacks?m.attacks.filter(a=>Number.isInteger(a?.stars)&&a.stars>=0&&a.stars<=3):[];
-    const th=Number.isInteger(m.townHallLevel)?"RH "+m.townHallLevel:"";
-    const stat=hasAttacks?hits.length+" Angr. · "+hits.reduce((sum,a)=>sum+a.stars,0)+"★":"";
-    const meta=[th,stat].filter(Boolean).join(" · ");
-    return '<div class="season-archive-player"><strong>'+esc(m.name||m.tag||"Spieler")+'</strong>'+
-      (meta?'<small>'+esc(meta)+'</small>':"")+'</div>';
-  }).join("");
-  return '<details class="season-archive-lineup" data-archive-key="roster:'+esc(season)+':'+day+'"><summary><span>Unser Team · '+
-    lineup.members.length+' Spieler</span><small>'+esc(status)+'</small></summary>'+
-    '<div class="season-archive-roster">'+rows+'</div></details>';
+  return {key:"roster:"+season+":"+day,heading:"Unser Team · "+lineup.members.length+" Spieler",status,
+    rows:lineup.members.map(m=>{
+      const hasAttacks=Array.isArray(m.attacks);
+      const hits=hasAttacks?m.attacks.filter(a=>Number.isInteger(a?.stars)&&a.stars>=0&&a.stars<=3):[];
+      const th=Number.isInteger(m.townHallLevel)?"RH "+m.townHallLevel:"";
+      const stat=hasAttacks?hits.length+" Angr. · "+hits.reduce((sum,a)=>sum+a.stars,0)+"★":"";
+      return {name:m.name||m.tag||"Spieler",meta:[th,stat].filter(Boolean).join(" · ")};
+    })};
 }
-function groupRounds(data,ownRows,profile){
-  return '<div class="season-group-archive-rounds">'+data.rounds.map(round=>
-    '<details class="season-archive-round" data-archive-key="round:'+esc(data.season)+':'+round.day+'"><summary>Runde '+round.day+' · '+
-    round.matches.filter(m=>m.available).length+' Begegnungen bekannt</summary>'+
+function htmlLineup(m){
+  if(!m)return "";
+  return '<details class="season-archive-lineup" data-archive-key="'+esc(m.key)+'"><summary><span>'+esc(m.heading)+'</span><small>'+esc(m.status)+'</small></summary>'+
+    '<div class="season-archive-roster">'+m.rows.map(r=>'<div class="season-archive-player"><strong>'+esc(r.name)+'</strong>'+
+      (r.meta?'<small>'+esc(r.meta)+'</small>':"")+'</div>').join("")+'</div></details>';
+}
+function groupRoundsModel(data,ownRows,profile){
+  return data.rounds.map(round=>{
+    const lineup=lineupModel(ownLineupForDay(data,round.day,ownRows,profile),data.season,round.day);
+    const ownPlayed=round.matches.some(m=>m.available&&["inWar","warEnded"].includes(m.state)&&
+      (m.clan.tag===data.clanTag||m.opponent.tag===data.clanTag));
+    return {key:"round:"+data.season+":"+round.day,heading:"Runde "+round.day+" · "+round.matches.filter(m=>m.available).length+" Begegnungen bekannt",
+      empty:"Keine Begegnungen gespeichert.",
+      matches:round.matches.map(m=>!m.available?{available:false,text:"Begegnung nicht gespeichert"}:
+        {available:true,own:m.clan.tag===data.clanTag||m.opponent.tag===data.clanTag,
+         clan:{badge:safe(m.clan),name:m.clan.name},score:score(m.clan,m.state)+" : "+score(m.opponent,m.state),
+         state:({warEnded:"Beendet",inWar:"Läuft",preparation:"Vorbereitung"}[m.state]||"Unbekannt"),
+         opponent:{badge:safe(m.opponent),name:m.opponent.name}}),
+      lineup,note:!lineup&&ownPlayed?"Unsere Aufstellung ist für diese Runde noch nicht archiviert.":""};
+  });
+}
+function htmlGroupRounds(rounds){
+  return '<div class="season-group-archive-rounds">'+rounds.map(round=>
+    '<details class="season-archive-round" data-archive-key="'+esc(round.key)+'"><summary>'+esc(round.heading)+'</summary>'+
     '<div class="season-group-matches">'+(round.matches.length?round.matches.map(m=>{
-      if(!m.available)return '<div class="season-group-match season-missing">Begegnung nicht gespeichert</div>';
-      return '<div class="season-group-match'+
-        (m.clan.tag===data.clanTag||m.opponent.tag===data.clanTag?' season-own-match':'')+'">'+
-        '<span class="season-clan">'+badge(m.clan)+'<strong>'+esc(m.clan.name)+'</strong></span>'+
-        '<span class="season-group-score"><b>'+score(m.clan,m.state)+' : '+score(m.opponent,m.state)+'</b>'+
-        '<small>'+({warEnded:"Beendet",inWar:"Läuft",preparation:"Vorbereitung"}[m.state]||"Unbekannt")+'</small></span>'+
-        '<span class="season-clan right">'+badge(m.opponent)+'<strong>'+esc(m.opponent.name)+'</strong></span></div>';
-    }).join(""):'<p class="season-empty">Keine Begegnungen gespeichert.</p>')+'</div>'+
-    (ownLineupForDay(data,round.day,ownRows,profile)?
-      lineupDetail(ownLineupForDay(data,round.day,ownRows,profile),data.season,round.day):
-      round.matches.some(m=>m.available&&["inWar","warEnded"].includes(m.state)&&
-        (m.clan.tag===data.clanTag||m.opponent.tag===data.clanTag))?
-        '<p class="statusline">Unsere Aufstellung ist für diese Runde noch nicht archiviert.</p>':"")+
+      if(!m.available)return '<div class="season-group-match season-missing">'+esc(m.text)+'</div>';
+      return '<div class="season-group-match'+(m.own?' season-own-match':'')+'">'+
+        '<span class="season-clan">'+htmlBadge(m.clan.badge)+'<strong>'+esc(m.clan.name)+'</strong></span>'+
+        '<span class="season-group-score"><b>'+m.score+'</b><small>'+esc(m.state)+'</small></span>'+
+        '<span class="season-clan right">'+htmlBadge(m.opponent.badge)+'<strong>'+esc(m.opponent.name)+'</strong></span></div>';
+    }).join(""):'<p class="season-empty">'+esc(round.empty)+'</p>')+'</div>'+
+    (round.lineup?htmlLineup(round.lineup):round.note?'<p class="statusline">'+esc(round.note)+'</p>':"")+
     '</details>').join("")+'</div>';
 }
 // Group standings and the saved planner are separate sources. In particular,
@@ -205,7 +218,7 @@ function selectSeasonModel(item,ownRows){
   });
   return {...saved,rounds,ended:rounds.filter(r=>r.state==="warEnded").length};
 }
-function renderArchivedEvidence(plan,group,ownRows){
+function evidenceModel(plan,group,ownRows){
  const history=summarizeArchivedDeployments({plan,group,ownRows});
  const {players,warCount,plannedDays,actualDays,endedDays,completeHistory}=history;
  const quality=endedDays+"/"+warCount+" Kriegstage mit vollständigem Clash-Endstand · "+
@@ -216,90 +229,85 @@ function renderArchivedEvidence(plan,group,ownRows){
  const stars=p=>p.completed?p.stars+"★":"–";
  const bonus=p=>p.goal8==="reached"?(completeHistory?"8★ erreicht":"mind. 8★ belegt"):
    p.goal8==="below"?"unter 8★":"nicht sicher belegt";
- const label=p=>'<strong>'+esc(p.name)+'</strong>'+
-   (p.tag?'<small>'+esc(p.tag)+'</small>':"");
- const overview=players.map(p=>'<tr><td>'+label(p)+'</td>'+
-   '<td>'+esc(role(p))+'</td><td>'+esc(target(p))+'</td>'+
-   '<td>'+p.planned+'×</td><td>'+p.actual+'×</td><td>'+
-   (p.completed?p.attacks:'–')+'</td><td>'+stars(p)+'</td><td>'+esc(bonus(p))+'</td></tr>').join("");
  const shownDay=(p,i)=>{
    const cell=p.days[i];
-   if(cell?.actual&&cell.ended)return esc(String(cell.stars))+'★';
-   if(cell?.actual)return '✓';
-   if(cell?.planned)return 'P';
-   return history.verifiedDays.includes(i+1)?'–':'?';
+   if(cell?.actual&&cell.ended)return String(cell.stars)+"★";
+   if(cell?.actual)return "✓";
+   if(cell?.planned)return "P";
+   return history.verifiedDays.includes(i+1)?"–":"?";
  };
- const matrix=players.map(p=>'<tr><td>'+label(p)+'</td>'+
-   Array.from({length:warCount},(_,i)=>'<td>'+shownDay(p,i)+'</td>').join('')+'</tr>').join('');
- const summary='<p class="archive-evidence-note">'+esc(quality)+
-   '. Geplant ist nicht gleich tatsächlich in Clash aufgestellt; ein bestätigter Kader ist noch kein ausgeführter Angriff.</p>';
- const notes=plan?.deploymentSnapshot?.version===1?
-   'Fix-/Rotationsstatus und Einsatzziel: gespeicherter Stand bei Archivierung, nicht rückwirkend aus heutigen Mitgliedern berechnet.':
-   'Alte Einsatzziele und Fix-/Rotationsangaben sind hier nicht überliefert (–).';
- const table=players.length?
-   '<div class="archive-evidence-scroll"><table class="archive-evidence-table" aria-label="Historische CWL-Einsatzhäufigkeit">'+
-   '<thead><tr><th>Spieler</th><th>Damals</th><th>Ziel</th><th>Plan</th>'+
-   '<th>In Clash</th><th>Angriffe</th><th>Sterne</th><th>8★</th></tr></thead>'+
-   '<tbody>'+overview+'</tbody></table></div>':
-   '<p class="season-empty">Keine historischen Einsatz- oder Aufstellungsdaten für diese Saison gespeichert.</p>';
- const dayView=players.length?
-   '<details class="archive-evidence-day" data-archive-key="days:'+esc(plan?.id||group?.season||'only')+'">'+
-   '<summary>Tagesmatrix anzeigen · P = geplant, ✓ = Clash-Aufstellung, n★ = bestätigter Tages-Endstand</summary>'+
-   '<p class="archive-evidence-note">? = kein vollständiger Clash-Beleg; – = nicht in der bekannten Clash-Aufstellung. '+
-   'Ein P ohne Clash-Beleg beweist keinen tatsächlichen Einsatz.</p>'+
-   '<div class="archive-evidence-scroll"><table class="archive-evidence-table" aria-label="Historische CWL-Tagesmatrix">'+
-   '<thead><tr><th>Spieler</th>'+
-   Array.from({length:warCount},(_,i)=>'<th>Tag '+(i+1)+'</th>').join('')+
-   '</tr></thead><tbody>'+matrix+'</tbody></table></div></details>':"";
- return '<div class="archive-evidence"><h4>Einsatzhäufigkeit · Plan und Clash</h4>'+summary+
-   '<p class="archive-evidence-note">'+esc(notes)+'</p>'+table+dayView+'</div>';
+ return {title:"Einsatzhäufigkeit · Plan und Clash",
+  summary:quality+". Geplant ist nicht gleich tatsächlich in Clash aufgestellt; ein bestätigter Kader ist noch kein ausgeführter Angriff.",
+  notes:plan?.deploymentSnapshot?.version===1?
+   "Fix-/Rotationsstatus und Einsatzziel: gespeicherter Stand bei Archivierung, nicht rückwirkend aus heutigen Mitgliedern berechnet.":
+   "Alte Einsatzziele und Fix-/Rotationsangaben sind hier nicht überliefert (–).",
+  empty:"Keine historischen Einsatz- oder Aufstellungsdaten für diese Saison gespeichert.",
+  tableLabel:"Historische CWL-Einsatzhäufigkeit",
+  headers:["Spieler","Damals","Ziel","Plan","In Clash","Angriffe","Sterne","8★"],
+  rows:players.map(p=>({name:p.name,tag:p.tag||"",role:role(p),target:target(p),planned:p.planned+"×",actual:p.actual+"×",
+    attacks:p.completed?String(p.attacks):"–",stars:stars(p),bonus:bonus(p)})),
+  dayView:players.length?{key:"days:"+(plan?.id||group?.season||"only"),
+    summary:"Tagesmatrix anzeigen · P = geplant, ✓ = Clash-Aufstellung, n★ = bestätigter Tages-Endstand",
+    note:"? = kein vollständiger Clash-Beleg; – = nicht in der bekannten Clash-Aufstellung. Ein P ohne Clash-Beleg beweist keinen tatsächlichen Einsatz.",
+    tableLabel:"Historische CWL-Tagesmatrix",
+    headers:["Spieler",...Array.from({length:warCount},(_,i)=>"Tag "+(i+1))],
+    rows:players.map(p=>({name:p.name,tag:p.tag||"",cells:Array.from({length:warCount},(_,i)=>shownDay(p,i))}))}:null};
 }
-function renderSavedPlan(plan,index,showDelete,group,ownRows){
+function htmlEvidence(m){
+ const label=p=>'<strong>'+esc(p.name)+'</strong>'+(p.tag?'<small>'+esc(p.tag)+'</small>':"");
+ const table=m.rows.length?
+   '<div class="archive-evidence-scroll"><table class="archive-evidence-table" aria-label="'+esc(m.tableLabel)+'">'+
+   '<thead><tr>'+m.headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead>'+
+   '<tbody>'+m.rows.map(p=>'<tr><td>'+label(p)+'</td><td>'+esc(p.role)+'</td><td>'+esc(p.target)+'</td>'+
+   '<td>'+p.planned+'</td><td>'+p.actual+'</td><td>'+p.attacks+'</td><td>'+p.stars+'</td><td>'+esc(p.bonus)+'</td></tr>').join("")+'</tbody></table></div>':
+   '<p class="season-empty">'+esc(m.empty)+'</p>';
+ const d=m.dayView;
+ const dayView=d?
+   '<details class="archive-evidence-day" data-archive-key="'+esc(d.key)+'">'+
+   '<summary>'+esc(d.summary)+'</summary>'+
+   '<p class="archive-evidence-note">'+esc(d.note)+'</p>'+
+   '<div class="archive-evidence-scroll"><table class="archive-evidence-table" aria-label="'+esc(d.tableLabel)+'">'+
+   '<thead><tr>'+d.headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+
+   d.rows.map(p=>'<tr><td>'+label(p)+'</td>'+p.cells.map(c=>'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div></details>':"";
+ return '<div class="archive-evidence"><h4>'+esc(m.title)+'</h4><p class="archive-evidence-note">'+esc(m.summary)+'</p>'+
+   '<p class="archive-evidence-note">'+esc(m.notes)+'</p>'+table+dayView+'</div>';
+}
+function savedPlanModel(plan,index,showDelete,group,ownRows){
  const lineups=(Array.isArray(plan.lineups)?plan.lineups:[])
   .filter(x=>Number.isInteger(x?.day)&&Array.isArray(x.lineup))
   .sort((a,b)=>a.day-b.day);
  const names=new Map((Array.isArray(plan.players)?plan.players:[])
   .map(p=>[String(p.id),String(p.name||"Unbekannt")]));
- const roster=lineups.map(lineup=>'<details class="season-archive-lineup" data-archive-key="saved:'+esc(plan.id)+':'+lineup.day+'">'+
-   '<summary>Tag '+lineup.day+' · '+lineup.lineup.length+' im gespeicherten Plan</summary>'+
-   '<div class="season-archive-roster">'+lineup.lineup.map(id=>{
-     const name=lineup.snapshots?.[id]?.name||names.get(String(id))||"Unbekannt";
-     return '<div class="season-archive-player"><strong>'+esc(name)+'</strong></div>';
-   }).join("")+'</div></details>').join("");
- const description='<p class="statusline">'+lineups.length+'/'+Number(plan.days||7)+
-   ' Tage als Plan gesichert · '+Number(plan.slots||15)+'vs'+Number(plan.slots||15)+
-   (plan.complete?' · Plan vollständig':' · Plan unvollständig')+'</p>';
- return '<details class="archive-saved-plan" data-archive-key="plan:'+esc(plan.id)+'"'+
-   (index===0?' open':'')+'><summary>'+esc(plan.label||"Gespeicherter Plan")+
-   ' · '+lineups.length+' gesicherte Planaufstellungen</summary>'+description+
-   renderArchivedEvidence(plan,group,ownRows)+
-   (roster?'<details class="archive-evidence-day" data-archive-key="rosters:'+esc(plan.id)+'">'+
-     '<summary>Damals gesicherte Plan-Aufstellungen ansehen</summary>'+
-     '<div class="season-group-archive-rounds">'+roster+'</div></details>':"")+
-   (showDelete?'<div class="archive-plan-danger"><button type="button" class="btn small danger" data-unified-delete-id="'+
-     esc(plan.id)+'">Diesen gespeicherten Plan löschen</button></div>':"")+
+ return {id:String(plan.id),key:"plan:"+plan.id,open:index===0,
+  summary:(plan.label||"Gespeicherter Plan")+" · "+lineups.length+" gesicherte Planaufstellungen",
+  description:lineups.length+"/"+Number(plan.days||7)+" Tage als Plan gesichert · "+Number(plan.slots||15)+"vs"+Number(plan.slots||15)+
+    (plan.complete?" · Plan vollständig":" · Plan unvollständig"),
+  evidence:evidenceModel(plan,group,ownRows),
+  rosters:lineups.length?{key:"rosters:"+plan.id,summary:"Damals gesicherte Plan-Aufstellungen ansehen",
+    days:lineups.map(lineup=>({key:"saved:"+plan.id+":"+lineup.day,heading:"Tag "+lineup.day+" · "+lineup.lineup.length+" im gespeicherten Plan",
+      players:lineup.lineup.map(id=>lineup.snapshots?.[id]?.name||names.get(String(id))||"Unbekannt")}))}:null,
+  deleteLabel:showDelete?"Diesen gespeicherten Plan löschen":""};
+}
+function htmlSavedPlan(m){
+ return '<details class="archive-saved-plan" data-archive-key="'+esc(m.key)+'"'+(m.open?' open':'')+'><summary>'+esc(m.summary)+'</summary>'+
+   '<p class="statusline">'+esc(m.description)+'</p>'+htmlEvidence(m.evidence)+
+   (m.rosters?'<details class="archive-evidence-day" data-archive-key="'+esc(m.rosters.key)+'">'+
+     '<summary>'+esc(m.rosters.summary)+'</summary>'+
+     '<div class="season-group-archive-rounds">'+m.rosters.days.map(d=>'<details class="season-archive-lineup" data-archive-key="'+esc(d.key)+'">'+
+       '<summary>'+esc(d.heading)+'</summary><div class="season-archive-roster">'+
+       d.players.map(n=>'<div class="season-archive-player"><strong>'+esc(n)+'</strong></div>').join("")+'</div></details>').join("")+'</div></details>':"")+
+   (m.deleteLabel?'<div class="archive-plan-danger"><button type="button" class="btn small danger" data-unified-delete-id="'+
+     esc(m.id)+'">'+esc(m.deleteLabel)+'</button></div>':"")+
    '</details>';
 }
-function renderOwnLineups(item,ownRows,profile){
-  if(!item.group)return '<p class="season-empty">Keine bestätigten Clash-Aufstellungen archiviert.</p>';
-  const dayRows=item.group.rounds.map(r=>{
-    const lineup=ownLineupForDay(item.group,r.day,ownRows,profile);
-    return lineup?lineupDetail(lineup,item.group.season,r.day):"";
-  }).filter(Boolean);
-  return dayRows.length?'<div class="season-group-archive-rounds">'+dayRows.join("")+'</div>':
-    '<p class="season-empty">Keine bestätigten Clash-Aufstellungen archiviert.</p>';
-}
-function seasonPane(item,tab,ownRows,profile,canDelete){
+function paneModel(item,tab,ownRows,profile,canDelete){
   const group=item.group,model=selectSeasonModel(item,ownRows);
-  if(tab==="rounds")return model?viewRounds(model,null):
-    '<p class="season-empty">Für diese CWL wurden keine Kriegsergebnisse gespeichert. Aufstellungen findest du unter „Einsätze“.</p>';
-  if(tab==="group")return group?
-    groupTable(group)+
-    '<details class="archive-all-matches" data-archive-key="matches:'+esc(item.id)+'"><summary>Alle Begegnungen ansehen</summary>'+
-    groupRounds(group,ownRows,profile)+'</details>'+
-    (!group.complete?'<p class="statusline">Die Tabelle ist vorläufig: '+group.ended+
-      ' von '+group.expected+' Gruppenspielen sind mit Endstand gespeichert.</p>':""):
-    '<p class="season-empty">Für diese CWL wurde keine Gruppentabelle gespeichert. Deine eigenen Aufstellungen bleiben erhalten.</p>';
+  if(tab==="rounds")return model?{kind:"rounds",view:roundsViewModel(model,null)}:
+    {kind:"empty",text:"Für diese CWL wurden keine Kriegsergebnisse gespeichert. Aufstellungen findest du unter „Einsätze“."};
+  if(tab==="group")return group?{kind:"group",table:groupTableModel(group),
+    matches:{key:"matches:"+item.id,summary:"Alle Begegnungen ansehen",rounds:groupRoundsModel(group,ownRows,profile)},
+    provisional:!group.complete?"Die Tabelle ist vorläufig: "+group.ended+" von "+group.expected+" Gruppenspielen sind mit Endstand gespeichert.":""}:
+    {kind:"empty",text:"Für diese CWL wurde keine Gruppentabelle gespeichert. Deine eigenen Aufstellungen bleiben erhalten."};
   if(tab==="players"){
     const verified=playersFromRows(ownVerifiedRows(group,ownRows));
     const saved=model?.players||[];
@@ -308,13 +316,22 @@ function seasonPane(item,tab,ownRows,profile,canDelete){
     const attackCount=list=>list.reduce((n,p)=>n+(Number(p.attacks)||0),0);
     const rows=attackCount(verified)>attackCount(saved)?verified:
       saved.length?saved:verified;
-    return rows.length?viewPlayers({...model,players:rows}):
-      '<p class="season-empty">Keine einzelnen Spielerangriffe aus dieser CWL gespeichert. Die Einsatzhäufigkeit findest du unter „Einsätze“.</p>';
+    return rows.length?{kind:"players",view:playersViewModel({...model,players:rows})}:
+      {kind:"empty",text:"Keine einzelnen Spielerangriffe aus dieser CWL gespeichert. Die Einsatzhäufigkeit findest du unter „Einsätze“."};
   }
-  return item.plans.length?
-    '<div class="archive-deployment-content">'+item.plans.map((p,i)=>
-      renderSavedPlan(p,i,canDelete,group,ownRows)).join("")+'</div>':
-    renderArchivedEvidence(null,group,ownRows);
+  return item.plans.length?{kind:"plans",plans:item.plans.map((p,i)=>savedPlanModel(p,i,canDelete,group,ownRows))}:
+    {kind:"evidence",evidence:evidenceModel(null,group,ownRows)};
+}
+function htmlPane(pane){
+  if(pane.kind==="empty")return '<p class="season-empty">'+esc(pane.text)+'</p>';
+  if(pane.kind==="rounds")return htmlRounds(pane.view);
+  if(pane.kind==="players")return htmlPlayers(pane.view);
+  if(pane.kind==="group")return htmlGroupTable(pane.table)+
+    '<details class="archive-all-matches" data-archive-key="'+esc(pane.matches.key)+'"><summary>'+esc(pane.matches.summary)+'</summary>'+
+    htmlGroupRounds(pane.matches.rounds)+'</details>'+
+    (pane.provisional?'<p class="statusline">'+esc(pane.provisional)+'</p>':"");
+  if(pane.kind==="plans")return '<div class="archive-deployment-content">'+pane.plans.map(htmlSavedPlan).join("")+'</div>';
+  return htmlEvidence(pane.evidence);
 }
 const archiveTabs=[["rounds","Kriegstage"],["group","Tabelle"],
   ["players","Spieler"],["deployments","Einsätze"]];
@@ -325,7 +342,8 @@ export function createCwlGroupArchiveView({
   let rows=[],ownRows=[],loadedId=null,requestSerial=0,busy=false,loadError=false;
   const selected=new Map();
   const host=$("cwlGroupArchiveContent"),refresh=$("cwlGroupArchiveRefresh");
-  if(!host)return {open(){},openLatestDeployments(){},invalidate(){}};
+  const viewActive=()=>$("view-archive")?.classList.contains("active")===true||/^#\/archiv/.test(globalThis.location?.hash||""); // the app shell shows the archive under #/archiv
+  if(!host)return {open(){},openLatestDeployments(){},invalidate(){},model:()=>null,subscribe:()=>()=>{},deletePlan:async()=>({ok:false,reason:"unavailable"}),refresh:async()=>({ok:false,reason:"unavailable"})};
   const current=()=>isConnected()?getClanId():null;
   function replaceContent(html){
     const previous=new Map([...host.querySelectorAll('details[data-archive-key]')]
@@ -342,25 +360,21 @@ export function createCwlGroupArchiveView({
       node?.querySelector(":scope > summary")?.focus({preventScroll:true});
     }
   }
-  function render(){
-    if(refresh)refresh.hidden=!current();
-    if(refresh){if(busy)refresh.setAttribute("data-cwl-loading","true");else refresh.removeAttribute("data-cwl-loading")}
+  // Everything the page shows, as plain data (the old page draws it as HTML, the app shell natively).
+  function model(){
     const profile=getProfile?.()||{};
     const entries=unifyCwlArchiveSeasons(rows,profile.archives,getClanTag?.());
-    if(busy&&!entries.length){
-      replaceContent('<p class="season-empty" role="status" data-cwl-loading="true">Gespeicherte CWLs werden geladen …</p>');
-      return;
-    }
-    if(!entries.length){
-      replaceContent('<p class="season-empty">Noch keine CWL archiviert. Nach einer CWL findest du hier die Ergebnisse und gespeicherten Aufstellungen.</p>');
-      return;
-    }
-    replaceContent((loadError?'<p class="statusline">Die Gruppendaten konnten derzeit nicht geladen werden. Deine gespeicherten Pläne bleiben verfügbar.</p>':"")+
-      '<div class="season-group-archive-list">'+entries.map(item=>{
+    const base={connected:!!current(),busy,loadError,refreshVisible:!!current(),
+      loadingText:"Gespeicherte CWLs werden geladen …",
+      emptyText:"Noch keine CWL archiviert. Nach einer CWL findest du hier die Ergebnisse und gespeicherten Aufstellungen.",
+      errorText:"Die Gruppendaten konnten derzeit nicht geladen werden. Deine gespeicherten Pläne bleiben verfügbar.",
+      tabs:archiveTabs.map(([id,label])=>({id,label})),entries:[]};
+    if(!entries.length)return {...base,state:busy?"loading":"empty"};
+    const canDelete=!isViewer?.()&&typeof onDeletePlan==="function";
+    return {...base,state:"list",entries:entries.map(item=>{
       const group=item.group,plan=item.plans[0];
       const status=group?archiveStatus(group,ownRows):{
         label:"Plan gespeichert",note:"Für diesen Plan liegt keine verbundene Gruppentabelle vor."};
-      const model=selectSeasonModel(item,ownRows);
       const played=plan?Math.max(Number(plan.playedCount)||0,Array.isArray(plan.lineups)?plan.lineups.length:0):null;
       const total=plan?Number(plan.days)||7:group?.warCount||7;
       const meta=[
@@ -368,24 +382,51 @@ export function createCwlGroupArchiveView({
         played!==null?played+'/'+total+' eigene Tage':null,
         Number.isInteger(plan?.slots)?plan.slots+'vs'+plan.slots:null
       ].filter(Boolean).join(' · ');
-      const tab=selected.get(item.id)||"rounds";
       const checked=group?new Date(item.groupRow?.updated_at):null;
       const savedAt=checked&&!Number.isNaN(checked.getTime())?
         checked.toLocaleString("de-AT",{dateStyle:"short",timeStyle:"short"}):null;
-      const intro=group?'<p class="statusline">'+esc(status.note)+
-        (savedAt?' · Gruppenstand: '+esc(savedAt):"")+'</p>':
-        '<p class="statusline">Aus deinem Planarchiv. Keine Gruppendaten mit derselben bestätigten Clan-Kennung vorhanden.</p>';
+      return {id:item.id,label:item.label,meta:meta||"Gespeicherter CWL-Plan",statusLabel:status.label,
+        intro:group?status.note+(savedAt?' · Gruppenstand: '+savedAt:""):
+          "Aus deinem Planarchiv. Keine Gruppendaten mit derselben bestätigten Clan-Kennung vorhanden.",
+        panes:Object.fromEntries(archiveTabs.map(([id])=>[id,paneModel(item,id,ownRows,profile,canDelete)]))};
+    })};
+  }
+  function paint(){
+    if(refresh)refresh.hidden=!current();
+    if(refresh){if(busy)refresh.setAttribute("data-cwl-loading","true");else refresh.removeAttribute("data-cwl-loading")}
+    const m=model();
+    if(m.state==="loading"){
+      replaceContent('<p class="season-empty" role="status" data-cwl-loading="true">'+esc(m.loadingText)+'</p>');
+      return;
+    }
+    if(m.state==="empty"){
+      replaceContent('<p class="season-empty">'+esc(m.emptyText)+'</p>');
+      return;
+    }
+    replaceContent((m.loadError?'<p class="statusline">'+esc(m.errorText)+'</p>':"")+
+      '<div class="season-group-archive-list">'+m.entries.map(item=>{
+      const tab=selected.get(item.id)||"rounds";
       const tabs='<div class="plan-postseason-tabs archive-season-tabs" role="tablist" aria-label="Saisonrückblick">'+
-        archiveTabs.map(([id,label])=>'<button type="button" role="tab" data-unified-archive-tab="'+id+
+        m.tabs.map(({id,label})=>'<button type="button" role="tab" data-unified-archive-tab="'+id+
           '" class="plan-postseason-tab'+(id===tab?' active':'')+'" aria-selected="'+
           (id===tab)+'" tabindex="'+(id===tab?0:-1)+'">'+label+'</button>').join("")+'</div>';
       return '<details class="season-archive-item" data-archive-key="'+esc(item.id)+'">'+
-        '<summary><span><strong>'+esc(item.label)+'</strong><small>'+esc(meta||"Gespeicherter CWL-Plan")+
-        '</small></span><span class="season-archive-chip">'+esc(status.label)+'</span></summary>'+
-        '<div class="season-archive-body">'+intro+tabs+
+        '<summary><span><strong>'+esc(item.label)+'</strong><small>'+esc(item.meta)+
+        '</small></span><span class="season-archive-chip">'+esc(item.statusLabel)+'</span></summary>'+
+        '<div class="season-archive-body"><p class="statusline">'+esc(item.intro)+'</p>'+tabs+
         '<div class="plan-postseason-panel archive-season-panel" role="tabpanel" data-unified-panel="'+tab+'">'+
-        seasonPane(item,tab,ownRows,profile,!isViewer?.()&&typeof onDeletePlan==="function")+'</div></div></details>';
+        htmlPane(item.panes[tab])+'</div></div></details>';
     }).join("")+'</div>');
+  }
+  function render(){try{paint()}finally{emitChange()}}
+  // Listeners (the app shell) read the model again after each paint of the old page; the shell never has a second instance.
+  const listeners=new Set();
+  const emitChange=()=>{for(const fn of [...listeners])try{fn()}catch(e){console.warn("Archiv-Abo:",String(e?.message||e))}};
+  async function deletePlan(id){
+    if(isViewer?.()||typeof onDeletePlan!=="function")return {ok:false,reason:"unavailable"};
+    const changed=await onDeletePlan(String(id));
+    if(changed){render();return {ok:true}}
+    return {ok:false,reason:"cancelled"};
   }
   host.addEventListener("click",async event=>{
     const tabButton=event.target.closest("[data-unified-archive-tab]");
@@ -406,9 +447,7 @@ export function createCwlGroupArchiveView({
     const remove=event.target.closest("[data-unified-delete-id]");
     if(remove&&host.contains(remove)&&!isViewer?.()&&typeof onDeletePlan==="function"){
       event.preventDefault();
-      const key=remove.dataset.unifiedDeleteId;
-      const changed=await onDeletePlan(key);
-      if(changed){render()}
+      await deletePlan(remove.dataset.unifiedDeleteId);
     }
   });
   async function open(force=false){
@@ -454,7 +493,7 @@ export function createCwlGroupArchiveView({
     const id=current(),expectedSerial=requestSerial+1;
     await open();
     if(expectedSerial!==requestSerial||id!==current()||
-       !$("view-archive")?.classList.contains("active"))return;
+       !viewActive())return;
     // The shared archive join already orders official seasons first, newest
     // first, and keeps unverified plans separate. Never use a month label
     // as proof of an official season or reach across a clan boundary.
@@ -478,10 +517,15 @@ export function createCwlGroupArchiveView({
       await open(true);
     }finally{refresh.disabled=false;if(!busy)refresh.removeAttribute("data-cwl-loading")}
   });
-  return {open,openLatestDeployments,invalidate(){
+  async function refreshArchive(){
+    if(!current())return {ok:false,reason:"unavailable"};
+    try{if(typeof refreshFromClash==="function")await refreshFromClash();await open(true);return {ok:true}}
+    catch{return {ok:false,reason:"failed"}}
+  }
+  return {open,openLatestDeployments,model,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},deletePlan,refresh:refreshArchive,invalidate(){
     requestSerial++;
     const id=current(),changed=loadedId!==null&&loadedId!==id;
     if(changed){loadedId=null;rows=[];ownRows=[];busy=false;selected.clear()}
-    if($("view-archive")?.classList.contains("active"))void open(true);
+    if(viewActive())void open(true);
   },render};
 }

@@ -1,6 +1,7 @@
 // Isolated cloud backup UI. No secrets or whole-database access in the browser.
-export function createCloudBackups({sb,context,ensureSaved,loadProfile,audit,toast,confirmAction,askAction}){
- const el=id=>document.getElementById(id);
+export function createCloudBackups({sb,context,ensureSaved,loadProfile,audit,toast,confirmAction,askAction,elements=null}){
+ // `elements` (id -> node): a second instance for the app shell works on its own nodes; the existing page keeps using document ids.
+ const el=id=>elements?(elements[id]??null):document.getElementById(id);
  let entries=[],forClan=null;
  const scope=x=>JSON.stringify([x.clanId,x.userId??null,x.epoch??null,x.role]);
  let requestSerial=0;

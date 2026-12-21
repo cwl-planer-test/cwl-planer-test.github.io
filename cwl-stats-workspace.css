@@ -238,7 +238,7 @@
 .sxUp {
   color: var(--success, var(--text));
 }
-#sx-profile {
+:is(#sx-profile,[data-sx-host=profile]) {
   width: min(860px, 94vw);
   max-width: 100vw;
   height: min(790px, 90dvh);
@@ -251,20 +251,20 @@
   background: var(--card);
   overscroll-behavior: contain;
 }
-#sx-profile::backdrop {
+:is(#sx-profile,[data-sx-host=profile])::backdrop {
   background: #050a14aa;
 }
-body:has(#sx-profile[open]) {
+body:has(:is(#sx-profile,[data-sx-host=profile])[open]) {
   overflow: hidden;
 }
-#sx-profile > header {
+:is(#sx-profile,[data-sx-host=profile]) > header {
   position: sticky;
   top: -24px;
   background: var(--card);
   padding-block: 12px;
   z-index: 2;
 }
-#sx-profile > header > div {
+:is(#sx-profile,[data-sx-host=profile]) > header > div {
   flex: 1;
 }
 @media (max-width: 850px) {
@@ -280,13 +280,13 @@ body:has(#sx-profile[open]) {
   }
 }
 @media (max-width: 620px) {
-  #sx-profile {
+  :is(#sx-profile,[data-sx-host=profile]) {
     width: 100%;
     height: 100dvh;
     border-radius: 0;
     padding: 12px 12px 36px;
   }
-  #sx-profile > header {
+  :is(#sx-profile,[data-sx-host=profile]) > header {
     top: -12px;
   }
   .sx {
@@ -654,7 +654,7 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
   }
 }
 @media (max-width: 700px) {
-  #sx-compare > .sxTabs:first-child {
+  :is(#sx-compare,[data-sx-host=compare]) > .sxTabs:first-child {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
@@ -679,15 +679,15 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
 .sx .sxTip {
   scroll-margin-block: 100px;
 }
-#sx-history .sxPlot,
-#sx-profile .sxPlot,
-#sx-compare .sxPlot {
+:is(#sx-history,[data-sx-host=history]) .sxPlot,
+:is(#sx-profile,[data-sx-host=profile]) .sxPlot,
+:is(#sx-compare,[data-sx-host=compare]) .sxPlot {
   max-width: 900px;
   margin-inline: auto;
 }
-#sx-history .sxPlot svg,
-#sx-profile .sxPlot svg,
-#sx-compare .sxPlot svg {
+:is(#sx-history,[data-sx-host=history]) .sxPlot svg,
+:is(#sx-profile,[data-sx-host=profile]) .sxPlot svg,
+:is(#sx-compare,[data-sx-host=compare]) .sxPlot svg {
   max-height: 300px;
 }
 .sxPlot output button {
@@ -725,16 +725,16 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
 .sx .sxHead { border-bottom:0; position:relative }
 .sx .sxHead::after { content:""; position:absolute; inset:auto -32px 0 0; border-bottom:1px solid var(--line) }
 .sx .sxForm .sxHead::after { right:-68px }
-#sx-profile { scroll-padding-top:90px }
-#sx-profile .sxActions { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 8px }
+:is(#sx-profile,[data-sx-host=profile]) { scroll-padding-top:90px }
+:is(#sx-profile,[data-sx-host=profile]) .sxActions { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 8px }
 .sxActions :empty:not(button) { display:none }
 .sxActions :is(p,div):not(:empty) { flex-basis:100% }
-#sx-profile > header { cursor:auto }
+:is(#sx-profile,[data-sx-host=profile]) > header { cursor:auto }
 @media (min-width:621px) and (pointer:fine) {
- #sx-profile > header { cursor:grab; user-select:none }
- #sx-profile > header button { cursor:pointer }
- #sx-profile.sxDragging > header { cursor:grabbing }
- #sx-profile > header::before {
+ :is(#sx-profile,[data-sx-host=profile]) > header { cursor:grab; user-select:none }
+ :is(#sx-profile,[data-sx-host=profile]) > header button { cursor:pointer }
+ :is(#sx-profile,[data-sx-host=profile]).sxDragging > header { cursor:grabbing }
+ :is(#sx-profile,[data-sx-host=profile]) > header::before {
    content:""; position:absolute; pointer-events:none; inset-block-start:5px;
    inset-inline-start:50%; translate:-50% 0; width:30px; height:5px;
    border-radius:4px; background:var(--muted); opacity:.65;
@@ -744,12 +744,12 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
  .sx .sxLeague { grid-template-columns:1fr }
  .sx .sxLeague select { width:100% }
  .sx :is(button,input,select),.sx .sxRecord button:not(.sxRow) { min-height:44px }
- .sx footer button,.sx [data-action=asc],#sx-profile [data-action=close] { min-width:44px }
- #sx-profile > .sxTabs { display:flex; flex-wrap:wrap; gap:4px }
- #sx-profile > .sxTabs button { flex:1 0 auto; white-space:nowrap; padding-inline:8px }
- #sx-history .sxControls:has([data-field=result]) { display:grid; grid-template-columns:1fr 1fr }
- #sx-history [data-field=search] { grid-column:1/-1; width:100% }
- #sx-history :is([data-field=result],[data-field=span]) { width:100% }
+ .sx footer button,.sx [data-action=asc],:is(#sx-profile,[data-sx-host=profile]) [data-action=close] { min-width:44px }
+ :is(#sx-profile,[data-sx-host=profile]) > .sxTabs { display:flex; flex-wrap:wrap; gap:4px }
+ :is(#sx-profile,[data-sx-host=profile]) > .sxTabs button { flex:1 0 auto; white-space:nowrap; padding-inline:8px }
+ :is(#sx-history,[data-sx-host=history]) .sxControls:has([data-field=result]) { display:grid; grid-template-columns:1fr 1fr }
+ :is(#sx-history,[data-sx-host=history]) [data-field=search] { grid-column:1/-1; width:100% }
+ :is(#sx-history,[data-sx-host=history]) :is([data-field=result],[data-field=span]) { width:100% }
  #view-stats .stats-header { padding:8px 10px }
  #view-stats .stats-header h3 { font-size:20px }
  #view-stats .stats-header p { margin-block:3px }
@@ -763,9 +763,9 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
  #view-stats .stats-header h3 { font-size:17px }
  #view-stats .stats-header { padding:5px 9px }
  #view-stats #statsSectionTabs { gap:4px; margin-block:7px }
- #sx-profile > .sxTabs { display:grid; grid-template-columns:repeat(6,1fr) }
- #sx-profile > .sxTabs button { grid-column:span 2; padding-inline:2px }
- #sx-profile > .sxTabs button:nth-last-child(-n+2) { grid-column:span 3 }
+ :is(#sx-profile,[data-sx-host=profile]) > .sxTabs { display:grid; grid-template-columns:repeat(6,1fr) }
+ :is(#sx-profile,[data-sx-host=profile]) > .sxTabs button { grid-column:span 2; padding-inline:2px }
+ :is(#sx-profile,[data-sx-host=profile]) > .sxTabs button:nth-last-child(-n+2) { grid-column:span 3 }
 }
 /* Shared read indicator for the two private Goldpass views and statistics. */
 .cwl-read-start {display:grid;justify-items:center;gap:12px;padding:24px 0;color:var(--text)}
@@ -860,7 +860,7 @@ html:is([data-theme="light"], [data-theme="cyberlight"]) .sxDown {
 .sxHonorIcon {font-size:clamp(1.3rem,3vw,1.8rem)}
 @media(min-width:721px) {
   /* WebKit can paint a light native field despite the dark card color. */
-  html:is([data-theme=dark],[data-theme=arena],[data-theme=cyber]) #view-stats :is(#sx-form,#sx-rank) select {
+  html:is([data-theme=dark],[data-theme=arena],[data-theme=cyber]) #view-stats :is(:is(#sx-form,[data-sx-host=form]),#sx-rank) select {
     color-scheme:dark;
     -webkit-appearance:none;appearance:none;padding-inline-end:26px;
     background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);

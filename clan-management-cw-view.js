@@ -1,9 +1,6 @@
 /* Owner-only normal CW incident rendering. No rank/plan writes. */
 (function(root){
 "use strict";
-let generation=0,current=null;
-const expanded=new Set();
-const get=id=>document.getElementById(id);
 const element=(tag,text="",className="")=>{
  const x=document.createElement(tag);x.textContent=text;if(className)x.className=className;
  return x;
@@ -11,6 +8,11 @@ const element=(tag,text="",className="")=>{
 const date=iso=>new Date(iso).toLocaleDateString("de-AT",{
  day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"
 });
+/* One instance per set of elements: the existing page uses the default instance (ids in cloud-app.html), the shell creates its own with
+   create({clanManagementNormalPanel,clanManagementNormalHeading,clanManagementNormalList}). Same rendering and decision code for both. */
+function make(get){
+let generation=0,current=null;
+const expanded=new Set();
 function clear(){
  generation++;current=null;expanded.clear();
  const panel=get("clanManagementNormalPanel");
@@ -130,5 +132,8 @@ async function save(warKey,playerTag,choice,note,group){
   group.append(element("span",err?.message||"Entscheidung nicht gespeichert. Bitte neu laden.","review-error"));
  }
 }
-root.CWLNormalCwUI={render,clear};
+return {render,clear};
+}
+const byId=id=>document.getElementById(id);
+root.CWLNormalCwUI={...make(byId),create:elements=>make(id=>elements?.[id]||null)};
 })(typeof window!=="undefined"?window:{});

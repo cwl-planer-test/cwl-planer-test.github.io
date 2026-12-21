@@ -1,4 +1,4 @@
-import {mountStatistics} from "./cwl-stats-workspace.mjs?v=1.74.0";
+import {mountStatistics,readReport} from "./cwl-stats-workspace.mjs?v=1.74.0";
 import {validateHistoryFile,computeWarStats,computeRecentAttackStats,computeMemberFormSummary,computeMemberFormV2,compareMemberFormV2,cleanTag} from "./cwl-stats-core.mjs?v=1.74.0";
 import {loadMemberFormClans,mergeMemberFormClans} from "./cwl-member-form-history.mjs?v=1.74.0";
 import {loadAccessiblePlayerHistory} from "./cwl-player-linked-history.mjs?v=1.21.0";
@@ -52,8 +52,12 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
   let memberFormHistory=null,strategicSnapshot=null;
   let scope=null,wars=[],attacks=[],missedEvents=[],collectorHealth=null,loading=false,loadingClan=null,importing=false,version=0,lastCapture=new Set();
   let sourceReconciliation={deduplicatedWars:0,deduplicatedAttacks:0,conflicts:[]};
-  let section="overview",groups=[],lastMembersNotifiedVersion=-1;
+  let section="overview",groups=[],lastMembersNotifiedVersion=-1,loadError=null;
+  // Texts of the import area (feedback, data coverage, reconciliation note): kept here as well so the app shell can show them (getImportInfo).
+  const importInfo={feedback:{text:"",kind:"status"},coverage:"",reconciliation:""};
+  const emitImportInfo=()=>{try{window.dispatchEvent(new CustomEvent("cwl:stats-import"))}catch{}};
   const importNotice=(message,kind="status")=>{
+    importInfo.feedback={text:message||"",kind};emitImportInfo();
     const e=$("statsFeedback");if(!e)return;
     e.textContent=message||"";
     e.dataset.state=kind;
@@ -92,8 +96,82 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
   function getComparablePlayerStats(tag){return scope===context().clanId?comparableProfiles.get(cleanTag(tag))||null:null}
   function getMemberForm(tag){return scope===context().clanId?cachedMemberForms.get(cleanTag(tag))||null:null}
   function getMemberFormV2(tag){return scope===context().clanId?cachedMemberFormsV2.get(cleanTag(tag))||null:null}
-  window.CWLCloudStats={getPlayerStats,getRecentPlayerStats,getComparablePlayerStats,getMemberForm,getMemberFormV2,compareMemberFormV2,onUpdate:()=>window.CWLRefreshMembers?.()};
+  const modelListeners=new Set();let lastModelKey="";
+  function readModel(){
+    const ctx=context(),ready=scope!==null&&scope===ctx.clanId&&!!ctx.active;
+    return{
+      ready,loading:loading&&loadingClan===ctx.clanId,active:!!ctx.active&&!!ctx.clanId,clanId:ctx.clanId||null,version,
+      clanTag:ctx.clanTag||null,clanName:ctx.clanName||null,role:ctx.role||null,
+      memberTags:ctx.memberTags||[],memberProfiles:ctx.memberProfiles||[],
+      wars:ready?wars:[],attacks:ready?attacks:[],missedEvents:ready?missedEvents:[],groups:ready?groups:[],
+      conflicts:ready?sourceReconciliation.conflicts:[],deduplicatedWars:ready?sourceReconciliation.deduplicatedWars:0,
+      collectorHealth:ready?collectorHealth:null,
+      error:ready?null:loadError,
+      collector:collectorHealthDisplay(collectorHealth,!!ctx.active&&!!ctx.clanId)};
+  }
+  function notifyModel(){
+    const m=readModel(),key=[m.clanId,m.ready,m.loading,m.version,m.memberTags.length].join("|");
+    if(key===lastModelKey)return;
+    lastModelKey=key;
+    for(const fn of [...modelListeners])try{fn(m)}catch(error){console.warn(error)}
+    // Window event as well: the app shell can start before or after this module.
+    try{window.dispatchEvent(new CustomEvent("cwl:stats-model"))}catch{}
+  }
+  window.CWLCloudStats={getPlayerStats,getRecentPlayerStats,getComparablePlayerStats,getMemberForm,getMemberFormV2,compareMemberFormV2,onUpdate:()=>window.CWLRefreshMembers?.(),
+    // Used by the app shell: it shows its own four tabs and switches the existing panels (same module, same data).
+    getSection:()=>section,setSection:next=>{setStatsSection(next);if(section!=="ranked")render();return section},
+    // Read model for the app shell: the same reconciled, authorized rows the panels use (never a second query or calculation).
+    getModel:()=>readModel(),
+    subscribe:fn=>{modelListeners.add(fn);return()=>modelListeners.delete(fn)},
+    load:force=>load(force===true),
+    // Import area for the app shell: state (access, running, feedback, coverage texts) and the same import path as the file picker above.
+    getImportInfo:()=>importState(),importFiles:files=>runImport(Array.from(files||[])),
+    // Player profile of the app shell: current API state of a player and other accessible clans (same requests and texts as the buttons of the existing profile).
+    currentProfile:tag=>currentProfileOf(tag),linkedClans:tag=>linkedClansOf(tag),
+    // War report of the archive for the app shell: the same read (and the same consistency check against the loaded war) as the old report dialog.
+    loadReport:w=>loadWarReport(w),
+    // Current Ranked row of one player (profile tab "Ranked") and "Turnier & Kampflog": the same read and the same Ranked view as the old page.
+    rankedRow:tag=>rankedRowOf(tag),rankedRows:()=>rankedRowsOf(),
+    openRankedPlayer:async row=>{showRanked(true);await rankedImport;rankedView?.openPlayer(row)},
+    // Ranked tab for the app shell: model (leaderboard, filters, tournament detail) and commands of the ONE Ranked view of this module.
+    ranked:{
+      model:()=>rankedView?.model()??{active:!!context().active&&!!context().clanId,loaded:false,selected:false,list:null,detail:null,search:"",backLabel:""},
+      subscribe:fn=>{rankedListeners.add(fn);return()=>rankedListeners.delete(fn)},
+      open:()=>showRanked(true),
+      commands:new Proxy({},{get:(_,name)=>(...args)=>rankedView?.commands?.[name]?.(...args)??null})}};
   let rankedView,rankedImport,overviewMemo;
+  const reportReads=new Map();
+  function loadWarReport(w){
+    const clan=context().clanId;
+    if(!clan||!w?.war_key)return Promise.reject(Error("report_unavailable"));
+    const key=[clan,w.war_key,w.updated_at].join("|");
+    if(!reportReads.has(key)){
+      const pending=readReport(sb,clan,w);
+      pending.catch(()=>reportReads.delete(key));
+      reportReads.set(key,pending);
+    }
+    return reportReads.get(key);
+  }
+  // All current Ranked rows of the clan (Ranked duel of the comparison); {ok:false} when they cannot be read, never an empty list standing for "nothing".
+  async function rankedRowsOf(){
+    const clan=context().clanId;
+    if(!clan||!sb.rpc)return {ok:false};
+    try{
+      const result=await readRanked();
+      if(context().clanId!==clan||result?.error||!Array.isArray(result?.data?.rows))return {ok:false};
+      return {ok:true,rows:result.data.rows};
+    }catch{return {ok:false}}
+  }
+  async function rankedRowOf(tag){
+    const clan=context().clanId;
+    if(!clan||!sb.rpc)return null;
+    try{
+      const result=await readRanked();
+      if(context().clanId!==clan||result?.error||!Array.isArray(result?.data?.rows))return null;
+      const wanted=cleanTag(tag);
+      return result.data.rows.find(r=>cleanTag(r.player_tag)===wanted)||null;
+    }catch{return null}
+  }
   const rankSnapshots=new Map();
   function readRanked(season=null){
     const clan=context().clanId;
@@ -125,15 +203,20 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       const clan=context().clanId;
       rankedImport?.then(()=>{if(section==="ranked" && context().active && context().clanId===clan)rankedView?.openPlayer(row,back)});
     }});
-  function clearWorkspace(){workspace?.reset();groups=[];overviewMemo=null;rankSnapshots.clear();for(const id of ["statsReconciliationNote","statsMissedCoverage"])if($(id))$(id).textContent=""}
+  function clearWorkspace(){workspace?.reset();groups=[];overviewMemo=null;rankSnapshots.clear();reportReads.clear();importInfo.coverage="";importInfo.reconciliation="";emitImportInfo();for(const id of ["statsReconciliationNote","statsMissedCoverage"])if($(id))$(id).textContent=""}
 
-  function showRanked(){
+  const rankedListeners=new Set();
+  const notifyRanked=()=>{for(const fn of [...rankedListeners])try{fn()}catch(error){console.warn(error)}try{window.dispatchEvent(new Event("cwl:ranked"))}catch{}};
+  // `force`: the app shell shows the Ranked tab natively, the old page's own tab need not be active.
+  function showRanked(force=false){
     const root=$("statsRanked");
     if(!root || !context().active || !context().clanId)return;
     if(rankedView){rankedView.show();return}
     rankedImport??=import("./cwl-ranked-view.mjs?v=1.74.0").then(({createRankedView})=>{
       rankedView=createRankedView({root,sb,context,readRanked,onProfile:workspace?.openRankedProfile,onSeason:workspace?.historicalRows});
-      if(section==="ranked")rankedView.show();
+      rankedView.subscribe(notifyRanked);
+      if(section==="ranked"||force)rankedView.show();
+      notifyRanked();
     }).catch(()=>{
       rankedImport=null;
       root.querySelector(".ranked-list-status").textContent="Ranked konnte nicht geöffnet werden.";
@@ -157,7 +240,8 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     if(section==="ranked")showRanked();
   }
   let manual;
-  function render(){
+  function render(){try{renderPanels()}finally{notifyModel()}}
+  function renderPanels(){
     setStatsSection(section);
     const ctx=context(),view=$("view-stats");
     if(!view)return;
@@ -190,18 +274,19 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     cachedPlayerStats=new Map(overviewSummary.rows.map(p=>[cleanTag(p.tag),p]));
     const summary=overviewSummary;
     const provenanceNote=$("statsReconciliationNote");
-    if(provenanceNote){
+    {
       const n=sourceReconciliation.deduplicatedWars,conflicts=sourceReconciliation.conflicts.length;
       const legacy=sourceReconciliation.legacyReclassified||0;
       const incomplete=sourceReconciliation.legacyIncomplete||0;
-      provenanceNote.hidden=!n&&!conflicts&&!legacy;
-      provenanceNote.textContent=[
+      const note=[
         n?n+" API-/ClashPerk-Kriege sicher zusammengeführt, "+
           sourceReconciliation.deduplicatedAttacks+" Angriffe nur einmal gezählt.":"",
         legacy?legacy+" ältere importierte Kriege zeitlich abgeschlossen; "+
           (incomplete?incomplete+" davon mit offenen Angriffsnachweisen.":"alle Angriffe belegt."):"",
         conflicts?conflicts+" ähnliche Kriege ohne eindeutige Zuordnung.":""
       ].filter(Boolean).join(" ");
+      importInfo.reconciliation=!n&&!conflicts&&!legacy?"":note;
+      if(provenanceNote){provenanceNote.hidden=!n&&!conflicts&&!legacy;provenanceNote.textContent=note}
     }
     const displayMissed=(known,complete)=>complete?String(known):(known>0?"mind. "+known:"k. A.");
     // Give each war type its own denominator: 30/30 CWs can be exact even
@@ -215,9 +300,11 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
           (c.wars===1?"Krieg":"Kriege")+" mit vollständiger Bilanz";
       });
     const missedCoverageHost=$("statsMissedCoverage");
-    if(missedCoverageHost)missedCoverageHost.textContent=summary.wars?
+    const coverageText=summary.wars?
       "Verpasste Angriffe aus gespeicherten Kriegen: "+coverageDescriptions.join(" · "):
       "Noch keine abgeschlossenen Kriege gespeichert.";
+    importInfo.coverage=coverageText;emitImportInfo();
+    if(missedCoverageHost)missedCoverageHost.textContent=coverageText;
     // Member forms use only the same authorized clan evidence, independently
     // of filter state. Refresh once per data epoch, not per input change.
     if(scope===ctx.clanId&&lastMemberFormVersion!==version){
@@ -258,7 +345,8 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     const epoch=++version;
     const run=manual?.epoch===epoch?manual:null;
     strategicSnapshot=null;
-    loading=true;loadingClan=id;
+    loading=true;loadingClan=id;loadError=null;
+    notifyModel();
     if(scope!==id){
       // An initial load has nothing to clear. Rendering an EMPTY initial
       // table too early would prime the row caches and suppress the first
@@ -417,8 +505,9 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
         if(!scope)for(const k of ["overview","players","form","compare","history"]){
           const host=$("sx-"+k);if(host)host.textContent="Keine Statistik verfügbar. Bitte erneut aktualisieren.";
         }
+        loadError=String(e.message||e);
         if(run)run.errors.add("Kriegshistorie");
-        else notice("Fehler beim Laden der Statistik: "+String(e.message||e),"error");
+        else{notice("Fehler beim Laden der Statistik: "+String(e.message||e),"error")}
       }
     }finally{if(epoch===version){loading=false;loadingClan=null;render()}}
   }
@@ -433,7 +522,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       missedCount+" dokumentierte verpasste Angriffe in "+parsed.missed.length+
       " Einträgen übernehmen? Bereits vorhandene Einträge werden aktualisiert statt doppelt angelegt. Der CWL-Plan bleibt unverändert.";
     if(!await confirmAction(message,{title:"Kampfverlauf importieren",confirmText:"Importieren"}))return;
-    const id=ctx.clanId;importing=true;$("statsImportButton").disabled=true;
+    const id=ctx.clanId;importing=true;$("statsImportButton").disabled=true;emitImportInfo();
     try{
       importNotice("Import: Kriege speichern …");
       for(const batch of chunks(parsed.wars,80)){
@@ -458,7 +547,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       importNotice("✓ Historie importiert: "+parsed.wars.length+" Kriege, "+parsed.attacks.length+
         " Angriffe, "+missedCount+" verpasste Angriffe ("+parsed.missed.length+" Einträge).");
       notify("✓ Kriegsstatistik importiert");
-    }finally{importing=false;$("statsImportButton").disabled=false}
+    }finally{importing=false;$("statsImportButton").disabled=false;emitImportInfo()}
   }
   async function importClashPerkFiles(files){
     const ctx=context(),clanId=ctx.clanId,initialRole=ctx.role;
@@ -469,7 +558,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     if(!files.length||files.length>20||files.some(f=>f.size>7500000)||
        files.reduce((sum,f)=>sum+f.size,0)>25000000)
       throw Error("Bitte höchstens 20 XLSX-Dateien mit insgesamt maximal 25 MB auswählen.");
-    importing=true;$("statsImportButton").disabled=true;
+    importing=true;$("statsImportButton").disabled=true;emitImportInfo();
     const stillCurrent=()=>{
       const now=context();
       return now.active&&now.clanId===clanId&&
@@ -723,7 +812,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
         " "+verificationText(verification),
         verification.status==="verified"?"success":verification.status==="mismatch"?"error":"status");
       notify("✓ ClashPerk-Statistiken abgeglichen");
-    }finally{importing=false;$("statsImportButton").disabled=false}
+    }finally{importing=false;$("statsImportButton").disabled=false;emitImportInfo()}
   }
   async function importSelectedFiles(files){
     const chosen=Array.from(files||[]);
@@ -733,6 +822,19 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     if(chosen.some(f=>!/\.xlsx$/i.test(f.name||"")))
       throw Error("Bitte nur ClashPerk-XLSX-Dateien oder einzeln eine Statistik-JSON-Datei auswählen.");
     return importClashPerkFiles(chosen);
+  }
+  // Same handling as the file picker of the statistics page (error text, toast, scroll); also used by the app shell.
+  async function runImport(files){
+    try{await importSelectedFiles(files);return{ok:true}}catch(e){
+      importNotice("Import fehlgeschlagen: "+String(e.message||e),"error");
+      notify("Import fehlgeschlagen – Hinweis beim Upload prüfen");
+      $("statsFeedback")?.scrollIntoView({block:"nearest",behavior:"smooth"});
+      return{ok:false,message:String(e.message||e)};
+    }
+  }
+  function importState(){
+    const ctx=context(),enabled=!!ctx.active&&!!ctx.clanId;
+    return{canImport:enabled&&(ctx.role==="owner"||ctx.role==="editor"),importing,clanId:enabled?ctx.clanId:null,role:enabled?ctx.role:null,...importInfo,feedback:{...importInfo.feedback}};
   }
   async function captureCwl(payload){
     const ctx=context();
@@ -754,6 +856,43 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     unseen.forEach(key=>lastCapture.add(ctx.clanId+":"+key));
     await load(true);
   }
+  // Current API profile of one player and the other accessible clans of that player: used by the buttons of the existing profile and by the profile of the app shell.
+  // null = the clan or the session changed meanwhile (nothing may be shown); otherwise {ok, text} resp. {clans, intro, note} or {text}.
+  async function currentProfileOf(tag){
+    const ctx=context();
+    if(!ctx.active||scope!==ctx.clanId)return null;
+    if(!sb.functions?.invoke)return{ok:false,text:"Aktuelle Profile sind hier nicht verfügbar."};
+    const clan=ctx.clanId,atVersion=version;
+    try{
+      const {data,error}=await sb.functions.invoke("coc-player-profile",{body:{clanId:clan,playerTag:tag}});
+      if(scope!==clan||context().clanId!==clan||version!==atVersion)return null;
+      const p=data?.profile;
+      if(error||!data?.ok||!p||cleanTag(p.tag)!==cleanTag(tag)||!Number.isInteger(p.townHallLevel))throw Error("profile_unavailable");
+      const checked=Number.isFinite(Date.parse(p.checkedAt))?new Date(p.checkedAt).toLocaleString("de-AT"):"gerade";
+      return{ok:true,text:"Aktueller API-Stand: "+p.name+" · RH "+p.townHallLevel+(p.clan?" · Clan: "+p.clan.name:" · Ohne Clan")+
+        " · geprüft: "+checked+". Historische RH der Angriffe bleiben unverändert."};
+    }catch{
+      return scope===clan?{ok:false,text:"Aktuelles Profil nicht abrufbar. Bitte Anmeldung, Nachweise und API-Verfügbarkeit prüfen."}:null;
+    }
+  }
+  async function linkedClansOf(tag){
+    const ctx=context();
+    if(!ctx.active||scope!==ctx.clanId)return null;
+    const clan=ctx.clanId,atVersion=version;
+    try{
+      const result=await loadAccessiblePlayerHistory(sb,tag,clan);
+      // Never show stale private data after switching clans or sessions.
+      if(scope!==clan||context().clanId!==clan||version!==atVersion)return null;
+      if(!result.clans.length)return{ok:true,text:"Keine weiteren dokumentierten Angriffe in zugänglichen Clans gefunden."};
+      return{ok:true,intro:"Weitere zugängliche Clan-Profile (getrennt, keine globale Summe):",
+        clans:result.clans.map(c=>({name:String(c.clanName||""),tag:String(c.clashTag||""),
+          rest:c.recordedAttacks+" dokumentierte Angriffe · "+c.rawThreeStarRate+" % 3★ · "+new Date(c.latestAttackDate).toLocaleDateString("de-AT")+
+            (c.latestDocumentedTh?" · Zuletzt belegtes RH "+c.latestDocumentedTh:"")+(c.possibleDuplicateSources?" · Mehrere Datenquellen, Rohwerte":"")})),
+        note:"Nur Clans mit bestehender Berechtigung. Alte Angriffsdaten sind keine aktuellen API-Profildaten."+(result.truncated?" Auswahl unvollständig; keine abschließende Gesamtstatistik.":"")};
+    }catch{
+      return scope===clan?{ok:false,text:"Weitere Clan-Daten derzeit nicht abrufbar. Bitte Anmeldung und Berechtigungen prüfen."}:null;
+    }
+  }
   function bind(){
     const e=id=>$(id);
     e("statsSectionTabs")?.addEventListener("click",event=>{
@@ -768,27 +907,10 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       const host=button.parentElement?.querySelector(".stats-current-profile-result");
       const ctx=context();
       if(!host||!ctx.active||scope!==ctx.clanId)return;
-      if(!sb.functions?.invoke){host.textContent="Aktuelle Profile sind hier nicht verfügbar.";return}
-      const clan=ctx.clanId,atVersion=version;
       button.disabled=true;host.textContent="Aktuelles Spielerprofil wird geprüft …";
       try{
-        const {data,error}=await sb.functions.invoke("coc-player-profile",{
-          body:{clanId:clan,playerTag:button.dataset.currentProfile}
-        });
-        if(scope!==clan||context().clanId!==clan||
-          version!==atVersion||!button.isConnected)return;
-        const p=data?.profile;
-        if(error||!data?.ok||!p||cleanTag(p.tag)!==cleanTag(button.dataset.currentProfile)||
-          !Number.isInteger(p.townHallLevel))throw Error("profile_unavailable");
-        const checked=Number.isFinite(Date.parse(p.checkedAt))?
-          new Date(p.checkedAt).toLocaleString("de-AT"):"gerade";
-        host.textContent="Aktueller API-Stand: "+p.name+
-          " · RH "+p.townHallLevel+
-          (p.clan?" · Clan: "+p.clan.name:" · Ohne Clan")+
-          " · geprüft: "+checked+". Historische RH der Angriffe bleiben unverändert.";
-      }catch{
-        if(scope===clan&&button.isConnected)
-          host.textContent="Aktuelles Profil nicht abrufbar. Bitte Anmeldung, Nachweise und API-Verfügbarkeit prüfen.";
+        const r=await currentProfileOf(button.dataset.currentProfile);
+        if(r&&button.isConnected)host.textContent=r.text;
       }finally{
         if(button.isConnected)button.disabled=false;
       }
@@ -799,32 +921,12 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       const host=button.parentElement?.querySelector(".stats-linked-history-result");
       const ctx=context();
       if(!host||!ctx.active||scope!==ctx.clanId)return;
-      const clan=ctx.clanId,atVersion=version;
       button.disabled=true;host.textContent="Berechtigte Clans werden geprüft …";
       try{
-        const result=await loadAccessiblePlayerHistory(sb,button.dataset.linkedPlayer,clan);
-        // Never render stale private data after switching clans or sessions.
-        if(scope!==clan||context().clanId!==clan||version!==atVersion||!button.isConnected)return;
-        if(!result.clans.length){
-          host.textContent="Keine weiteren dokumentierten Angriffe in zugänglichen Clans gefunden.";
-          return;
-        }
-        host.innerHTML="<p>Weitere zugängliche Clan-Profile (getrennt, keine globale Summe):</p>"+
-          "<ul>"+result.clans.map(c=>{
-            const day=new Date(c.latestAttackDate).toLocaleDateString("de-AT");
-            const th=c.latestDocumentedTh?" · Zuletzt belegtes RH "+c.latestDocumentedTh:"";
-            const flag=c.possibleDuplicateSources?" · Mehrere Datenquellen, Rohwerte":"";
-            return "<li><strong>"+esc(c.clanName)+"</strong> ("+esc(c.clashTag||"")+")"+
-              ": "+esc(c.recordedAttacks)+" dokumentierte Angriffe · "+
-              esc(c.rawThreeStarRate)+" % 3★ · "+esc(day)+esc(th)+
-              esc(flag)+"</li>";
-          }).join("")+"</ul>"+
-          "<small>Nur Clans mit bestehender Berechtigung. Alte Angriffsdaten sind keine aktuellen API-Profildaten."+
-          (result.truncated?" Auswahl unvollständig; keine abschließende Gesamtstatistik.":"")+
-          "</small>";
-      }catch(error){
-        if(scope===clan&&button.isConnected)
-          host.textContent="Weitere Clan-Daten derzeit nicht abrufbar. Bitte Anmeldung und Berechtigungen prüfen.";
+        const r=await linkedClansOf(button.dataset.linkedPlayer);
+        if(!r||!button.isConnected)return;
+        if(!r.clans)host.textContent=r.text;
+        else host.innerHTML="<p>"+esc(r.intro)+"</p><ul>"+r.clans.map(c=>"<li><strong>"+esc(c.name)+"</strong> ("+esc(c.tag)+"): "+esc(c.rest)+"</li>").join("")+"</ul><small>"+esc(r.note)+"</small>";
       }finally{
         if(button.isConnected)button.disabled=false;
       }
@@ -857,11 +959,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     });
     e("statsImportButton")?.addEventListener("click",()=>e("statsImportFile").click());
     e("statsImportFile")?.addEventListener("change",async ev=>{
-      try{await importSelectedFiles(ev.target.files)}catch(e){
-        importNotice("Import fehlgeschlagen: "+String(e.message||e),"error");
-        notify("Import fehlgeschlagen – Hinweis beim Upload prüfen");
-        $("statsFeedback")?.scrollIntoView({block:"nearest",behavior:"smooth"});
-      }
+      try{await runImport(ev.target.files)}
       finally{ev.target.value=""}
     });
     document.querySelector('[data-view="stats"]')?.addEventListener("click",()=>{if(scope===context().clanId){

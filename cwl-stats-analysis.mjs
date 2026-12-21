@@ -156,6 +156,254 @@ export function aggregate(hits) {
     averageStars: n ? stars / n : null,
   };
 }
+export const timelineUnits = [
+  ["day", "Täglich"],
+  ["week", "Wöchentlich"],
+  ["month", "Monatlich"],
+];
+/** Series of the performance curve (CW / CWL) for the old chart and the app shell: one point per day/week/month, unknown periods stay gaps. */
+export function timelineModel(data, q, tag) {
+  const rows = trend(data, q, tag),
+    step = { day: day, week: 7 * day, month: 31 * day }[q.unit];
+  return {
+    metrics,
+    units: timelineUnits,
+    metric: q.metric,
+    unit: q.unit,
+    step,
+    series: ["normal", "cwl"]
+      .filter((t) => q.type === "all" || q.type === t)
+      .map((t) => ({
+        label: t === "normal" ? "CW" : "CWL",
+        step,
+        values: rows
+          .filter((r) => r[t].attacks)
+          .map((r) => ({ t: Date.parse(r.key), y: r[t][q.metric], n: r[t].attacks, keys: r[t].keys })),
+      })),
+  };
+}
+
+/**
+ * Plain model of "Vergleich" (duel, matrix, ranked duel, period comparison). The old page draws it as HTML (analysis().compare), the app shell draws
+ * the SAME model natively. `ui` only needs the pure helpers fmt, stars, pct, date, miss, paginate and size. Like the old page it normalizes the query
+ * (chosen players, league cascade) in place.
+ */
+export function compareModels(ui) {
+  const { fmt, stars, pct, date, miss, paginate, size, kinds } = ui;
+  const FORMATS = { fmt, pct, stars };
+  const mirror = (label, a, b, max, format = fmt) => {
+    const scale = max || Math.max(a || 0, b || 0, 1);
+    return { label, a: format(a), b: format(b), aBar: a == null ? null : (a * 100) / scale, bBar: b == null ? null : (b * 100) / scale };
+  };
+  function pickerModel(q, players) {
+    const options = players.filter(
+      (p) =>
+        p.tag !== q[q.pick === "a" ? "b" : "a"] &&
+        (!q.th || p.th === +q.th) &&
+        (p.name + " " + p.tag).toLowerCase().includes(q.search.trim().toLowerCase()),
+    );
+    const page = paginate(options, q.page, 5);
+    return {
+      search: q.search,
+      th: { value: q.th, options: [["", "Alle RH"], ...[...new Set(players.map((p) => p.th).filter(Boolean))].sort((a, b) => b - a).map((h) => [h, "RH " + h])] },
+      note: "Aktive Mitglieder ab 6 AG zuerst, danach nach Angriffen.",
+      rows: page.rows.map((p) => ({ tag: p.tag, name: p.name, th: p.th, former: !!p.former, attacks: p.attacks })),
+      empty: "Keine Treffer",
+      page: { page: page.page, pages: page.pages, total: options.length },
+    };
+  }
+  function periodModel(data, q, p) {
+    const hits = (p ? [p] : data.performance({ period: "all", type: q.type }).rows).flatMap((p) =>
+      p.hits.map((a) => ({ ...a, time: Date.parse(data.lookup.get(a.war_key).started_at) })),
+    );
+    const bins = relative(hits, data.now, +q.period);
+    const [a, b] = bins.map((group) => {
+      const n = group.reduce((s, g) => s + g.n, 0);
+      return {
+        attacks: n || null,
+        hitRate: n ? (100 * group.reduce((s, g) => s + g.threes, 0)) / n : null,
+        averageStars: n ? group.reduce((s, g) => s + g.stars, 0) / n : null,
+      };
+    });
+    return {
+      title: (p?.name || "Clan") + " · jeweils " + q.period + " Tage",
+      rows: metrics.map(([k, label]) => {
+        const f = k === "averageStars" ? stars : fmt,
+          d = a[k] != null && b[k] != null ? Math.round((Number(a[k].toFixed(2)) - Number(b[k].toFixed(2))) * 100) / 100 : null;
+        return {
+          label,
+          now: f(a[k]) + (k === "hitRate" && a[k] != null ? " %" : ""),
+          before: f(b[k]) + (k === "hitRate" && b[k] != null ? " %" : ""),
+          delta: (d > 0 ? "+" : "") + f(d) + (d != null ? (k === "hitRate" ? " PP" : "") : ""),
+        };
+      }),
+      note: "PP = Prozentpunkte · Abschnitte zu " + q.period / 30 + " Tag(en)",
+      metric: q.metric,
+      metrics,
+      series: bins.map((g, i) => ({
+        start: data.now - q.period * day,
+        label: i ? "Davor" : "Jetzt",
+        step: (q.period / 30) * day,
+        values: g.map((b) => ({ ...b, y: b[q.metric] })),
+      })),
+    };
+  }
+  function duelModel(data, q, rankRows) {
+    const rank = q.mode === "rank",
+      period = q.mode === "period",
+      groups = rank ? cohorts(rankRows, data).filter((x) => x.comparable).sort((a, b) => b.start - a.start) : [],
+      seasons = groups.filter((x) => x.season === (q.season || groups[0]?.season)),
+      tiers = seasons.filter((x) => x.tier === (q.tier || seasons[0]?.tier)),
+      g = tiers.find((x) => x.key === q.group) || tiers[0];
+    const out = {};
+    if (rank) {
+      if (!g) return { message: "Kein Vergleich mit belegter Liga, Turnierbeginn und beiden Limits verfügbar." };
+      q.season = g.season;
+      q.tier = g.tier;
+      q.group = g.key;
+      const options = (list, k, fn) => [...new Map(list.map((x) => [x[k], fn(x)]))];
+      out.league = {
+        season: { value: g.season, options: options(groups, "season", (x) => date(x.start)) },
+        tier: { value: g.tier, options: options(seasons, "tier", (x) => x.league) },
+        group: { value: g.key, options: options(tiers, "key", (x) => x.rules) },
+        note: "Nur gleiche Liga, gleiches Turnier und belegte Limits · " + g.players.length + " Spieler",
+      };
+    } else if (!period)
+      out.match = { value: q.match, tabs: [["same", "Nur gleiches RH"], ["", "Alle Gegner"]] };
+    const players = (rank ? g?.players || [] : data.performance(period ? { type: q.type, period: "all" } : q).rows.filter((p) => p.attacks))
+      .slice()
+      .sort((a, b) => Number(!b.former && b.attacks >= 6) - Number(!a.former && a.attacks >= 6) || b.attacks - a.attacks);
+    if (period) {
+      const p = players.find((p) => p.tag === q.a);
+      out.period = { player: p ? { tag: p.tag, name: p.name } : null };
+      if (q.pick) out.picker = pickerModel(q, players);
+      else out.period.view = periodModel(data, q, p);
+      return out;
+    }
+    const a = players.find((p) => p.tag === q.a) || players[0],
+      b = players.find((p) => p.tag === q.b && p !== a) || players.find((p) => p !== a);
+    if (!a || !b) return { ...out, message: "Noch keine zwei vergleichbaren Spieler in dieser Auswahl." };
+    q.a = a.tag;
+    q.b = b.tag;
+    const head = (p) => ({ tag: p.tag, name: p.name, th: p.th, attacks: p.attacks, entry: rank ? "ranked" : "players", league: rank ? league(p.row.summary) : "" });
+    out.versus = { a: head(a), b: head(b) };
+    if (q.pick) { out.picker = pickerModel(q, players); return out; }
+    if (Math.min(a.attacks, b.attacks) < 6) out.small = "Kleine Stichprobe unter sechs Angriffen.";
+    if (rank) {
+      const x = a.row.summary, y = b.row.summary;
+      out.sections = ["attack", "defense"].map((k) => {
+        const l = x[k] || {}, r = y[k] || {};
+        return {
+          title: k === "attack" ? "Offensive" : "Defensive · weniger erhalten ist besser",
+          mirrors: [
+            mirror(k === "attack" ? "AG" : "DEF", l.count, r.count),
+            mirror("Dreierquote", l.tripleRate == null ? null : l.tripleRate * 100, r.tripleRate == null ? null : r.tripleRate * 100, 100, pct),
+            mirror("Ø Sterne", l.averageStars, r.averageStars, 3, stars),
+            mirror("Ø Zerstörung", l.averageDestruction, r.averageDestruction, 100, pct),
+          ],
+          notes: [l, r]
+            .map((side, i) =>
+              ["tripleSamples", "starSamples", "destructionSamples"].some((key) => side[key] != null && side[key] !== side.count)
+                ? (i ? b.name : a.name) + " · Belege für 3 ★ / Sterne / Zerstörung · " + fmt(side.tripleSamples) + " / " + fmt(side.starSamples) + " / " + fmt(side.destructionSamples)
+                : "",
+            )
+            .filter(Boolean),
+        };
+      });
+      out.foot = "Jeweils neuestes Turnier · gleicher Modus und Start, identische Limits soweit bekannt. Liga und Datenumfang können abweichen. Kampflog über den Namen öffnen.";
+      return out;
+    }
+    const mirrors = [
+      mirror("Dreierquote", a.hitRate, b.hitRate, 100, pct),
+      mirror("Ø Sterne", a.averageStars, b.averageStars, 3, stars),
+      mirror("Ø Zerstörung", a.destruction, b.destruction, 100, pct),
+      mirror("Dreier", a.threes, b.threes),
+      mirror("Angriffe", a.attacks, b.attacks),
+    ];
+    for (const n of [2, 1, 0]) mirrors.push(mirror(n + " ★", ...[a, b].map((p) => p.hits.filter((h) => h.stars === n).length)));
+    if (q.type === "all")
+      for (const t of ["normal", "cwl"]) {
+        const [x, y] = [a, b].map((p) => aggregate(p.hits.filter((h) => data.lookup.get(h.war_key).war_type === t)));
+        mirrors.push(mirror((t === "normal" ? "CW" : "CWL") + " · " + x.n + "/" + y.n + " AG", x.hitRate, y.hitRate, 100, pct));
+      }
+    if (["30", "90", "180"].includes(q.period) && q.type !== "normal") {
+      const [x, y] = [a, b].map((p) => data.ranking(q.period, q.type).find((f) => f.tag === p.tag && f.qualified));
+      if (x && y) mirrors.push(mirror("Form", x.formIndex, y.formIndex, 100), mirror("Zuverlässig", x.reliability, y.reliability, 100, pct));
+    }
+    out.mirrors = mirrors;
+    out.foot = "Verpasst über alle Gegner · " + miss(a) + " / " + miss(b) + ". Form nur bei bestätigter Basis gegen gleiches RH.";
+    return out;
+  }
+  function matrixModel(data, q) {
+    const hits = data.performance(q).rows.flatMap((p) => p.hits),
+      valid = hits.filter((h) => h.attacker_th > 0 && h.defender_th > 0);
+    const levels = (k) => [...new Set(valid.map((h) => h[k]))].sort((a, b) => b - a);
+    const cols = levels("defender_th"),
+      rate = q.metric === "hitRate",
+      format = rate ? pct : stars;
+    const out = {
+      metric: q.metric,
+      metrics: metrics.slice(0, 2),
+      intro: "Wie erfolgreich sind Angriffe gegen niedrigere, gleiche oder höhere Rathäuser?",
+      groups: [],
+      empty: "Keine belegten RH-Paare.",
+    };
+    for (const [i, label] of ["Niedriger", "Gleich", "Höher"].entries()) {
+      const rows = [];
+      for (const [type, name] of kinds.slice(1).filter(([t]) => q.type === "all" || q.type === t)) {
+        const s = aggregate(valid.filter((a) => Math.sign(a.defender_th - a.attacker_th) === i - 1 && data.lookup.get(a.war_key).war_type === type));
+        rows.push({ name, bar: (s[q.metric] * 100) / (rate ? 100 : 3), text: format(s[q.metric]) + " · " + s.n + " AG" });
+      }
+      out.groups.push({ label, rows });
+    }
+    if (!valid.length) return out;
+    out.table = {
+      note: "Mehr Farbe = höherer Wert · Rahmen = gleiches RH · unter 6 AG blass und wenig belastbar · " + (hits.length - valid.length) + " ohne RH-Paar",
+      cols,
+      rows: levels("attacker_th").map((r) => ({
+        th: r,
+        cells: cols.map((c) => {
+          const s = aggregate(valid.filter((h) => h.attacker_th === r && h.defender_th === c));
+          return {
+            same: r === c,
+            n: s.n,
+            key: r + "-" + c,
+            heat: s.n < 6 ? 4 : Math.round(10 + (45 * s[q.metric]) / (rate ? 100 : 3)),
+            pressed: q.cell === r + "-" + c,
+            value: s.n ? format(s[q.metric]) : "",
+          };
+        }),
+      })),
+    };
+    if (q.cell) {
+      const list = valid.filter((h) => h.attacker_th + "-" + h.defender_th === q.cell),
+        page = paginate(list, q.page, size());
+      out.cell = {
+        title: "RH " + q.cell.replace("-", " gegen RH "),
+        page: { page: page.page, pages: page.pages, total: list.length },
+        rows: page.rows.map((a) => ({
+          tag: a.attacker_tag,
+          name: data.current.get(cleanTag(a.attacker_tag))?.name || a.attacker_name || a.attacker_tag,
+          warKey: a.war_key,
+          label: date(data.lookup.get(a.war_key).started_at) + " · " + a.stars + " ★ ↗",
+        })),
+      };
+    }
+    return out;
+  }
+  function compareModel(data, q, rankRows) {
+    const out = {
+      mode: q.mode,
+      modes: [["duel", "Spielerduell"], ["matrix", "Angriffe nach Rathaus"], ["rank", "Ranked-Duell"], ["period", "Zeitraumvergleich"]],
+      controls: q.mode === "rank" ? null : { periodForm: q.mode === "period" },
+    };
+    if (q.mode === "matrix") out.matrix = matrixModel(data, q);
+    else out.duel = duelModel(data, q, rankRows);
+    return out;
+  }
+  return { compareModel, pickerModel, matrixModel, duelModel, periodModel };
+}
+
 export function analysis(ui) {
   const {
     esc,
@@ -176,276 +424,83 @@ export function analysis(ui) {
   } = ui;
   const metric = (q) => choose("metric", "Kennzahl", q.metric, metrics);
   function timeline(data, q, tag) {
-    const rows = trend(data, q, tag),
-      step = { day: day, week: 7 * day, month: 31 * day }[q.unit];
+    const m = timelineModel(data, q, tag);
     return (
-      `<div class="sxControls">${metric(q)}${choose("unit", "Gruppierung", q.unit, [
-        ["day", "Täglich"],
-        ["week", "Wöchentlich"],
-        ["month", "Monatlich"],
-      ])}</div>` +
-      chart(
-        ["normal", "cwl"]
-          .filter((t) => q.type === "all" || q.type === t)
-          .map((t) => ({
-            label: t === "normal" ? "CW" : "CWL",
-            step,
-            values: rows
-              .filter((r) => r[t].attacks)
-              .map((r) => ({ t: Date.parse(r.key), y: r[t][q.metric], n: r[t].attacks, keys: r[t].keys })),
-          })),
-        q.metric,
-      ) +
+      `<div class="sxControls">${metric(q)}${choose("unit", "Gruppierung", q.unit, m.units)}</div>` +
+      chart(m.series, q.metric) +
       "<small>Zeitraumbeginn in UTC · gestrichelt über Messlücken. Punkte zeigen die Stichprobe.</small>"
     );
   }
-  function mirror(label, a, b, max, format = fmt) {
-    const scale = max || Math.max(a || 0, b || 0, 1);
-    return `<div class="sxMirror"><b>${format(a)}</b>${bar(a == null ? null : (a * 100) / scale)}<span>${label}</span>${bar(b == null ? null : (b * 100) / scale)}<b>${format(b)}</b></div>`;
+  const models = compareModels(ui);
+  const mirror = (m) =>
+    `<div class="sxMirror"><b>${m.a}</b>${bar(m.aBar)}<span>${m.label}</span>${bar(m.bBar)}<b>${m.b}</b></div>`;
+  function picker(m) {
+    return `<div class="sxTile"><div class="sxControls"><input data-field="search" type="search" placeholder="Name oder Tag" aria-label="Name oder Tag" value="${esc(m.search)}">${choose("th", "Rathaus", m.th.value, m.th.options)}<button data-pick="">Schließen</button></div><small>${m.note}</small>${m.rows.map((p) => `<button class="sxFocus" data-select="${esc(p.tag)}"><span>${esc(p.name)} · RH ${esc(p.th || "–")}${p.former ? " · ehem." : ""}<small>${esc(p.tag)}</small></span>${p.attacks} AG</button>`).join("") || m.empty}${pager(m.page, m.page.total)}</div>`;
   }
-  function picker(q, players) {
-    const options = players.filter(
-      (p) =>
-        p.tag !== q[q.pick === "a" ? "b" : "a"] &&
-        (!q.th || p.th === +q.th) &&
-        (p.name + " " + p.tag).toLowerCase().includes(q.search.trim().toLowerCase()),
-    );
-    const page = paginate(options, q.page, 5);
-    return `<div class="sxTile"><div class="sxControls"><input data-field="search" type="search" placeholder="Name oder Tag" aria-label="Name oder Tag" value="${esc(q.search)}">${choose("th", "Rathaus", q.th, [["", "Alle RH"], ...[...new Set(players.map((p) => p.th).filter(Boolean))].sort((a, b) => b - a).map((h) => [h, "RH " + h])])}<button data-pick="">Schließen</button></div><small>Aktive Mitglieder ab 6 AG zuerst, danach nach Angriffen.</small>${page.rows.map((p) => `<button class="sxFocus" data-select="${esc(p.tag)}"><span>${esc(p.name)} · RH ${esc(p.th || "–")}${p.former ? " · ehem." : ""}<small>${esc(p.tag)}</small></span>${p.attacks} AG</button>`).join("") || "Keine Treffer"}${pager(page, options.length)}</div>`;
-  }
-  function duel(data, q, rankRows) {
-    const rank = q.mode === "rank",
-      period = q.mode === "period",
-      groups = rank ? cohorts(rankRows, data).filter(x=>x.comparable).sort((a,b)=>b.start-a.start) : [],
-      seasons = groups.filter(x=>x.season===(q.season || groups[0]?.season)),
-      tiers = seasons.filter(x=>x.tier===(q.tier || seasons[0]?.tier)),
-      g = tiers.find(x=>x.key===q.group) || tiers[0];
-    let top = "";
-    if (rank) {
-      if (!g) return "<p>Kein Vergleich mit belegter Liga, Turnierbeginn und beiden Limits verfügbar.</p>";
-      q.season=g.season; q.tier=g.tier; q.group=g.key;
-      const options=(list,k,fn)=>[...new Map(list.map(x=>[x[k],fn(x)]))];
-      top = '<div class="sxControls sxLeague">'+
-        choose("season","Turnierbeginn",g.season,options(groups,"season",x=>date(x.start)))+
-        choose("tier","Liga",g.tier,options(seasons,"tier",x=>x.league))+
-        choose("group","Regeln und Limits",g.key,options(tiers,"key",x=>x.rules))+
-        '</div><small>Nur gleiche Liga, gleiches Turnier und belegte Limits · '+g.players.length+' Spieler</small>';
-    }
-    else if (!period)
-      top = tabs(
-        "match",
-        [
-          ["same", "Nur gleiches RH"],
-          ["", "Alle Gegner"],
-        ],
-        q.match,
-      );
-    const players = (
-      rank
-        ? g?.players || []
-        : data.performance(period ? { type: q.type, period: "all" } : q).rows.filter((p) => p.attacks)
-    )
-      .slice()
-      .sort(
-        (a, b) =>
-          Number(!b.former && b.attacks >= 6) - Number(!a.former && a.attacks >= 6) || b.attacks - a.attacks,
-      );
-    if (period) {
-      const p = players.find((p) => p.tag === q.a);
-      return (
-        `<div class="sxControls"><button data-pick="a">Spieler wählen</button><button data-select="">Clan</button>${p ? `<button data-tag="${esc(p.tag)}">${esc(p.name)} ↗</button>` : ""}</div>` +
-        (q.pick ? picker(q, players) : periodView(data, q, p))
-      );
-    }
-    let a = players.find((p) => p.tag === q.a) || players[0],
-      b = players.find((p) => p.tag === q.b && p !== a) || players.find((p) => p !== a);
-    if (!a || !b) return top + "<p>Noch keine zwei vergleichbaren Spieler in dieser Auswahl.</p>";
-    q.a = a.tag;
-    q.b = b.tag;
-    const head = (p, k) =>
-      `<div><button data-pick="${k}">Auswählen</button><button class="sxTile" data-tag="${esc(p.tag)}" data-entry="${rank ? "ranked" : "players"}"><b>${esc(p.name)} ↗</b><small>RH ${esc(p.th || "–")} · ${p.attacks} AG${rank ? " · " + esc(league(p.row.summary)) : ""}</small></button></div>`;
-    top += `<div class="sxVersus">${head(a, "a")}<button data-action="swap" aria-label="Spieler tauschen">⇄</button>${head(b, "b")}</div>`;
-    if (q.pick) return top + picker(q, players);
-    if (Math.min(a.attacks, b.attacks) < 6) top += "<small>Kleine Stichprobe unter sechs Angriffen.</small>";
-    if (rank) {
-      const x = a.row.summary,
-        y = b.row.summary;
-      return (
-        top +
-        ["attack", "defense"]
-          .map((k) => {
-            const l = x[k] || {},
-              r = y[k] || {};
-            return (
-              `<h4>${k === "attack" ? "Offensive" : "Defensive · weniger erhalten ist besser"}</h4>` +
-              mirror(k === "attack" ? "AG" : "DEF", l.count, r.count) +
-              mirror(
-                "Dreierquote",
-                l.tripleRate == null ? null : l.tripleRate * 100,
-                r.tripleRate == null ? null : r.tripleRate * 100,
-                100,
-                pct,
-              ) +
-              mirror("Ø Sterne", l.averageStars, r.averageStars, 3, stars) +
-              mirror("Ø Zerstörung", l.averageDestruction, r.averageDestruction, 100, pct) +
-              [l, r]
-                .map((side, i) =>
-                  ["tripleSamples", "starSamples", "destructionSamples"].some(
-                    (key) => side[key] != null && side[key] !== side.count,
-                  )
-                    ? `<small>${esc(i ? b.name : a.name)} · Belege für 3 ★ / Sterne / Zerstörung · ${fmt(side.tripleSamples)} / ${fmt(side.starSamples)} / ${fmt(side.destructionSamples)}</small>`
-                    : "",
-                )
-                .join("")
-            );
-          })
-          .join("") +
-        "<small>Jeweils neuestes Turnier · gleicher Modus und Start, identische Limits soweit bekannt. Liga und Datenumfang können abweichen. Kampflog über den Namen öffnen.</small>"
-      );
-    }
-    let body =
-      mirror("Dreierquote", a.hitRate, b.hitRate, 100, pct) +
-      mirror("Ø Sterne", a.averageStars, b.averageStars, 3, stars) +
-      mirror("Ø Zerstörung", a.destruction, b.destruction, 100, pct) +
-      mirror("Dreier", a.threes, b.threes) +
-      mirror("Angriffe", a.attacks, b.attacks);
-    for (const n of [2, 1, 0])
-      body += mirror(n + " ★", ...[a, b].map((p) => p.hits.filter((h) => h.stars === n).length));
-    if (q.type === "all")
-      for (const t of ["normal", "cwl"]) {
-        const [x, y] = [a, b].map((p) =>
-          aggregate(p.hits.filter((h) => data.lookup.get(h.war_key).war_type === t)),
-        );
-        body += mirror(
-          (t === "normal" ? "CW" : "CWL") + " · " + x.n + "/" + y.n + " AG",
-          x.hitRate,
-          y.hitRate,
-          100,
-          pct,
-        );
-      }
-    if (["30", "90", "180"].includes(q.period) && q.type !== "normal") {
-      const [x, y] = [a, b].map((p) =>
-        data.ranking(q.period, q.type).find((f) => f.tag === p.tag && f.qualified),
-      );
-      if (x && y)
-        body +=
-          mirror("Form", x.formIndex, y.formIndex, 100) +
-          mirror("Zuverlässig", x.reliability, y.reliability, 100, pct);
-    }
+  function periodHtml(m) {
     return (
-      top +
-      body +
-      `<small>Verpasst über alle Gegner · ${miss(a)} / ${miss(b)}. Form nur bei bestätigter Basis gegen gleiches RH.</small>`
+      `<h4>${esc(m.title)}</h4><table><thead><tr><th>Messwert</th><th>Jetzt</th><th>Davor</th><th>Δ</th></tr></thead><tbody>${m.rows.map((r) => `<tr><td>${r.label}</td><td>${r.now}</td><td>${r.before}</td><td>${r.delta}</td></tr>`).join("")}</tbody></table><small>${m.note}</small>${metric(m)}` +
+      chart(m.series, m.metric, true)
     );
   }
-  function periodView(data, q, p) {
-    const hits = (p ? [p] : data.performance({ period: "all", type: q.type }).rows).flatMap((p) =>
-      p.hits.map((a) => ({ ...a, time: Date.parse(data.lookup.get(a.war_key).started_at) })),
-    );
-    const bins = relative(hits, data.now, +q.period);
-    const [a, b] = bins.map((group) => {
-      const n = group.reduce((s, g) => s + g.n, 0);
-      return {
-        attacks: n || null,
-        hitRate: n ? (100 * group.reduce((s, g) => s + g.threes, 0)) / n : null,
-        averageStars: n ? group.reduce((s, g) => s + g.stars, 0) / n : null,
-      };
-    });
-    return (
-      `<h4>${esc(p?.name || "Clan")} · jeweils ${q.period} Tage</h4><table><thead><tr><th>Messwert</th><th>Jetzt</th><th>Davor</th><th>Δ</th></tr></thead><tbody>${metrics
-        .map(([k, label]) => {
-          const f = k === "averageStars" ? stars : fmt,
-            d =
-              a[k] != null && b[k] != null
-                ? Math.round((Number(a[k].toFixed(2)) - Number(b[k].toFixed(2))) * 100) / 100
-                : null;
-          return `<tr><td>${label}</td><td>${f(a[k])}${k === "hitRate" && a[k] != null ? " %" : ""}</td><td>${f(b[k])}${k === "hitRate" && b[k] != null ? " %" : ""}</td><td>${d > 0 ? "+" : ""}${f(d)}${d != null && k === "hitRate" ? " PP" : ""}</td></tr>`;
-        })
-        .join(
-          "",
-        )}</tbody></table><small>PP = Prozentpunkte · Abschnitte zu ${q.period / 30} Tag(en)</small>${metric(q)}` +
-      chart(
-        bins.map((g, i) => ({
-          start: data.now - q.period * day,
-          label: i ? "Davor" : "Jetzt",
-          step: (q.period / 30) * day,
-          values: g.map((b) => ({ ...b, y: b[q.metric] })),
-        })),
-        q.metric,
-        true,
-      )
-    );
-  }
-  function matrix(data, q) {
-    const hits = data.performance(q).rows.flatMap((p) => p.hits),
-      valid = hits.filter((h) => h.attacker_th > 0 && h.defender_th > 0);
-    const levels = (k) => [...new Set(valid.map((h) => h[k]))].sort((a, b) => b - a);
-    const cols = levels("defender_th"),
-      rate = q.metric === "hitRate",
-      format = rate ? pct : stars;
-    let out =
-      choose("metric", "Messwert", q.metric, metrics.slice(0, 2)) +
-      "<p>Wie erfolgreich sind Angriffe gegen niedrigere, gleiche oder höhere Rathäuser?</p>";
-    for (const [i, label] of ["Niedriger", "Gleich", "Höher"].entries()) {
-      out += "<h4>" + label + "</h4>";
-      for (const [type, name] of kinds.slice(1).filter(([t]) => q.type === "all" || q.type === t)) {
-        const s = aggregate(
-          valid.filter(
-            (a) =>
-              Math.sign(a.defender_th - a.attacker_th) === i - 1 &&
-              data.lookup.get(a.war_key).war_type === type,
-          ),
-        );
-        out += `<div class="sxMatch"><b>${name}</b>${bar((s[q.metric] * 100) / (rate ? 100 : 3))}<span>${format(s[q.metric])} · ${s.n} AG</span></div>`;
-      }
+  function matrixHtml(m) {
+    let out = choose("metric", "Messwert", m.metric, m.metrics) + "<p>" + m.intro + "</p>";
+    for (const g of m.groups) {
+      out += "<h4>" + g.label + "</h4>";
+      for (const r of g.rows) out += `<div class="sxMatch"><b>${r.name}</b>${bar(r.bar)}<span>${r.text}</span></div>`;
     }
-    if (!valid.length) return out + "<p>Keine belegten RH-Paare.</p>";
-    out += `<h4>Angreifer ↓ · Gegner →</h4><small>Mehr Farbe = höherer Wert · Rahmen = gleiches RH · unter 6 AG blass und wenig belastbar · ${hits.length - valid.length} ohne RH-Paar</small><div class="sxScroll"><table><thead><tr><th>RH</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${levels(
-      "attacker_th",
-    )
+    if (!m.table) return out + "<p>" + m.empty + "</p>";
+    out += `<h4>Angreifer ↓ · Gegner →</h4><small>${m.table.note}</small><div class="sxScroll"><table><thead><tr><th>RH</th>${m.table.cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${m.table.rows
       .map(
         (r) =>
-          `<tr><th>${r}</th>${cols
-            .map((c) => {
-              const s = aggregate(valid.filter((h) => h.attacker_th === r && h.defender_th === c));
-              return `<td class="${r===c?"sxSame":""}">${s.n ? `<button style="--heat:${s.n<6?4:Math.round(10+45*s[q.metric]/(rate?100:3))}%" data-cell="${r}-${c}" aria-pressed="${q.cell === r + "-" + c}">${format(s[q.metric])}<small>${s.n} AG</small></button>` : "–"}</td>`;
-            })
-            .join("")}</tr>`,
+          `<tr><th>${r.th}</th>${r.cells.map((c) => `<td class="${c.same ? "sxSame" : ""}">${c.n ? `<button style="--heat:${c.heat}%" data-cell="${c.key}" aria-pressed="${c.pressed}">${c.value}<small>${c.n} AG</small></button>` : "–"}</td>`).join("")}</tr>`,
       )
       .join("")}</tbody></table></div>`;
-    if (q.cell) {
-      const list = valid.filter((h) => h.attacker_th + "-" + h.defender_th === q.cell),
-        page = paginate(list, q.page, size());
+    if (m.cell) {
       out +=
-        `<h4>RH ${esc(q.cell.replace("-", " gegen RH "))}</h4>` +
-        pager(page, list.length) +
-        page.rows
-          .map(
-            (a) =>
-              `<div class="sxFocus"><button data-tag="${esc(a.attacker_tag)}">${esc(data.current.get(cleanTag(a.attacker_tag))?.name || a.attacker_name || a.attacker_tag)}</button><button data-war="${esc(a.war_key)}">${date(data.lookup.get(a.war_key).started_at)} · ${a.stars} ★ ↗</button></div>`,
-          )
-          .join("") +
-        pager(page, list.length);
+        `<h4>${esc(m.cell.title)}</h4>` +
+        pager(m.cell.page, m.cell.page.total) +
+        m.cell.rows.map((a) => `<div class="sxFocus"><button data-tag="${esc(a.tag)}">${esc(a.name)}</button><button data-war="${esc(a.warKey)}">${a.label}</button></div>`).join("") +
+        pager(m.cell.page, m.cell.page.total);
     }
     return out;
   }
+  function duelHtml(m) {
+    let top = "";
+    if (m.league) {
+      top =
+        '<div class="sxControls sxLeague">' +
+        choose("season", "Turnierbeginn", m.league.season.value, m.league.season.options) +
+        choose("tier", "Liga", m.league.tier.value, m.league.tier.options) +
+        choose("group", "Regeln und Limits", m.league.group.value, m.league.group.options) +
+        "</div><small>" + m.league.note + "</small>";
+    } else if (m.match) top = tabs("match", m.match.tabs, m.match.value);
+    if (m.message && !m.versus) return top + "<p>" + m.message + "</p>";
+    if (m.period) {
+      return (
+        `<div class="sxControls"><button data-pick="a">Spieler wählen</button><button data-select="">Clan</button>${m.period.player ? `<button data-tag="${esc(m.period.player.tag)}">${esc(m.period.player.name)} ↗</button>` : ""}</div>` +
+        (m.picker ? picker(m.picker) : periodHtml(m.period.view))
+      );
+    }
+    const head = (p, k) =>
+      `<div><button data-pick="${k}">Auswählen</button><button class="sxTile" data-tag="${esc(p.tag)}" data-entry="${p.entry}"><b>${esc(p.name)} ↗</b><small>RH ${esc(p.th || "–")} · ${p.attacks} AG${p.league ? " · " + esc(p.league) : ""}</small></button></div>`;
+    top += `<div class="sxVersus">${head(m.versus.a, "a")}<button data-action="swap" aria-label="Spieler tauschen">⇄</button>${head(m.versus.b, "b")}</div>`;
+    if (m.picker) return top + picker(m.picker);
+    if (m.small) top += "<small>" + m.small + "</small>";
+    if (m.sections)
+      return (
+        top +
+        m.sections.map((sec) => `<h4>${sec.title}</h4>` + sec.mirrors.map(mirror).join("") + sec.notes.map((n) => `<small>${esc(n)}</small>`).join("")).join("") +
+        "<small>" + m.foot + "</small>"
+      );
+    return top + m.mirrors.map(mirror).join("") + `<small>${m.foot}</small>`;
+  }
   function compare(data, q, rankRows) {
+    const m = models.compareModel(data, q, rankRows);
     return (
-      tabs(
-        "mode",
-        [
-          ["duel", "Spielerduell"],
-          ["matrix", "Angriffe nach Rathaus"],
-          ["rank", "Ranked-Duell"],
-          ["period", "Zeitraumvergleich"],
-        ],
-        q.mode,
-      ) +
-      (q.mode === "rank"
-        ? ""
-        : `<div class="sxControls">${tabs("type", kinds, q.type)}${periodPicker(q, data, q.mode === "period")}</div>`) +
-      (q.mode === "matrix" ? matrix(data, q) : duel(data, q, rankRows))
+      tabs("mode", m.modes, m.mode) +
+      (m.controls ? `<div class="sxControls">${tabs("type", kinds, q.type)}${periodPicker(q, data, m.controls.periodForm)}</div>` : "") +
+      (m.matrix ? matrixHtml(m.matrix) : duelHtml(m.duel))
     );
   }
   return { compare, timeline, rankedSamples };

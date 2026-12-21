@@ -118,7 +118,6 @@ export function portableRestoreMapping(file,selected,ownedClans){
  return mapping;
 }
 
-const $=id=>document.getElementById(id);
 const create=(tag,className,text)=>{
  const el=document.createElement(tag);
  if(className)el.className=className;
@@ -126,8 +125,10 @@ const create=(tag,className,text)=>{
  return el;
 };
 export function createCloudPortableBackupUI({
- sb,context,ensureSaved,loadProfile,toast,confirmAction,askAction
+ sb,context,ensureSaved,loadProfile,toast,confirmAction,askAction,elements=null
 }){
+ // `elements` (id -> node): a second instance for the app shell works on its own nodes; the existing page keeps using document ids.
+ const $=id=>elements?(elements[id]??null):document.getElementById(id);
  let file=null,selected=Object.create(null),previewState=null,busy=false,sequence=0;
  let language="de",originalFileName="",lastContext=null;
  const t=()=>portableBackupText(language);

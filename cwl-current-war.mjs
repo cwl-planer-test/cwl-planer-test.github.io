@@ -70,15 +70,139 @@ export function summarizeCurrentWar(war) {
  return {size,per,clan:sides[0],opponent:sides[1],
   own:rows[0],enemy:rows[1],recent};
 }
-function kpi(name,value,description=""){
- return '<div class="cw-now-kpi"><small>'+esc(name)+'</small><strong>'+
-  esc(value)+'</strong>'+(description?'<span>'+esc(description)+'</span>':'')+'</div>';
+// Plain data for the Plan page: legacy DOM (`htmlCurrentWar`) and the app shell draw the same model.
+const attackModel=a=>({stars:a.stars,text:esc0(a.attacker)+" → "+esc0(a.defender)+" · "+
+ percentage(a.destructionPercentage)+(durationText(a.duration)?" · "+durationText(a.duration):"")});
+function esc0(v){return String(v??"")}
+export function currentWarModel(war,{priorNormalWar=false,clanId=""}={}){
+ const summary=summarizeCurrentWar(war);
+ if(!summary)return null;
+ const prep=war.state==="preparation",battle=war.state==="inWar"||war.state==="warEnded";
+ const own=summary.own,enemy=summary.enemy;
+ const countText=side=>side.possible===null?
+  side.used+" Angriffe erfasst":side.used+"/"+side.possible+" Angriffe";
+ const kpiOf=(name,value,description="")=>({name,value,description});
+ const teamOf=(side,targetSide,label,key)=>{
+  const targets=new Map(targetSide.members.map(m=>[m.tag,m]));
+  const members=[...side.members].sort((a,b)=>
+   (Number.isInteger(a.mapPosition)?a.mapPosition:999)-
+   (Number.isInteger(b.mapPosition)?b.mapPosition:999));
+  return {key,summary:label+" · "+(side.possible===null?side.used+" Angriffe":
+    side.used+"/"+side.possible+" Angriffe"),
+   empty:"Aufstellung noch nicht von Clash verfügbar.",
+   entries:members.map(m=>{
+    const attacks=orderedMemberAttacks(m.attacks);
+    return {position:Number.isInteger(m.mapPosition)?m.mapPosition:null,
+     name:m.name||m.tag,townHall:String(m.townHallLevel??"–"),
+     count:attacks.length+"/"+summary.per+" Angriffe",
+     note:prep?"Noch in Vorbereitung":"Noch kein Angriff erfasst",
+     attacks:attacks.map((a,index)=>{
+      const target=targets.get(a.defenderTag);
+      return {label:(index+1)+". Angriff",
+       stars:validAttack(a)?a.stars:null,
+       percent:validAttack(a)?percentage(a.destructionPercentage):null,
+       target:target?.name||a.defenderTag||"Ziel unbekannt"};
+     })};
+   })};
+ };
+ return {
+  key:clanId+"|"+(war.clan?.tag||"")+"|"+(war.opponent?.tag||"")+"|"+(war.startTime||""),
+  state:war.state,
+  placement:battle||(prep&&priorNormalWar===true)?"top":"bottom",
+  title:war.state==="inWar"?"Clankrieg live":prep?"Nächster Clankrieg":"Letzter Clankrieg",
+  status:states[war.state]+" · "+(prep?"Start ":"Ende ")+dateText(prep?war.startTime:war.endTime),
+  head:{
+   clan:{name:summary.clan.name||"Unser Clan",badgeUrl:safeBadgeUrl(summary.clan.badgeUrl)||null},
+   opponent:{name:summary.opponent.name||"Gegner",badgeUrl:safeBadgeUrl(summary.opponent.badgeUrl)||null},
+   clanStars:prep?"–":stars(summary.clan.stars),opponentStars:prep?"–":stars(summary.opponent.stars),
+   scoreLabel:"Kriegssterne "+stars(summary.clan.stars)+" zu "+stars(summary.opponent.stars)},
+  kpis:[
+   kpiOf("Unsere Angriffe",prep?"–":countText(own),prep?"Vorbereitung":""),
+   kpiOf("Gegnerische Angriffe",prep?"–":countText(enemy)),
+   kpiOf("Unsere Zerstörung",prep?"–":percentage(summary.clan.destructionPercentage)),
+   kpiOf("Zerstörung Gegner",prep?"–":percentage(summary.opponent.destructionPercentage))],
+  highlights:prep?null:{
+   kpis:[kpiOf("3-Sterne-Angriffe",String(own.threeStars),
+     own.attacks.length?"aus "+own.attacks.length+" dokumentierten Angriffen":""),
+    kpiOf("Ø Zerstörung pro Angriff",own.avgDestruction===null?"–":percentage(own.avgDestruction))],
+   topLabel:"Top-Angriff",top:own.top?attackModel(own.top):null,
+   topEmpty:"Noch kein Angriff erfasst"},
+  events:!prep&&summary.recent.length?{summary:"Letzte Angriffe · "+summary.recent.length,
+   items:summary.recent.map(a=>({side:a.side===0?"Wir":"Gegner",order:a.order,attack:attackModel(a)}))}:null,
+  teams:[teamOf(own,enemy,"Unser Team","own"),teamOf(enemy,own,"Gegner","enemy")],
+  info:{summary:"Was bedeuten diese Werte?",text:"Sterne und Gesamtzerstörung bestimmen den Kriegsstand. Bei gleichen Sternen "+
+   "entscheidet die Gesamtzerstörung. Die Ø Zerstörung bezieht sich auf "+
+   "unsere dokumentierten Einzelangriffe, nicht auf den Kriegsstand. "+
+   "„Top-Angriff“ ist unsere Rangfolge nach Sternen und Schaden, "+
+   "keine offizielle Auszeichnung aus Clash. Die einzelnen Angriffe je Spieler "+
+   "erscheinen, sobald Clash sie meldet. Ein noch fehlender Eintrag beweist "+
+   "keinen verpassten Angriff. Während des Kampfes ändern sich die Werte."}};
 }
-export function createCurrentWarOverview({context,refresh}){
+const starText=n=>"★".repeat(n)+"☆".repeat(3-n);
+function kpi(k){
+ return '<div class="cw-now-kpi"><small>'+esc(k.name)+'</small><strong>'+
+  esc(k.value)+'</strong>'+(k.description?'<span>'+esc(k.description)+'</span>':'')+'</div>';
+}
+const badgeHtml=side=>{
+ const url=side.badgeUrl;
+ return url?'<img class="cw-now-badge" src="'+esc(url)+
+  '" alt="Clanwappen von '+esc(side.name)+
+  '" loading="lazy" referrerpolicy="no-referrer">':
+  '<span class="cw-now-shield" aria-hidden="true">🛡️</span>';
+};
+const attackLineHtml=a=>'<span class="cw-now-stars">'+starText(a.stars)+'</span> · '+esc(a.text);
+export function htmlCurrentWar(m){
+ const headline='<div class="cw-now-head"><div class="cw-now-clan">'+
+  badgeHtml(m.head.clan)+'<strong>'+esc(m.head.clan.name)+
+  '</strong></div><div class="cw-now-score" aria-label="'+esc(m.head.scoreLabel)+'">'+
+  esc(m.head.clanStars)+' <span>:</span> '+esc(m.head.opponentStars)+
+  '<small>★ Sterne</small></div><div class="cw-now-clan">'+
+  badgeHtml(m.head.opponent)+'<strong>'+esc(m.head.opponent.name)+
+  '</strong></div></div>';
+ const metrics='<div class="cw-now-kpis">'+m.kpis.map(kpi).join("")+'</div>';
+ const highlight=m.highlights?
+  '<div class="cw-now-highlights">'+m.highlights.kpis.map(kpi).join("")+
+  '<div class="cw-now-top"><small>'+esc(m.highlights.topLabel)+'</small><strong>'+
+  (m.highlights.top?attackLineHtml(m.highlights.top):esc(m.highlights.topEmpty))+
+  '</strong></div></div>':"";
+ const team=t=>'<details class="cw-now-details" data-team="'+t.key+'"><summary>'+
+  esc(t.summary)+'</summary>'+(t.entries.map(e=>{
+   const results=e.attacks.map(a=>'<div class="cw-now-attack"><span class="cw-now-attack-label">'+
+    esc(a.label)+'</span> · '+(a.stars===null?"Ergebnis noch offen":
+     '<span class="cw-now-stars">'+starText(a.stars)+'</span> · '+esc(a.percent))+
+    ' gegen '+esc(a.target)+'</div>').join("");
+   return '<div class="cw-now-player"><span class="cw-now-player-name">'+
+    (e.position!==null?'<small>#'+e.position+' · </small>':"")+
+    '<strong>'+esc(e.name)+'</strong> <small>RH '+esc(e.townHall)+'</small></span><span>'+
+    esc(e.count)+(results?'<div>'+results+'</div>':'<small>'+esc(e.note)+'</small>')+
+    '</span></div>';
+  }).join("")||'<p>'+esc(t.empty)+'</p>')+'</details>';
+ const events=m.events?
+  '<details class="cw-now-details cw-now-events" data-team="events">'+
+   '<summary>'+esc(m.events.summary)+'</summary>'+
+   '<ol class="cw-now-event-list">'+m.events.items.map(e=>
+    '<li><small>'+esc(e.side)+' · #'+e.order+'</small> '+
+     attackLineHtml(e.attack)+'</li>').join("")+'</ol></details>':"";
+ const info='<details class="cw-now-info"><summary>'+esc(m.info.summary)+'</summary>'+
+  '<p>'+esc(m.info.text)+'</p></details>';
+ return headline+metrics+highlight+events+m.teams.map(team).join("")+info;
+}
+export function createCurrentWarOverview({context,refresh,onChange}){
  const host=document.getElementById("currentWarCard");
  const content=document.getElementById("currentWarContent");
  const button=document.getElementById("currentWarRefresh");
- if(!host||!content)return {update(){},reset(){}};
+ let model=null,modelJson="";
+ const publish=next=>{
+  const json=next?JSON.stringify(next):"";
+  if(json===modelJson)return;
+  model=next;modelJson=json;
+  try{onChange?.()}catch(e){console.warn("current war listener:",String(e?.message||e))}
+ };
+ if(!host||!content)return {update(data,options={}){
+   const ctx=context(),war=data?.currentWar;
+   publish(ctx.active&&ctx.clanId&&ctx.hasClanTag&&war?
+    currentWarModel(war,{...options,clanId:ctx.clanId}):null);
+  },reset(){publish(null)},model:()=>model,refresh:()=>{if(context().active)refresh?.()}};
  let lastMarkup=null;
  function positionForWar(battle){
   const view=host.closest("#view-plan");
@@ -93,115 +217,26 @@ export function createCurrentWarOverview({context,refresh}){
  }
  function reset(){
   host.hidden=true;content.replaceChildren();host.dataset.warKey="";lastMarkup=null;
-  positionForWar(false);
+  positionForWar(false);publish(null);
  }
  function update(payload,{priorNormalWar=false}={}){
   const ctx=context(),war=payload?.currentWar;
   if(!ctx.active||!ctx.clanId||!ctx.hasClanTag||!war||
      !["preparation","inWar","warEnded"].includes(war.state)){reset();return}
-  const summary=summarizeCurrentWar(war);
-  if(!summary){reset();return}
-  const battle=war.state==="inWar"||war.state==="warEnded";
-  positionForWar(battle||(war.state==="preparation"&&priorNormalWar===true));
+  const next=currentWarModel(war,{priorNormalWar,clanId:ctx.clanId});
+  if(!next){reset();return}
+  positionForWar(next.placement==="top");
   const title=host.querySelector(".section-title h3");
-  if(title)title.textContent=war.state==="inWar"?"Clankrieg live":
-   war.state==="preparation"?"Nächster Clankrieg":"Letzter Clankrieg";
+  if(title)title.textContent=next.title;
   const status=host.querySelector(".section-title .statusline");
-  if(status)status.textContent=states[war.state]+
-   " · "+(war.state==="preparation"?"Start ":"Ende ")+
-   dateText(war.state==="preparation"?war.startTime:war.endTime);
-  const warKey=ctx.clanId+"|"+(war.clan?.tag||"")+"|"+
-   (war.opponent?.tag||"")+"|"+(war.startTime||"");
-  const sameWar=host.dataset.warKey===warKey;
+  if(status)status.textContent=next.status;
+  const sameWar=host.dataset.warKey===next.key;
   const open=new Set(sameWar?[...content.querySelectorAll(".cw-now-details")]
     .filter(el=>el.open).map(el=>el.dataset.team):[]);
   const focused=sameWar&&content.contains(document.activeElement)?
    document.activeElement.closest(".cw-now-details")?.dataset.team:null;
-  const own=summary.own,enemy=summary.enemy;
-  const countText=side=>side.possible===null?
-   side.used+" Angriffe erfasst":side.used+"/"+side.possible+" Angriffe";
-  const headline='<div class="cw-now-head"><div class="cw-now-clan">'+
-   badges(summary.clan)+'<strong>'+esc(summary.clan.name||"Unser Clan")+
-   '</strong></div><div class="cw-now-score" aria-label="Kriegssterne '+
-   stars(summary.clan.stars)+' zu '+stars(summary.opponent.stars)+'">'+
-   (war.state==="preparation"?"–":stars(summary.clan.stars))+
-   ' <span>:</span> '+
-   (war.state==="preparation"?"–":stars(summary.opponent.stars))+
-   '<small>★ Sterne</small></div><div class="cw-now-clan">'+
-   badges(summary.opponent)+'<strong>'+esc(summary.opponent.name||"Gegner")+
-   '</strong></div></div>';
-  const metrics='<div class="cw-now-kpis">'+
-   kpi("Unsere Angriffe",war.state==="preparation"?"–":countText(own),
-     war.state==="preparation"?"Vorbereitung":"")+
-   kpi("Gegnerische Angriffe",war.state==="preparation"?"–":countText(enemy))+
-   kpi("Unsere Zerstörung",war.state==="preparation"?"–":
-     percentage(summary.clan.destructionPercentage))+
-   kpi("Zerstörung Gegner",war.state==="preparation"?"–":
-     percentage(summary.opponent.destructionPercentage))+'</div>';
-  const attackLine=a=>'<span class="cw-now-stars">'+
-   "★".repeat(a.stars)+"☆".repeat(3-a.stars)+'</span> · '+
-   esc(a.attacker)+' → '+esc(a.defender)+' · '+
-   percentage(a.destructionPercentage)+
-   (durationText(a.duration)?' · '+durationText(a.duration):'');
-  const highlight=war.state!=="preparation"?
-   '<div class="cw-now-highlights">'+
-    kpi("3-Sterne-Angriffe",String(own.threeStars),
-      own.attacks.length?"aus "+own.attacks.length+" dokumentierten Angriffen":"")+
-    kpi("Ø Zerstörung pro Angriff",
-      own.avgDestruction===null?"–":percentage(own.avgDestruction))+
-    '<div class="cw-now-top"><small>Top-Angriff</small><strong>'+
-      (own.top?attackLine(own.top):"Noch kein Angriff erfasst")+'</strong></div>'+
-    '</div>':"";
-  const playerDetails=(side,targetSide,label,key)=>{
-   const targets=new Map(targetSide.members.map(m=>[m.tag,m]));
-   const members=[...side.members].sort((a,b)=>
-    (Number.isInteger(a.mapPosition)?a.mapPosition:999)-
-    (Number.isInteger(b.mapPosition)?b.mapPosition:999));
-   const entries=members.map(m=>{
-    const attacks=orderedMemberAttacks(m.attacks);
-    const results=attacks.map((a,index)=>{
-     const target=targets.get(a.defenderTag);
-     const values=validAttack(a)?
-      '<span class="cw-now-stars">'+
-      "★".repeat(a.stars)+"☆".repeat(3-a.stars)+'</span> · '+
-      percentage(a.destructionPercentage):"Ergebnis noch offen";
-     return '<div class="cw-now-attack"><span class="cw-now-attack-label">'+
-      (index+1)+'. Angriff</span> · '+values+' gegen '+
-      esc(target?.name||a.defenderTag||"Ziel unbekannt")+'</div>';
-    }).join("");
-    return '<div class="cw-now-player"><span class="cw-now-player-name">'+
-     (Number.isInteger(m.mapPosition)?'<small>#'+m.mapPosition+' · </small>':"")+
-     '<strong>'+esc(m.name||m.tag)+'</strong> <small>RH '+
-     esc(m.townHallLevel??"–")+'</small></span><span>'+
-     attacks.length+'/'+summary.per+' Angriffe'+
-     (results?'<div>'+results+'</div>':
-      '<small>'+(war.state==="preparation"?"Noch in Vorbereitung":
-       "Noch kein Angriff erfasst")+'</small>')+'</span></div>';
-   }).join("");
-   return '<details class="cw-now-details" data-team="'+key+'"><summary>'+
-    esc(label)+' · '+(side.possible===null?side.used+" Angriffe":
-      side.used+"/"+side.possible+" Angriffe")+'</summary>'+
-    (entries||'<p>Aufstellung noch nicht von Clash verfügbar.</p>')+
-    '</details>';
-  };
-  const events=war.state!=="preparation"&&summary.recent.length?
-   '<details class="cw-now-details cw-now-events" data-team="events">'+
-    '<summary>Letzte Angriffe · '+summary.recent.length+'</summary>'+
-    '<ol class="cw-now-event-list">'+summary.recent.map(a=>
-     '<li><small>'+(a.side===0?"Wir":"Gegner")+' · #'+a.order+'</small> '+
-      attackLine(a)+'</li>').join("")+'</ol></details>':"";
-  const info='<details class="cw-now-info"><summary>Was bedeuten diese Werte?</summary>'+
-   '<p>Sterne und Gesamtzerstörung bestimmen den Kriegsstand. Bei gleichen Sternen '+
-   'entscheidet die Gesamtzerstörung. Die Ø Zerstörung bezieht sich auf '+
-   'unsere dokumentierten Einzelangriffe, nicht auf den Kriegsstand. '+
-   '„Top-Angriff“ ist unsere Rangfolge nach Sternen und Schaden, '+
-   'keine offizielle Auszeichnung aus Clash. Die einzelnen Angriffe je Spieler '+
-   'erscheinen, sobald Clash sie meldet. Ein noch fehlender Eintrag beweist '+
-   'keinen verpassten Angriff. Während des Kampfes ändern sich die Werte.</p>'+
-   '</details>';
-  const markup=headline+metrics+highlight+events+
-   playerDetails(own,enemy,"Unser Team","own")+
-   playerDetails(enemy,own,"Gegner","enemy")+info;
+  const markup=htmlCurrentWar(next);
+  publish(next);
   // Five-minute polling / foreground checks often return the same war.
   // Keep the existing DOM (open teams, focus and scroll) when nothing changed.
   if(sameWar&&lastMarkup===markup){host.hidden=false;return}
@@ -218,9 +253,9 @@ export function createCurrentWarOverview({context,refresh}){
     fallback.className="cw-now-shield";fallback.setAttribute("aria-hidden","true");
     fallback.textContent="🛡️";img.replaceWith(fallback);
    },{once:true}));
-  host.dataset.warKey=warKey;
+  host.dataset.warKey=next.key;
   host.hidden=false;
  }
  button?.addEventListener("click",()=>{if(context().active)refresh?.()});
- return {update,reset};
+ return {update,reset,model:()=>model,refresh:()=>{if(context().active)refresh?.()}};
 }

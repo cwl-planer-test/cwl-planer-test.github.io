@@ -1,0 +1,120 @@
+// GENERIERT aus planner-ui/components/ui.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
+// Reusable presentation components. They take plain data + callbacks and contain NO planning/statistics logic.
+import { h, icon, append } from "./shell-dom.mjs?v=1.74.0";
+
+export const button = (label, { onClick, variant = "", iconName = null, disabled = false, key = null, title = null, type = "button" } = {}) =>
+  h("button", { class: "pl-btn " + variant, type, onClick, disabled, "data-key": key, title, "aria-disabled": disabled ? "true" : null }, iconName ? icon(iconName) : null, h("span", { text: label }));
+
+export const iconButton = (iconName, label, { onClick, key = null, expanded = null, badge = null } = {}) =>
+  h("button", { class: "pl-iconbtn", type: "button", onClick, "aria-label": label, title: label, "data-key": key, "aria-expanded": expanded === null ? null : String(expanded), "aria-haspopup": expanded === null ? null : "true" }, icon(iconName), badge);
+
+export const chip = (text, tone = "", iconName = null) => h("span", { class: "pl-chip " + tone }, iconName ? icon(iconName) : null, text);
+
+export function surface({ title = null, actions = null, flush = false, spot = false, cls = "" } = {}, ...children) {
+  const el = h("section", { class: "pl-surface" + (flush ? " pl-flush" : "") + (spot ? " pl-spot" : "") + (cls ? " " + cls : "") });
+  if (title || actions) el.append(h("div", { class: "pl-sechead" }, title ? h("h2", { text: title }) : h("span"), actions));
+  append(el, children);
+  return el;
+}
+
+/** One row: optional lead icon, title + sub, trailing node. Becomes a <button> when onClick is given. */
+export function row({ title, sub = null, lead = null, trail = null, onClick = null, locked = false, key = null, chevron = false, ariaLabel = null }) {
+  const main = h("span", { class: "pl-row-main" }, h("span", { class: "pl-row-title", text: title }), sub ? h("span", { class: "pl-row-sub", text: sub }) : null);
+  const kids = [lead ? icon(lead, "pl-lead") : null, main, trail, locked ? icon("lock", "pl-lockmark") : null, chevron ? icon("chevron", "pl-chev") : null];
+  if (onClick) return h("button", { class: "pl-row" + (locked ? " pl-locked" : ""), type: "button", onClick, "data-key": key, "aria-label": ariaLabel }, kids);
+  return h("div", { class: "pl-row" + (locked ? " pl-locked" : ""), "data-key": key }, kids);
+}
+export const list = (items, cls = "") => h("ul", { class: "pl-list " + cls }, items.map(i => h("li", {}, i)));
+
+export function segmented(options, value, onChange, { label, key = "seg", role = "tablist" } = {}) {
+  const el = h("div", { class: "pl-seg", role, "aria-label": label || null });
+  for (const o of options) {
+    const sel = o.value === value;
+    el.append(h("button", { type: "button", role: role === "tablist" ? "tab" : null, "aria-selected": role === "tablist" ? String(sel) : null, "aria-pressed": role === "tablist" ? null : String(sel),
+      "data-key": `${key}:${o.value}`, onClick: () => onChange(o.value), text: o.label }));
+  }
+  return el;
+}
+
+export function field({ label, id, type = "text", value = "", placeholder = "", hint = null, error = null, onInput = null, key = null, autocomplete = "off", inputmode = null, maxlength = null }) {
+  const input = h("input", { class: "pl-input", id, type, value, placeholder, autocomplete, inputmode, maxlength, "data-key": key || id, "aria-invalid": error ? "true" : null, "aria-describedby": (hint || error) ? id + "-hint" : null });
+  input.value = value;
+  if (onInput) input.addEventListener("input", () => onInput(input.value, input));
+  return h("div", { class: "pl-field" }, h("label", { for: id, text: label }), input, (hint || error) ? h("span", { class: "pl-hint" + (error ? " err" : ""), id: id + "-hint", text: error || hint, role: error ? "alert" : null }) : null);
+}
+
+export function check(label, checked, onChange, { disabled = false, key = null, ariaLabel = null } = {}) {
+  const input = h("input", { type: "checkbox", disabled, "data-key": key, "aria-label": ariaLabel || label });
+  input.checked = !!checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  return h("label", { class: "pl-check" }, input, h("span", { text: label }));
+}
+
+export const meter = (ratio, cls = "") => h("div", { class: "pl-meter " + cls, role: "presentation" }, h("i", { style: `width:${Math.max(0, Math.min(1, ratio)) * 100}%` }));
+
+/* ----- States: loading / error / empty / locked ----- */
+export const loadingState = (lines = 4) => h("div", { class: "pl-surface", role: "status", "aria-live": "polite", "aria-busy": "true" },
+  h("span", { class: "pl-sr", text: "Wird geladen" }), ...Array.from({ length: lines }, (_, i) => h("div", { class: "pl-skel", style: `height:${i === 0 ? 22 : 14}px;width:${[48, 92, 78, 64][i % 4]}%;margin:${i ? 12 : 0}px 0 0` })));
+
+export const errorState = ({ title, message, onRetry = null }) => h("div", { class: "pl-surface pl-state err", role: "alert" }, icon("alert"), h("h2", { text: title }), h("p", { text: message }), onRetry ? button("Erneut versuchen", { onClick: onRetry, iconName: "refresh", key: "retry" }) : null);
+
+export const emptyState = ({ title, message, action = null, iconName = "info" }) => h("div", { class: "pl-surface pl-state" }, icon(iconName), h("h2", { text: title }), h("p", { text: message }), action);
+
+export const lockedPanel = ({ title, reason, cta = null }) => h("div", { class: "pl-lockbox", role: "note" }, icon("lock"), h("div", { style: "flex:1;min-width:0" }, h("b", { text: title }), h("span", { text: reason })), cta);
+
+export const banner = ({ title, text, tone = "", iconName = "info", actions = null }) => h("div", { class: "pl-banner " + tone, role: "note" }, icon(iconName), h("div", { style: "flex:1;min-width:0" }, h("b", { text: title }), text ? h("span", { text }) : null, actions ? h("div", { class: "pl-actions", style: "margin-top:10px" }, actions) : null));
+
+/* ----- Dialog: native <dialog>, focus trap and Escape by the platform, restores focus on close ----- */
+export function openDialog({ title, body, wide = false, onClose = null, labelledBy = "pl-dialog-title" }) {
+  const returnFocus = document.activeElement;
+  const dlg = h("dialog", { class: "pl-dialog" + (wide ? " pl-wide" : ""), "aria-labelledby": labelledBy });
+  const closeBtn = iconButton("close", "Schließen", { onClick: () => dlg.close() });
+  dlg.append(h("div", { class: "pl-dialog-head" }, h("h2", { id: labelledBy, text: title }), closeBtn), h("div", { class: "pl-dialog-body" }, body));
+  dlg.addEventListener("close", () => { dlg.remove(); onClose?.(); if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); });
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+/* ----- Popover anchored under a button, closes on outside click / Escape ----- */
+export function openPopover(anchor, content, { align = "right", onClose = null } = {}) {
+  const pop = h("div", { class: "pl-pop", role: "dialog" }, content);
+  const host = anchor.closest(".pl-header-in") || document.body;
+  host.style.position = "relative";
+  host.append(pop);
+  const a = anchor.getBoundingClientRect(), hb = host.getBoundingClientRect();
+  pop.style.top = (a.bottom - hb.top + 6) + "px";
+  const place = () => {
+    const w = pop.offsetWidth;
+    let left = align === "right" ? a.right - hb.left - w : a.left - hb.left;
+    left = Math.max(8 - hb.left + Math.min(hb.left, 0), Math.min(left, innerWidth - hb.left - w - 8));
+    pop.style.left = left + "px";
+  };
+  place();
+  anchor.setAttribute("aria-expanded", "true");
+  const close = () => { pop.remove(); anchor.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); onClose?.(); anchor.focus({ preventScroll: true }); };
+  const outside = e => { if (!pop.contains(e.target) && !anchor.contains(e.target)) { close(); } };
+  const esc = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  document.addEventListener("pointerdown", outside, true);
+  document.addEventListener("keydown", esc, true);
+  return { close, el: pop };
+}
+
+/** Pointer spotlight for .pl-spot elements (cosmetic; skipped for touch and reduced motion). */
+export function enableSpotlight(root) {
+  if (matchMedia("(hover: none), (prefers-reduced-motion: reduce)").matches) return;
+  root.addEventListener("pointermove", e => {
+    const el = e.target.closest?.(".pl-spot");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    el.style.setProperty("--my", (e.clientY - r.top) + "px");
+  }, { passive: true });
+}
+
+/** A source part that is not connected yet. Honest instead of "empty"/"0": says so and points to the existing app. */
+export const isUnwired = (source, part) => Array.isArray(source?.unwired) && source.unwired.includes(part);
+export const unwiredNote = (what, href) => h("div", { class: "pl-stack", style: "padding:14px", role: "note", "data-key": "unwired" },
+  h("p", { class: "pl-muted", text: `${what} ist in der neuen Oberfläche noch nicht angebunden. Die Werte sind nicht leer, sie werden hier nur noch nicht angezeigt.` }),
+  h("div", { class: "pl-actions" }, h("a", { class: "pl-btn", href, "data-key": "unwired-open" }, icon("link"), h("span", { text: "In der bestehenden App öffnen" }))));

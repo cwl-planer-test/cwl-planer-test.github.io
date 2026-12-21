@@ -1,15 +1,15 @@
-#statsRanked {
+:is(#statsRanked,[data-embedded-panel=ranked]) {
   container-type:inline-size;
   min-width:0;
   scroll-margin-top:94px;
 }
-#statsRanked [hidden],#view-stats #statsCollectorHealth[hidden] {display:none!important}
-#statsRanked .ranked-title {align-items:baseline;gap:8px;flex-wrap:wrap}
-#statsRanked p:empty,#statsRanked .ranked-sync:empty {display:none}
-#statsRanked small {color:var(--muted);font-size:.76rem;line-height:1.35}
-#statsRanked button {min-height:44px}
-#statsRanked button:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
-#statsRanked .stats-section-tab[aria-pressed="true"] {
+:is(#statsRanked,[data-embedded-panel=ranked]) [hidden],#view-stats #statsCollectorHealth[hidden] {display:none!important}
+:is(#statsRanked,[data-embedded-panel=ranked]) .ranked-title {align-items:baseline;gap:8px;flex-wrap:wrap}
+:is(#statsRanked,[data-embedded-panel=ranked]) p:empty,:is(#statsRanked,[data-embedded-panel=ranked]) .ranked-sync:empty {display:none}
+:is(#statsRanked,[data-embedded-panel=ranked]) small {color:var(--muted);font-size:.76rem;line-height:1.35}
+:is(#statsRanked,[data-embedded-panel=ranked]) button {min-height:44px}
+:is(#statsRanked,[data-embedded-panel=ranked]) button:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+:is(#statsRanked,[data-embedded-panel=ranked]) .stats-section-tab[aria-pressed="true"] {
   border-color:var(--primary);
   color:var(--text);
   background:color-mix(in srgb,var(--primary) 12%,var(--card));
@@ -24,7 +24,7 @@
   margin:12px 0;
 }
 .ranked-filter-fields label {min-width:0;color:var(--muted);font-size:.8rem}
-#statsRanked .ranked-filter-fields :is(input,select) {margin:4px 0 0;width:100%;min-width:0;min-height:44px;font-size:.86rem;padding:0 7px;border-radius:8px}
+:is(#statsRanked,[data-embedded-panel=ranked]) .ranked-filter-fields :is(input,select) {margin:4px 0 0;width:100%;min-width:0;min-height:44px;font-size:.86rem;padding:0 7px;border-radius:8px}
 .ranked-leaderboard,.ranked-history,.ranked-fights {list-style:none;padding:0;margin:0}
 .ranked-leaderboard li,.ranked-history li {border-bottom:1px solid var(--line)}
 .ranked-leaderboard button,.ranked-history button {
@@ -75,7 +75,7 @@
 .ranked-history button>span+span {text-align:right}
 .ranked-log-controls {display:flex;justify-content:flex-end;gap:12px;margin:12px 0}
 .ranked-log-controls button[data-ranked-action="layout"] {flex:1 0 auto;white-space:nowrap;overflow-wrap:normal}
-#statsRanked .ranked-log-switch {display:none}
+:is(#statsRanked,[data-embedded-panel=ranked]) .ranked-log-switch {display:none}
 .ranked-fights[data-layout="tiles"] {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:6px}
 .ranked-fights li {
   min-width:0;
@@ -114,8 +114,8 @@
   .ranked-columns {grid-template-columns:minmax(0,1fr)}
   .ranked-log-controls {gap:8px}
   .ranked-log-controls>div {flex:1;min-width:0}
-  #statsRanked .ranked-log-controls button {min-width:0;white-space:nowrap;overflow-wrap:normal;padding:7px 3px}
-  #statsRanked .ranked-log-switch {display:flex}
+  :is(#statsRanked,[data-embedded-panel=ranked]) .ranked-log-controls button {min-width:0;white-space:nowrap;overflow-wrap:normal;padding:7px 3px}
+  :is(#statsRanked,[data-embedded-panel=ranked]) .ranked-log-switch {display:flex}
   .ranked-fight-side[data-mobile-shown="false"] {display:none}
 }
 @media(min-width:1000px) {
@@ -129,7 +129,7 @@
 @media(max-width:379px) {
   .ranked-filter-fields {grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
 }
-html[data-theme="cyber"] #statsRanked .ranked-filter-fields :is(input,select) {
+html[data-theme="cyber"] :is(#statsRanked,[data-embedded-panel=ranked]) .ranked-filter-fields :is(input,select) {
   color-scheme:dark;
   color:var(--text);
   background-color:var(--card);
