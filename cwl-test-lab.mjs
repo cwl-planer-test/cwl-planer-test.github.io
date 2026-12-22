@@ -117,7 +117,13 @@ async function buildScenario(name){
  await step(true);
  if(!state.err){const bad=(state.simLog||[]).filter(r=>r.written&&/^abgelehnt/.test(r.written));
   state.msg=bad.length?`Szenario unvollständig: ${bad.length} Schritt(e) abgelehnt.`:`Szenario „${simMod.SCENARIOS[name].title}“ aufgebaut (${state.simLog.length} Schritte, ${state.simState?.rows??0} gespeicherte Zeilen).`;state.err=bad.length>0}
- state.tab="sim"}
+ state.tab="sim";
+ // Die offene App hat noch den alten Plan des Simulationsclans und würde sonst einen Konflikt melden: neu laden,
+ // die Erfolgsmeldung erscheint danach im Labor.
+ const app=window.CWLCloud;
+ if(!state.err&&app?.active&&app.getActiveClanId?.()===sc.id){
+  try{sessionStorage.setItem("cwl_lab_built",state.msg)}catch{}
+  state.msg="Szenario gespeichert, die App lädt neu …";setTimeout(()=>location.reload(),50)}}
 // Fertige LIVE-Abfrage: E-Mail und (optional) Clan-Tags nur im Browser einsetzen. Ohne Tags: alle eigenen Clans.
 export function buildMirrorQuery(sql,mail,tags){
  const q=v=>"'"+String(v).trim().replaceAll("'","''")+"'";
@@ -324,7 +330,8 @@ function simSection(){
 async function initSim(){try{const m=await import("./cwl-lab-sim.mjs");simMod=m;state.simList=Object.entries(m.SCENARIOS).map(([k,v])=>[k,v.title]);
  state.simName=state.simName||state.simList[0][0];state.simDesc=m.SCENARIOS[state.simName].description}catch{}}
 async function loadAll(){
- await initSim();await run(async()=>{state.who=await rpc("cwl_lab_whoami");try{state.stand=await (await fetch("./stand.json",{cache:"no-store"})).json()}catch{}await reload()})}
+ await initSim();await run(async()=>{state.who=await rpc("cwl_lab_whoami");try{state.stand=await (await fetch("./stand.json",{cache:"no-store"})).json()}catch{}await reload()
+ try{const built=sessionStorage.getItem("cwl_lab_built");if(built){sessionStorage.removeItem("cwl_lab_built");state.msg=built;state.err=false;state.tab="sim"}}catch{}})}
 async function open(){
  if(panel)return;embedded=false;panel=el("div",{id:"cwl-lab-panel",class:"cwl-lab",role:"dialog","aria-label":"TEST-Labor"});document.body.append(panel);panel.append(el("p",{class:"lab-meta"},"TEST-Labor wird geladen …"));
  await loadAll()}
