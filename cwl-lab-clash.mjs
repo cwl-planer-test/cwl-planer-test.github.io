@@ -135,6 +135,13 @@ export async function simInvoke(sb, name, body) {
   if (!world) return null;
   const tag = world.clanTag;
   if (name === "coc-clan-members") {
+    // The scenario defines the roster. An automatic sync would change the open plan and collide with the next
+    // lab write, so the first call on a device switches it off; syncing by hand works afterwards.
+    const key = "cwl_auto_roster_" + clanId, store = globalThis.localStorage;
+    if (store && store.getItem(key) === null) {
+      store.setItem(key, "off");
+      return { data: null, error: { message: "Im Simulationsclan legt das Szenario den Kader fest. Für einen Abgleich bitte noch einmal tippen." } };
+    }
     return { data: { ok: true, clanTag: tag, members: world.members.filter(m => m.playerTag).map(m => ({ tag: m.playerTag, name: m.name, townHallLevel: m.townHall ?? null, role: "member", donations: null })) }, error: null };
   }
   const strategic = name === "coc-cwl-strategy-beta" || body.strategic === true;
