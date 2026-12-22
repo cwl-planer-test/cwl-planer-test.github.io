@@ -48,6 +48,16 @@ export function segmented(options, value, onChange, { label, key = "seg", role =
   return el;
 }
 
+/** Browsers expose no caret position for e-mail fields, so a re-render would put the caret at the start. Keeping the
+ *  element that is being typed into keeps caret, selection and keyboard. Its handlers stay bound, so they have to
+ *  write through functional updates. */
+export function keepEmailField(fresh, old) {
+  if (!old || old === fresh || old.type !== "email" || fresh.type !== "email" || old.value !== fresh.value) return fresh;
+  old.disabled = fresh.disabled;
+  fresh.replaceWith(old);
+  return old;
+}
+
 export function field({ label, id, type = "text", value = "", placeholder = "", hint = null, error = null, onInput = null, key = null, autocomplete = "off", inputmode = null, maxlength = null }) {
   const input = h("input", { class: "pl-input", id, type, value, placeholder, autocomplete, inputmode, maxlength, "data-key": key || id, "aria-invalid": error ? "true" : null, "aria-describedby": (hint || error) ? id + "-hint" : null });
   input.value = value;

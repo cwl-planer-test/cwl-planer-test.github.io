@@ -18,8 +18,94 @@ export function mountObsidianPublic({root,read,submitReport=null,win=window,refr
  const storageKey=()=> 'cwl-grind-player:'+id;
  const readChoice=()=>{try{return win.localStorage.getItem(storageKey())}catch{return null}};
  function remember(ref){chosen=ref;try{if(ref)win.localStorage.setItem(storageKey(),ref);else win.localStorage.removeItem(storageKey())}catch{}}
- function closeDialog(){const wasReplay=dialogState?.kind==='replay';dialogState=null;if(dialog.open)dialog.close();else dialog.removeAttribute('open');if(wasReplay)dialog.replaceChildren()}
- dialog.addEventListener('close',()=>{if(dialogState?.kind==='replay')dialog.replaceChildren();dialogState=null});
+ // Only remember presentation state. The saved draw is the sole source of truth.
+ const seen=new Set();
+ function known(key){
+  if(seen.has(key))return true;
+  try{return win.localStorage.getItem(key)==='1'}catch{return false}
+ }
+ function mark(key){
+  seen.add(key);
+  try{win.localStorage.setItem(key,'1')}catch{}
+ }
+ const latest=()=>model?.replacementDraws.at(-1)||model?.official;
+ const roundKey=o=>'grind:reveal:'+id+':'+o.drawnAt;
+ const feedbackKey=()=>'grind:feedback:'+id;
+ function endDialog(){
+  if(dialog.open)return;
+  if(dialogState?.kind==='replay'){
+   if(dialogState.auto&&!document.hidden)mark(dialogState.key);
+   dialog.replaceChildren();
+  }
+  dialogState=null;
+  main.style.visibility='';
+ }
+ function closeDialog(){
+  if(dialog.open)dialog.close();else dialog.removeAttribute('open');
+  endDialog();
+ }
+ dialog.addEventListener('close',()=>{if(!dialog.open){endDialog();autoReveal()}});
+ function autoReveal(){
+  const o=latest();
+  if(destroyed||!o||model.closedAt||model.prizeStatus==='unawarded'){
+   main.style.visibility='';
+   return;
+  }
+  const key=roundKey(o);
+  if(known(key)){main.style.visibility='';return}
+  // Never discard an open report or run the first showing in a background tab.
+  main.style.visibility='hidden';
+  if(document.hidden||dialog.open||pending)return;
+  replay(o,true);
+ }
+ function feedback(){
+  const event=id,key=feedbackKey(),state={kind:'feedback'};
+  dialogState=state;
+  const stars=n('div','','grind-stars'),note=n('textarea'),status=n('p','','muted');
+  stars.setAttribute('role','group');
+  stars.setAttribute('aria-label','Bewertung von 1 bis 5 Sternen');
+  note.maxLength=1000;note.rows=3;note.placeholder='Was war gut? Was können wir verbessern?';
+  status.setAttribute('role','status');
+  let score=0,request,last;
+  for(let i=1;i<=5;i++){
+   const star=button('★',()=>{
+    score=i;
+    [...stars.children].forEach((el,j)=>{
+     el.classList.toggle('filled',j<i);
+     el.setAttribute('aria-pressed',String(j===i-1));
+    });
+    status.textContent=i+' von 5 Sternen';
+   },'quiet');
+   star.setAttribute('aria-label',i===1?'1 Stern':i+' Sterne');
+   star.setAttribute('aria-pressed','false');
+   stars.append(star);
+  }
+  const send=button('Feedback senden',async()=>{
+   if(!score){status.textContent='Wähle bitte zuerst deine Sterne.';stars.firstChild.focus();return}
+   const description=('[Eventfeedback] '+score+'/5 Sterne '+note.value.trim()).trim();
+   if(last!==description){request=win.crypto.randomUUID();last=description}
+   const controls=[...stars.children,note,send];
+   controls.forEach(el=>el.disabled=true);
+   status.textContent='Wird gesendet …';
+   try{
+    const reply=await submitReport({event,request,player:null,area:'general',description});
+    if(reply?.status==='accepted'&&/^[0-9a-f-]{36}$/i.test(reply.receipt)){
+     mark(key);
+     if(event===id)main.querySelector('.grind-feedback')?.remove();
+     if(dialogState===state)dialog.replaceChildren(add(n('div','','dialog-title'),n('h2','Danke für dein Feedback!'),closeButton()));
+     return;
+    }
+    status.textContent=reply?.status==='limited'?'Gerade sind zu viele Meldungen eingegangen. Versuch es später erneut.':'Feedback nicht bestätigt. Bitte erneut versuchen.';
+   }catch{status.textContent='Feedback nicht bestätigt. Bitte erneut versuchen.'}
+   controls.forEach(el=>el.disabled=false);
+  },'primary');
+  dialog.replaceChildren(add(n('div','','dialog-title'),n('h2','Wie hat dir das Event gefallen?'),closeButton()),
+   stars,add(n('label','','report-field'),n('span','Dein Kommentar (optional)'),note),
+   n('p','Privat an die Clanverwaltung. Bitte keine persönlichen Daten angeben.','muted'),status,
+   add(n('div','','report-actions'),send,button('Vielleicht später',closeDialog,'quiet')));
+  showDialog('Eventfeedback');
+  dialog.scrollTop=0;
+ }
  function showDialog(label){dialog.setAttribute('aria-label',label);if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','')}}
  const closeButton=()=>button('Schließen',closeDialog,'quiet','close');
  function choose(p){remember(p.id);closeDialog();navigate('overview')}
@@ -68,18 +154,31 @@ export function mountObsidianPublic({root,read,submitReport=null,win=window,refr
   search.oninput=()=>{query=search.value;teamOffset=0;fill()};
   layoutTeam=fill;return section;
  }
- function replay(o=model?.replacementDraws.at(-1)||model?.official){
+ function replay(o=latest(),auto=false){
   if(!o)return;
   const previous=o!==(model.replacementDraws.at(-1)||model.official);
   const winner=model.players.find(p=>p.id===o.winnerId);if(!winner)return;
   const names=new Map(model.players.map(p=>[p.id,p.name]));
   const rows=o.pool.map(p=>({tag:p.id,name:names.get(p.id),tickets:p.tickets}));
   if(rows.some(p=>!p.name))return;
-  dialogState={kind:'replay'};
+  const key=roundKey(o);
+  const state={kind:'replay',key,auto};
+  dialogState=state;
+  function onReveal(){
+   if(dialogState!==state)return;
+   if(auto&&document.hidden){interruptReveal();return}
+   if(auto){mark(key);main.style.visibility=''}
+   if(auto&&!previous&&model.prizeStatus!=='unawarded'&&submitReport&&!known(feedbackKey())&&key===roundKey(latest())){
+    const prompt=add(n('div','','grind-invite'),n('strong','Wie hat dir das Event gefallen?'),
+     button('Feedback geben',feedback,'primary'),button('Vielleicht später',closeDialog,'quiet'));
+    dialog.append(prompt);
+   }
+  }
   dialog.replaceChildren(add(n('div','','dialog-title'),n('h2','Offizielle Ziehung · Wiedergabe'),closeButton()),
    n('p','Die Ziehung ist bereits abgeschlossen. Die Animation zeigt nur das gespeicherte Ergebnis.','muted'),
-   renderDrawReveal({winnerName:winner.name,winnerTag:winner.id,rows,ticket:o.ticket,animate:true,weighted:rows.some(p=>p.tickets!==1),publicReplay:true,forfeited:previous||model.prizeStatus==='unawarded',pendingReview:!previous&&model.prizeStatus==='pending',subtitle:(previous?'Frühere Ziehung · Gewinn verfallen · ':'Gespeichert am ')+date(o.drawnAt)}));
+   renderDrawReveal({onReveal:()=>queueMicrotask(onReveal),winnerName:winner.name,winnerTag:winner.id,rows,ticket:o.ticket,animate:true,weighted:rows.some(p=>p.tickets!==1),publicReplay:true,forfeited:previous||model.prizeStatus==='unawarded',pendingReview:!previous&&model.prizeStatus==='pending',subtitle:(previous?'Frühere Ziehung · Gewinn verfallen · ':'Gespeichert am ')+date(o.drawnAt)}));
   showDialog('Offizielle Ziehung · Wiedergabe');
+  dialog.scrollTop=0;
  }
  function phasePanel(){
   if(model.phase!=='review')return null;
@@ -101,6 +200,8 @@ export function mountObsidianPublic({root,read,submitReport=null,win=window,refr
   const rounds=[model.official,...model.replacementDraws],o=rounds.at(-1),p=model.players.find(x=>x.id===o.winnerId),total=o.pool.reduce((sum,e)=>sum+e.tickets,0);
   const section=add(n('section','','surface official-result'),n('span','OFFIZIELLES ERGEBNIS','eyebrow gold'),n('h2',model.prizeStatus==='unawarded'?'Ohne Gewinnvergabe abgeschlossen':p?.name||'Gezogener Spieler'),n('p',(model.prizeStatus==='unawarded'?'Letzte Ziehung: '+p.name+' · ':'')+'Gewinnlos '+(o.ticket+1)+' von '+total),n('small','Gespeichert am '+date(o.drawnAt)),...(model.prizeStatus?[n('p',model.prizeHandedAt?'Goldpass übergeben · '+date(model.prizeHandedAt):model.prizeStatus==='confirmed'?'Gewinnfreigabe bestätigt':model.prizeStatus==='unawarded'?'Keine weiteren gültigen Lose vorhanden.':'Gewinnübergabe noch offen','muted')]:[]),button('Ziehung ansehen',()=>replay(o),'primary','trophy'));
   if(model.prizeStatus==='confirmed'&&!model.prizeHandedAt)section.append(n('p','Discord bestätigt · tatsächliche Goldpass-Übergabe noch nicht bestätigt.','muted'));
+  if(submitReport&&model.prizeStatus!=='unawarded'&&!known(feedbackKey()))
+   section.append(button('Feedback geben',feedback,'quiet grind-feedback'));
   if(rounds.length>1){
    const h=n('details');h.append(n('summary','Bisherige Ziehungen'));
    for(const [i,d] of rounds.slice(0,-1).entries()){const player=model.players.find(x=>x.id===d.winnerId);h.append(n('p',(i?'Nachziehung '+i:'Erste Ziehung')+' · '+player.name+' · Gewinn verfallen','muted'),button('Wiedergabe '+(i+1),()=>replay(d),'quiet','trophy'))}
@@ -134,9 +235,24 @@ export function mountObsidianPublic({root,read,submitReport=null,win=window,refr
  function updateNotice(){root.setAttribute('aria-busy',String(pending));notice.replaceChildren();notice.hidden=!failed&&!(snapshot&&!snapshot.official&&!snapshot.closedAt&&Date.now()-Date.parse(snapshot.refreshedAt)>15*60000);if(!notice.hidden)notice.append(n('span','Fortschrittsstand möglicherweise veraltet. '+(failed?'Aktualisierung fehlgeschlagen.':'Datenquellen können später aktualisiert werden.')),button('Erneut versuchen',refresh,'quiet'))}
  function render(){layoutTeam=null;document.documentElement.classList.add('interactive');shell.nav(active);shell.eventName.textContent=model?.clanName||model?.title||'';shell.badge.textContent=({closed:'ABGESCHLOSSEN',drawn:'GEZOGEN',review:'AUSWERTUNG',planned:'GEPLANT',active:'AKTIV'})[model?.phase]||'EVENT';updateNotice();if(!model){const text=pending?'Event wird geladen …':!id?'Öffne den vollständigen Eventlink aus deinem Clan.':unavailable?'Dieser Eventlink ist nicht verfügbar oder wurde deaktiviert.':'Event konnte nicht geladen werden.';const p=add(n('section','','surface empty-personal'),n('h1','Goldpass Grind'),n('p',text,'muted'));if(id&&!pending&&!unavailable)p.append(button('Erneut versuchen',refresh,'primary'));main.replaceChildren(p);return}const focused=document.activeElement?.type==='search'&&main.contains(document.activeElement);const page=n('div','','page');pages[active](page);page.append(add(n('footer','','footer'),n('span','Goldpass Grind · Eventstand '+date(model.refreshedAt)),button('Problem melden',()=>report(model.players.find(p=>p.id===chosen)),'quiet','info')));main.replaceChildren(page);layoutTeam?.();if(layoutTeam){page.addEventListener('animationend',e=>{if(e.target===page&&page.isConnected)layoutTeam?.()},{once:true});document.fonts?.ready.then(()=>{if(page.isConnected&&!destroyed)layoutTeam?.()});}if(focused)main.querySelector('input[type=search]')?.focus({preventScroll:true})}
  function schedule(){win.clearTimeout(timer);nextReadAt=null;if(!destroyed&&id&&!document.hidden&&!unavailable){nextReadAt=Date.now()+refreshMs;timer=win.setTimeout(refresh,refreshMs)}const label=dialog.querySelector('.next-read-label');if(label&&dialogState?.kind==='freshness')label.textContent=nextReadAt?'Nächster Seitenabruf: ca. '+date(new Date(nextReadAt).toISOString()):'Nächster Seitenabruf: sobald die Seite wieder aktiv ist.'}
- async function refresh(){if(!id||pending||destroyed)return;const current=generation;pending=true;failed=false;controller=new AbortController();if(!snapshot)render();else updateNotice();try{const x=await read(id,controller.signal);if(current!==generation||destroyed)return;if(x===null){snapshot=null;model=null;unavailable=true;closeDialog();render();return}const next=validatePublicSnapshot(x),nextModel=grindObsidianModel(next),changed=!snapshot||JSON.stringify(next)!==JSON.stringify(snapshot)||model?.phase!==nextModel.phase;snapshot=next;model=nextModel;unavailable=false;if(chosen&&!model.players.some(p=>p.id===chosen))remember(null);if(changed){render();if(dialogState?.kind==='player'){const p=model.players.find(p=>p.id===dialogState.id);if(p)inspect(p);else closeDialog()}else if(dialogState?.kind==='freshness')freshness()}}catch{if(current===generation&&!destroyed){failed=true;if(snapshot){const nextModel=grindObsidianModel(snapshot);if(nextModel.phase!==model?.phase){model=nextModel;render()}}}}finally{if(current===generation&&!destroyed){pending=false;if(!snapshot)render();else updateNotice();schedule()}}}
+ async function refresh(){if(!id||pending||destroyed)return;const current=generation;pending=true;failed=false;controller=new AbortController();if(!snapshot)render();else updateNotice();try{const x=await read(id,controller.signal);if(current!==generation||destroyed)return;if(x===null){snapshot=null;model=null;unavailable=true;closeDialog();render();return}const next=validatePublicSnapshot(x),nextModel=grindObsidianModel(next),changed=!snapshot||JSON.stringify(next)!==JSON.stringify(snapshot)||model?.phase!==nextModel.phase;snapshot=next;model=nextModel;unavailable=false;if(chosen&&!model.players.some(p=>p.id===chosen))remember(null);if(dialogState?.kind==='replay'&&dialogState.auto&&
+    (!latest()||dialogState.key!==roundKey(latest())||model.prizeStatus==='unawarded'))closeDialog();
+  if(changed){render();if(dialogState?.kind==='player'){const p=model.players.find(p=>p.id===dialogState.id);if(p)inspect(p);else closeDialog()}else if(dialogState?.kind==='freshness')freshness()}}catch{if(current===generation&&!destroyed){failed=true;if(snapshot){const nextModel=grindObsidianModel(snapshot);if(nextModel.phase!==model?.phase){model=nextModel;render()}}}}finally{if(current===generation&&!destroyed){pending=false;if(!snapshot)render();else updateNotice();autoReveal();schedule()}}}
  function route(){generation++;controller?.abort();win.clearTimeout(timer);id=eventIdFromLocation(win.location);nextReadAt=null;snapshot=null;model=null;pending=false;failed=false;unavailable=false;active='overview';query='';filter=false;teamOffset=0;historyOpen=false;latestOpen=false;chosen=id?readChoice():null;closeDialog();render();if(id)refresh()}
- function visibility(){if(document.hidden){win.clearTimeout(timer);nextReadAt=null;}else if(id&&!unavailable)refresh()}
+ function interruptReveal(){
+  if(dialogState?.kind!=='replay'||!dialogState.auto||known(dialogState.key))return;
+  // Detach the reel to invalidate its timers. This is not a user dismissal.
+  dialogState.auto=false;
+  closeDialog();
+  main.style.visibility='hidden';
+ }
+ function visibility(){
+  if(document.hidden){
+   win.clearTimeout(timer);
+   nextReadAt=null;
+   interruptReveal();
+  }else if(id&&!unavailable)refresh();
+ }
  function resize(){if(resizeFrame!==null)win.cancelAnimationFrame(resizeFrame);resizeFrame=win.requestAnimationFrame(()=>{resizeFrame=null;layoutTeam?.()})}
  win.addEventListener('resize',resize);win.addEventListener('hashchange',route);document.addEventListener('visibilitychange',visibility);route();
  return {refresh,destroy(){destroyed=true;generation++;layoutTeam=null;if(resizeFrame!==null)win.cancelAnimationFrame(resizeFrame);win.removeEventListener('resize',resize);controller?.abort();win.clearTimeout(timer);closeDialog();win.removeEventListener('hashchange',route);document.removeEventListener('visibilitychange',visibility)}};

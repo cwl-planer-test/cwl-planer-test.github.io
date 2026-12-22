@@ -2,7 +2,7 @@
 // Invitation dialog (native): shows the state of the existing app's invitation flow (CWLCloud.account model.invite) and drives the same
 // functions (join, sign in / register for an invitation, discard). Closing the dialog discards the pending invitation, like the old one.
 import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, field, openDialog } from "./shell-c-ui.mjs?v=1.74.0";
+import { button, field, openDialog, keepEmailField } from "./shell-c-ui.mjs?v=1.74.0";
 
 let dlg = null, bodyEl = null, local = { mode: null, email: "", password: "" }, closing = false;
 
@@ -17,7 +17,7 @@ export function syncInviteDialog(ctx) {
   const active = document.activeElement, key = active && bodyEl.contains(active) ? active.getAttribute("data-key") : null, caret = key && "selectionStart" in active ? active.selectionStart : null;
   dlg.querySelector("#pl-invite-title").textContent = inv.title || "Du wurdest eingeladen";
   bodyEl.replaceChildren(...render(ctx, src, inv));
-  if (key) { const el = [...bodyEl.querySelectorAll("[data-key]")].find(e => e.getAttribute("data-key") === key); if (el) { el.focus({ preventScroll: true }); if (caret !== null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch { /* not a text field */ } } }
+  if (key) { let el = [...bodyEl.querySelectorAll("[data-key]")].find(e => e.getAttribute("data-key") === key); if (el) { el = keepEmailField(el, active); el.focus({ preventScroll: true }); if (caret !== null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch { /* not a text field */ } } }
 }
 
 function render(ctx, src, inv) {

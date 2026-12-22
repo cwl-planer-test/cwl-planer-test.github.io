@@ -5,7 +5,7 @@ import { createStore } from "./shell-store.mjs?v=1.74.0";
 import { createThemeController } from "./shell-theme.mjs?v=1.74.0";
 import { createShell, renderMehr } from "./shell-shell.mjs?v=1.74.0";
 import { parseHash, buildNavigation, NAV_MODES, resolveVariant, EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
-import { openDialog, button, enableSpotlight, iconButton } from "./shell-c-ui.mjs?v=1.74.0";
+import { openDialog, button, enableSpotlight, iconButton, keepEmailField } from "./shell-c-ui.mjs?v=1.74.0";
 import { STORAGE_NOTICE } from "./shell-c-guest-notice.mjs?v=1.74.0";
 import { topicsForContext, topicsFor, topicById, forRole } from "./shell-help-content.mjs?v=1.74.0";
 import { createEmptySource, assertSource } from "./shell-source.mjs?v=1.74.0";
@@ -444,14 +444,15 @@ export async function mountPlanner(root, opts = {}) {
 function captureUi(main) {
   const a = document.activeElement;
   const key = a && main.contains(a) ? a.getAttribute("data-key") : null;
-  return { key, start: key && "selectionStart" in a ? a.selectionStart : null, end: key && "selectionEnd" in a ? a.selectionEnd : null, scrollY: window.scrollY, listScroll: [...main.querySelectorAll(".pl-seg")].map(e => e.scrollLeft) };
+  return { key, node: key ? a : null, start: key && "selectionStart" in a ? a.selectionStart : null, end: key && "selectionEnd" in a ? a.selectionEnd : null, scrollY: window.scrollY, listScroll: [...main.querySelectorAll(".pl-seg")].map(e => e.scrollLeft) };
 }
 function restoreUi(main, snap, routeChanged) {
   if (routeChanged) { return; }
   window.scrollTo(0, snap.scrollY);
   main.querySelectorAll(".pl-seg").forEach((e, i) => { if (snap.listScroll[i]) e.scrollLeft = snap.listScroll[i]; });
   if (snap.key) {
-    const el = [...main.querySelectorAll("[data-key]")].find(e => e.getAttribute("data-key") === snap.key);
+    let el = [...main.querySelectorAll("[data-key]")].find(e => e.getAttribute("data-key") === snap.key);
+    if (el) el = keepEmailField(el, snap.node);
     if (el && !el.disabled) { el.focus({ preventScroll: true }); if (snap.start !== null && el.setSelectionRange) try { el.setSelectionRange(snap.start, snap.end); } catch { /* not a text field */ } }
   }
 }

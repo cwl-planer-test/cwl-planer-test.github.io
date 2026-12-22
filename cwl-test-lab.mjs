@@ -131,9 +131,19 @@ export function buildMirrorQuery(sql,mail,tags){
  const rows=(list.length?list:["*"]).map(t=>`(${q(t)}, ${q(mail)})`).join(", "),slot="values ('#DEIN_CLANTAG', 'DEINE_LOGIN_EMAIL')";
  if(!sql.includes(slot))throw Error("Die Abfrage hat ein unerwartetes Format.");
  return sql.replace(slot,()=>"values "+rows)}
+// Pakete je Tabelle mit höchstens rund 800 kB: ein Upload am Stück überlastet die kleine Testdatenbank.
+export function mirrorParts(rows,max=800000){const parts=[];let part=[],size=0;
+ for(const row of rows){const n=new TextEncoder().encode(JSON.stringify(row)).length+1;
+  if(part.length&&(size+n>max||part.length>=2000)){parts.push(part);part=[];size=0}part.push(row);size+=n}
+ if(part.length)parts.push(part);return parts}
 async function previewMirror(text){
- state.mirrorPreview=null;const payload=parseMirrorFile(text);
- state.mirrorPreview=await rpc("cwl_lab_mirror_preview",{p_payload:payload});state.mirrorPayload=payload;state.mirrorDiscard=false;state.msg="";state.err=false}
+ state.mirrorPreview=state.mirrorUpload=null;const payload=parseMirrorFile(text);
+ const clans=payload.clans||[],jobs=clans.flatMap((c,n)=>Object.entries(c.tables||{}).flatMap(([table,rows])=>mirrorParts(rows).map((p,i)=>[n,table,i,p])));
+ const upload=await rpc("cwl_lab_mirror_upload_begin",{p_header:{...payload,clans:clans.map(c=>({...c,tables:{}}))}});
+ let done=0;for(const[n,table,i,rows]of jobs){
+  await rpc("cwl_lab_mirror_upload_part",{p_upload:upload,p_clan:n,p_table:table,p_part:i,p_rows:rows});
+  state.msg=`Datei wird hochgeladen … ${Math.round(100*++done/jobs.length)} %`;state.err=false;render()}
+ state.mirrorPreview=await rpc("cwl_lab_mirror_upload_preview",{p_upload:upload});state.mirrorUpload=upload;state.mirrorPayload=payload;state.mirrorDiscard=false;state.msg="";state.err=false}
 function copyMirrorQuery(){
  const mail=(state.mirrorMail||"").trim(),fail=m=>{state.msg=m;state.err=true;render()};
  if(!/^[^\s@]+@[^\s@]+$/.test(mail))return fail("Bitte die E-Mail eintragen, mit der du dich in der LIVE-App anmeldest.");
@@ -144,9 +154,10 @@ function copyMirrorQuery(){
 // LIVE-Spiegel: Ergebnis aus scripts/staging/mirror/live-export.sql (JSON oder CSV aus dem SQL-Editor).
 export function parseMirrorFile(text){
  let t=String(text).replace(/^\uFEFF/,"").trim();
- if(/^"?mirror"?\r?\n/.test(t)){t=t.slice(t.indexOf("\n")+1).trim();if(t.startsWith('"'))t=t.slice(1,-1).replaceAll('""','"')}
- let v;try{v=JSON.parse(t)}catch{throw Error("Die Datei ist kein lesbares JSON oder CSV.")}
- if(Array.isArray(v))v=v[0]?.mirror;if(typeof v==="string")v=JSON.parse(v);
+ // Die Abfrage liefert das Dokument in Teilen: eine Zeile je Teil (CSV) oder ein Eintrag je Teil (JSON).
+ if(/^"?mirror"?\r?\n/.test(t))t=t.split(/\r?\n/).slice(1).filter(Boolean).map(l=>l.startsWith('"')?l.slice(1,-1).replaceAll('""','"'):l).join("");
+ const bad="Die Datei ist nicht vollständig oder kein lesbares JSON/CSV. Bitte alle Ergebniszeilen exportieren (Limit „No limit“).";
+ let v;try{v=JSON.parse(t);if(Array.isArray(v))v=v.every(r=>typeof r?.mirror==="string")?v.map(r=>r.mirror).join(""):v[0]?.mirror;if(typeof v==="string")v=JSON.parse(v)}catch{throw Error(bad)}
  if(v?.format!=="cwl-live-mirror")throw Error("Das ist keine Spiegel-Datei. Sie entsteht durch die Lese-Abfrage live-export.sql.");
  return v}
 const AREAS=[["Kader & Plan",["cwl_cloud_profiles","cwl_profile_snapshots","cwl_plan_review_state","cwl_plan_suggestions","cwl_strategic_assignments","cwl_strategic_manual_requests"]],
@@ -155,6 +166,9 @@ const AREAS=[["Kader & Plan",["cwl_cloud_profiles","cwl_profile_snapshots","cwl_
  ["Ranked",["cwl_ranked_tournament_facts","cwl_ranked_player_status"]],["Kampagnen & Goldpass",["cwl_activity_campaigns","cwl_goldpass_raffles","cwl_activity_member_marks","cwl_activity_account_links"]],
  ["Grind-Beobachtungen",["cwl_grind_"]],["Verwaltung & Verlauf",["cwl_clan_management_rules","cwl_clan_review_decisions","cwl_clan_cw_missed_decisions","cwl_missed_owner_decisions","cwl_change_events","cwl_stat_collector_status"]]];
 const areaRows=tables=>AREAS.map(([label,keys])=>[label,Object.entries(tables).reduce((n,[k,v])=>n+(keys.some(x=>k.split(".")[1].startsWith(x))?v:0),0)]).filter(x=>x[1]);
+// Sammelprotokolle, die die Abfrage nicht mitnimmt: LIVE-Gesamtzahl aus der Datei minus enthaltene Zeilen.
+const omittedRows=tag=>{const c=state.mirrorPayload?.clans?.find(c=>String(c.tag).toUpperCase()===tag);
+ return Object.entries(c?.sourceRows||{}).reduce((n,[k,v])=>n+Math.max(0,v-(c.tables?.[k]?.length||0)),0)};
 function mirrorTab(root){
  root.append(el("h3",{},"LIVE-Stand als private Kopie"),el("p",{},"Kopiert deinen Live-Clan einmalig in einen privaten Testclan. Nur in eine Richtung: Nichts gelangt zurück zu Live, und hier wird nichts weiter gesammelt."));
  if(state.mirrors===null){root.append(el("p",{class:"lab-meta"},"Der Spiegel ist in der Test-Datenbank noch nicht eingerichtet (Migration 0013)."));return}
@@ -179,11 +193,12 @@ function mirrorTab(root){
   root.append(el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(p.sourceCreatedAt)}`));
   for(const c of p.clans)root.append(el("div",{class:"lab-scn"},el("b",{},`${c.name} (${c.tag})`),
    el("table",{},...areaRows(c.tables).map(([l,n])=>el("tr",{},el("td",{},l),el("td",{},n.toLocaleString("de-DE"))))),
+   omittedRows(c.tag)?el("p",{class:"lab-meta","data-mirror":"omitted"},`${omittedRows(c.tag).toLocaleString("de-DE")} Zeilen Sammelprotokolle bleiben in LIVE. Anzeige und Wertung sind dieselben. Nur für die Prüfung „Datenabdeckung“ eines jetzt noch laufenden Events nach dessen Ende neu spiegeln.`):null,
    c.existing?el("p",{class:"lab-meta"},`Ersetzt den Spiegel mit Live-Stand vom ${fmt(c.existing.sourceCreatedAt)}${c.existing.changed?". Dort wurden in TEST Daten geändert.":"."}`):null,
    c.unknown.length?el("p",{class:"msg err"},"Diese Datei enthält Daten, die TEST noch nicht kennt: "+c.unknown.join(", ")):null));
   if(changed)root.append(el("label",{},el("input",{type:"checkbox","data-mirror":"discard",checked:state.mirrorDiscard?"":null,onchange:e=>{state.mirrorDiscard=e.target.checked;render()}}),el("span",{},"Meine Änderungen im bisherigen Spiegel verwerfen")));
   root.append(el("div",{class:"row"},el("button",{class:"primary","data-mirror":"apply",disabled:blocked||changed&&!state.mirrorDiscard?"":null,onclick:()=>run(async()=>{
-   const r=await rpc("cwl_lab_mirror_apply",{p_payload:state.mirrorPayload,p_confirm:"SPIEGELN",p_discard_changes:!!state.mirrorDiscard});
+   const r=await rpc("cwl_lab_mirror_upload_apply",{p_upload:state.mirrorUpload,p_confirm:"SPIEGELN",p_discard_changes:!!state.mirrorDiscard});
    state.mirrorPreview=state.mirrorPayload=null;
    // Kein automatischer Clash-Abgleich im Spiegel: TEST sammelt nichts nach.
    for(const c of r.clans)try{localStorage.setItem("cwl_auto_roster_"+c.clanId,"off")}catch{}

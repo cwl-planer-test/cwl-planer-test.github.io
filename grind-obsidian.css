@@ -145,3 +145,10 @@ body{background:radial-gradient(ellipse at 68% -14%,#b77a0013,transparent 42%),v
  .main-layout .overview .ticket-break { grid-area:1/2; flex-wrap:wrap; gap:4px }
  .main-layout .overview .ticket-panel .primary { grid-area:1/3; min-height:44px; padding:8px 10px }
 }
+
+.grind-invite,.grind-stars{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.grind-invite{margin-top:16px;padding-top:16px;border-top:1px solid #ffffff24}
+.grind-invite strong{text-align:center;width:100%;margin-bottom:6px}
+.grind-stars{flex-wrap:nowrap;gap:4px;margin:12px 0}
+.grind-stars button.quiet{min-width:0;width:46px;min-height:46px;padding:0;font-size:26px;color:#96969e}
+.grind-stars button.quiet.filled{color:#ffd75a;background:#ffca2417}
