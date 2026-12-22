@@ -1,14 +1,14 @@
 -- LIVE-Spiegel: reiner LESE-Export (erzeugt von scripts/staging/mirror/build.cjs aus tables.cjs, nicht von Hand ändern).
 -- Führt NUR der Clanbesitzer selbst im SQL-Editor des Live-Projekts aus. Eine einzige SELECT-Anweisung: ändert nichts.
--- Vorher in der Zeile "wanted" je Clan den Clan-Tag und die eigene Anmelde-E-Mail eintragen. Exportiert werden nur
--- Clans, die diesem Konto gehören (gleiche Tags anderer Konten bleiben außen vor). Gibt es davon mehrere mit demselben
+-- Vorher in der Zeile "wanted" den Clan-Tag (oder * für alle eigenen Clans) und die eigene Anmelde-E-Mail eintragen; das
+-- TEST-Labor setzt beides beim Kopieren ein. Exportiert werden nur Clans, die diesem Konto gehören (gleiche Tags anderer Konten bleiben außen vor). Gibt es davon mehrere mit demselben
 -- Tag (z. B. einen Ersatzclan), zählt der mit den meisten Kriegen. Ergebnis als JSON oder CSV speichern und NUR auf der
 -- Testseite im TEST-Labor hochladen. Nicht in Chats, Tickets oder das Repository legen (private Clandaten).
 -- Nicht enthalten: Konten, E-Mail-Adressen, Mitgliedschaften, Einladungen, Sperren, Tokens, Problemmeldungen.
 with wanted(tag, owner_email) as (values ('#DEIN_CLANTAG', 'DEINE_LOGIN_EMAIL')),
 clans as (
  select distinct on (upper(c.clash_tag)) c.id, c.name, c.clash_tag from public.cwl_clans c
- join wanted w on upper(c.clash_tag) = upper(w.tag)
+ join wanted w on c.clash_tag is not null and (w.tag = '*' or upper(c.clash_tag) = upper(w.tag))
  join auth.users u on u.id = c.owner_user_id and lower(u.email) = lower(w.owner_email)
  order by upper(c.clash_tag), (select count(*) from public.cwl_stat_wars s where s.clan_id = c.id) desc, c.created_at, c.id
 ),

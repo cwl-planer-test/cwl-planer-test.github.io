@@ -24,7 +24,8 @@ const css=`#cwl-lab-panel{position:fixed;inset:0;z-index:2147483000;overflow:aut
 .cwl-lab button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-raised);color:inherit;font:inherit}
 .cwl-lab button.primary{background:#25405c;border-color:var(--lab-accent);font-weight:700}
 .cwl-lab button.danger{background:var(--lab-bad);border-color:#b91c1c}.cwl-lab button[disabled]{opacity:.45}
-.cwl-lab input[type=text]{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-panel);color:inherit;padding:0 10px;font:inherit}
+.cwl-lab a{color:var(--lab-accent);min-height:44px;display:inline-flex;align-items:center}.cwl-lab textarea{width:100%;min-width:0}
+.cwl-lab input[type=email],.cwl-lab input[type=text]{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-panel);color:inherit;padding:0 10px;font:inherit}
 .cwl-lab label{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;padding:8px 0;min-width:0}
 .cwl-lab input[type=file]{min-width:0;max-width:100%;width:100%;font:inherit}
 .cwl-lab table{width:100%;border-collapse:collapse;font-size:13px}.cwl-lab td{padding:3px 4px;border-bottom:1px solid var(--lab-line)}
@@ -117,7 +118,24 @@ async function buildScenario(name){
  if(!state.err){const bad=(state.simLog||[]).filter(r=>r.written&&/^abgelehnt/.test(r.written));
   state.msg=bad.length?`Szenario unvollständig: ${bad.length} Schritt(e) abgelehnt.`:`Szenario „${simMod.SCENARIOS[name].title}“ aufgebaut (${state.simLog.length} Schritte, ${state.simState?.rows??0} gespeicherte Zeilen).`;state.err=bad.length>0}
  state.tab="sim"}
-// LIVE-Spiegel: Datei aus scripts/staging/mirror/live-export.sql (JSON oder CSV aus dem SQL-Editor).
+// Fertige LIVE-Abfrage: E-Mail und (optional) Clan-Tags nur im Browser einsetzen. Ohne Tags: alle eigenen Clans.
+export function buildMirrorQuery(sql,mail,tags){
+ const q=v=>"'"+String(v).trim().replaceAll("'","''")+"'";
+ const list=String(tags||"").split(/[\s,;]+/).filter(Boolean).map(t=>"#"+t.replace(/^#+/,"").toUpperCase());
+ const rows=(list.length?list:["*"]).map(t=>`(${q(t)}, ${q(mail)})`).join(", "),slot="values ('#DEIN_CLANTAG', 'DEINE_LOGIN_EMAIL')";
+ if(!sql.includes(slot))throw Error("Die Abfrage hat ein unerwartetes Format.");
+ return sql.replace(slot,()=>"values "+rows)}
+async function previewMirror(text){
+ state.mirrorPreview=null;const payload=parseMirrorFile(text);
+ state.mirrorPreview=await rpc("cwl_lab_mirror_preview",{p_payload:payload});state.mirrorPayload=payload;state.mirrorDiscard=false;state.msg="";state.err=false}
+function copyMirrorQuery(){
+ const mail=(state.mirrorMail||"").trim(),fail=m=>{state.msg=m;state.err=true;render()};
+ if(!/^[^\s@]+@[^\s@]+$/.test(mail))return fail("Bitte die E-Mail eintragen, mit der du dich in der LIVE-App anmeldest.");
+ if(!state.mirrorSql)return fail("Die Abfrage wird noch geladen. Bitte gleich noch einmal tippen.");
+ const query=buildMirrorQuery(state.mirrorSql,mail,state.mirrorTags);
+ const manual=()=>{state.mirrorQuery=query;fail("Kopieren ging nicht. Bitte die Abfrage unten markieren und kopieren.")};
+ try{navigator.clipboard.writeText(query).then(()=>{state.mirrorQuery=null;state.msg="Abfrage kopiert. Weiter mit Schritt 2.";state.err=false;render()},manual)}catch{manual()}}
+// LIVE-Spiegel: Ergebnis aus scripts/staging/mirror/live-export.sql (JSON oder CSV aus dem SQL-Editor).
 export function parseMirrorFile(text){
  let t=String(text).replace(/^\uFEFF/,"").trim();
  if(/^"?mirror"?\r?\n/.test(t)){t=t.slice(t.indexOf("\n")+1).trim();if(t.startsWith('"'))t=t.slice(1,-1).replaceAll('""','"')}
@@ -134,10 +152,22 @@ const areaRows=tables=>AREAS.map(([label,keys])=>[label,Object.entries(tables).r
 function mirrorTab(root){
  root.append(el("h3",{},"LIVE-Stand als private Kopie"),el("p",{},"Kopiert deinen Live-Clan einmalig in einen privaten Testclan. Nur in eine Richtung: Nichts gelangt zurück zu Live, und hier wird nichts weiter gesammelt."));
  if(state.mirrors===null){root.append(el("p",{class:"lab-meta"},"Der Spiegel ist in der Test-Datenbank noch nicht eingerichtet (Migration 0013)."));return}
- root.append(el("ol",{},el("li",{},"Im Live-Projekt die Lese-Abfrage ",el("a",{href:"./live-export.sql",download:"live-export.sql"},"live-export.sql")," mit deinem Clan-Tag und deiner Anmelde-E-Mail ausführen."),
-  el("li",{},"Ergebnis als JSON speichern. Es enthält private Clandaten: nicht weitergeben."),el("li",{},"Hier auswählen, Übersicht prüfen, laden.")));
- root.append(el("label",{},el("span",{},"Spiegel-Datei"),el("input",{type:"file",accept:".json,.csv,application/json,text/csv","data-mirror":"file",onchange:e=>{const f=e.target.files?.[0];if(!f)return;
-  run(async()=>{state.mirrorPreview=null;const payload=parseMirrorFile(await f.text());state.mirrorPreview=await rpc("cwl_lab_mirror_preview",{p_payload:payload});state.mirrorPayload=payload;state.mirrorDiscard=false;state.msg="";state.err=false})}})));
+ if(state.mirrorSql===undefined){state.mirrorSql=null;fetch("./live-export.sql",{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(Error())).then(t=>{state.mirrorSql=t}).catch(()=>{state.mirrorSql=undefined})}
+ root.append(el("div",{class:"lab-scn"},el("b",{},"1 · Abfrage kopieren"),
+  el("label",{},el("span",{},"Deine E-Mail in der LIVE-App"),el("input",{type:"email","data-mirror":"mail",autocomplete:"email",value:state.mirrorMail||"",oninput:e=>{state.mirrorMail=e.target.value}})),
+  el("details",{},el("summary",{},"Nur bestimmte Clans (sonst alle deine)"),el("input",{type:"text","data-mirror":"tags","aria-label":"Clan-Tags, durch Komma getrennt",placeholder:"#TAG1, #TAG2",value:state.mirrorTags||"",oninput:e=>{state.mirrorTags=e.target.value}})),
+  el("div",{class:"row"},el("button",{class:"primary","data-mirror":"copy",onclick:copyMirrorQuery},"Abfrage kopieren"),el("a",{href:"./live-export.sql",download:"live-export.sql"},"als Datei")),
+  el("p",{class:"lab-meta"},"Deine E-Mail bleibt in diesem Browser. Die Abfrage liest nur und ändert in LIVE nichts."),
+  state.mirrorQuery?el("textarea",{readonly:"",rows:"5","aria-label":"LIVE-Abfrage","data-mirror":"query"},state.mirrorQuery):null),
+  el("div",{class:"lab-scn"},el("b",{},"2 · In LIVE ausführen"),
+  el("p",{class:"lab-see"},"SQL-Editor öffnen, das Projekt deiner LIVE-App wählen, einfügen, „Run“. Beim Ergebnis „Export“, dann „Copy as JSON“."),
+  el("div",{class:"row"},el("a",{href:"https://supabase.com/dashboard/project/_/sql/new",target:"_blank",rel:"noopener noreferrer","data-mirror":"editor"},"SQL-Editor öffnen"))),
+  el("div",{class:"lab-scn"},el("b",{},"3 · Hier laden"),
+  el("div",{class:"row"},el("button",{class:"primary","data-mirror":"paste",onclick:()=>run(async()=>{let text;
+   try{text=await navigator.clipboard.readText()}catch{throw Error("Die Zwischenablage ließ sich nicht lesen. Bitte erneut tippen und „Einfügen“ erlauben, oder die Datei wählen.")}
+   await previewMirror(text)})},"Aus der Zwischenablage laden")),
+  el("label",{},el("span",{},"Oder gespeicherte Datei (JSON, CSV)"),el("input",{type:"file",accept:".json,.csv,application/json,text/csv","data-mirror":"file",onchange:e=>{const f=e.target.files?.[0];if(!f)return;
+  run(async()=>{await previewMirror(await f.text())})}}))));
  const p=state.mirrorPreview;
  if(p){const blocked=p.clans.some(c=>c.unknown.length),changed=p.clans.some(c=>c.existing?.changed);
   root.append(el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(p.sourceCreatedAt)}`));
