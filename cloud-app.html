@@ -23,6 +23,53 @@ try{
 }catch(e){/* New users and inaccessible storage retain Arena/Gold. */}
 </script>
 <script>
+/* Neue Oberfläche (App-Shell): Die Wahl fällt vor dem ersten sichtbaren Bild, damit die bisherige Oberfläche nicht kurz erscheint.
+   Nur auf der TEST-Seite und lokalen Hosts. Auf der TEST-Seite ist sie Standard und ?shell=0 gilt nur für den jeweiligen Aufruf (nichts wird gemerkt),
+   lokal schaltet ?shell=1 sie in diesem Browser ein und ?shell=0 wieder aus. Login-, Passwort-Reset- und Einladungslinks laden sie nie.
+   Vor einem Release auf LIVE wird die Host-Begrenzung bewusst aufgehoben (Release-Gate in der Matrix, Abschnitt 9). */
+(()=>{
+ const KEY="cwl_shell_ui_v1",host=location.hostname;
+ if(!(["cwl-planer-test.github.io","localhost","127.0.0.1","[::1]",""].includes(host)||location.protocol==="file:"))return;
+ const params=new URLSearchParams(location.search),p=params.get("shell"),testSite=host==="cwl-planer-test.github.io";
+ let on=testSite;
+ try{
+  // A stored "0" on TEST came from the old sign-in link and must not keep a device on the previous interface.
+  if(testSite){if(localStorage.getItem(KEY)==="0")localStorage.removeItem(KEY)}
+  else{if(p==="1")localStorage.setItem(KEY,"1");else if(p==="0")localStorage.removeItem(KEY);on=localStorage.getItem(KEY)==="1"}
+ }catch{}
+ if(p==="0")on=false;else if(p==="1")on=true;
+ if(!on)return;
+ if(/(^|[#&?])(type=(recovery|invite|signup|magiclink)|access_token=|refresh_token=)/.test(location.hash)||["recovery","invite","signup","magiclink"].includes(params.get("type"))||params.has("invite"))return;
+ const root=document.documentElement;
+ let light=false;
+ try{
+  const mode=JSON.parse(localStorage.getItem("cwl_planer_ui_v2")||"null")?.mode||{light:"light",cyberlight:"light",system:"system"}[JSON.parse(localStorage.getItem("cwl_planer_ui_v1")||"null")?.theme]||"dark";
+  light=mode==="light"||(mode==="system"&&!matchMedia("(prefers-color-scheme: dark)").matches);
+ }catch{}
+ root.classList.add("shell-boot");if(light)root.classList.add("shell-boot-light");
+ // A hanging load never switches designs by itself: it offers retry and the previous interface.
+ const slow=setTimeout(()=>root.classList.add("shell-boot-slow"),12000);
+ window.CWLShellBoot={done(){clearTimeout(slow);root.classList.remove("shell-boot","shell-boot-light","shell-boot-slow")}};
+ document.addEventListener("click",event=>{
+  if(event.target?.id==="shellBootRetry")location.reload();
+  else if(event.target?.id==="shellBootLegacy"){const next=new URL(location.href);next.searchParams.set("shell","0");location.replace(next.href)}
+ });
+})();
+</script>
+<style id="shell-boot-style">
+#shellBoot{display:none}
+html.shell-boot body{background:#090909}
+html.shell-boot body>.app,html.shell-boot body>nav.bottomnav{visibility:hidden}
+html.shell-boot #shellBoot{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#090909;color:#fafafa;font:14px system-ui,sans-serif}
+html.shell-boot-light #shellBoot,html.shell-boot.shell-boot-light body{background:#f5f2ea;color:#1c1a17}
+#shellBoot>div{display:none;flex-direction:column;align-items:center;gap:10px}
+html.shell-boot-slow #shellBoot>div{display:flex}
+#shellBoot button{min-height:44px;padding:0 18px;border:1px solid #8a8a90;border-radius:10px;background:transparent;color:inherit;font:600 14px system-ui,sans-serif}
+/* The start screen of a cloud start or clan switch wears the new design too. */
+html.shell-boot .cloud-startup-splash,html[data-shell="on"] .cloud-startup-splash{--bg:#090909;--text:#fafafa;--muted:#a3a3a8;--line:#29292b;--primary:#ffbf00}
+html.shell-boot-light .cloud-startup-splash,html[data-shell="on"][data-theme="light"] .cloud-startup-splash{--bg:#f5f2ea;--text:#1c1a17;--muted:#625d52;--line:#e1dccd;--primary:#8a6500}
+</style>
+<script>
 // One visual gate on a cold start: the legacy guest screen must not flash
 // before Cloud auth, saved clan and the first Clash status have been checked.
 // Never strand the user if a network dependency cannot initialize.
@@ -4388,6 +4435,11 @@ html[data-theme] #view-more .more-menu{max-width:900px}
  <span>Dein Clan wird geladen …</span>
  <button id="cloudStartupRetry" type="button" hidden>Erneut laden</button>
 </div>
+<div id="shellBoot" role="status">
+ <strong>CWL Planer</strong>
+ <span>Wird geöffnet …</span>
+ <div><span>Das dauert länger als gewohnt.</span><button id="shellBootRetry" type="button">Erneut laden</button><button id="shellBootLegacy" type="button">Bisherige Ansicht öffnen</button></div>
+</div>
 <div class="app">
 <div class="topbar">
   <div class="toprow">
@@ -8129,6 +8181,7 @@ window.CWLLegacy={
   manage:async()=>{{const g=shellGate();if(g)return{ok:false,reason:g}}
    if(planManageModel().hidden)return{ok:false,reason:"managed_by_clash"};
    const done=await handleCwlManage();return done===true?{ok:true,draft:shellDraft()}:{ok:false,reason:"cancelled"}},
+  copyFullPlan:()=>{if(!lastPlan?.dayPlans?.length)return{ok:false,reason:"unavailable"};copyText(buildFullPlanText(),"Gesamter CWL-Plan kopiert ✓");return{ok:true}},
   copyChanges:day=>{const d=Number(day)-1;if(!Number.isInteger(d)||d<1||d>=state.config.days||!lastPlan?.dayPlans?.[d])return{ok:false,reason:"invalid_value"};
    copyChanges(d);return{ok:true}},
   setMetric:value=>{if(!window.CWLCloud?.active)return{ok:false,reason:"not_cloud"};if(!["combined","current-cwl"].includes(value))return{ok:false,reason:"invalid_value"};
@@ -8425,43 +8478,36 @@ window.CWLLegacy={
 </script>
 <script type="module" src="./cloud-sync.mjs?v=1.74.0"></script>
 <script>
-/* Neue Oberfläche (App-Shell): nur auf der TEST-Seite und lokalen Hosts. Auf der TEST-Seite ist sie Standard, lokal nur auf ausdrücklichen Schalter; überall bleibt die bestehende Oberfläche der Rückfall.
-   ?shell=1 schaltet sie in diesem Browser ein, ?shell=0 wieder aus (auf der TEST-Seite bleibt „aus“ gemerkt). Rückfall: Schalter aus oder Laden/Starten schlägt fehl,
-   dann bleibt diese Oberfläche unverändert sichtbar. Login-, Passwort-Reset- und Einladungslinks laden sie nie.
-   Daten liefert window.CWLShellSource, sonst die Quelle aus dem bestehenden Profil (Vertrag: docs/APP_SHELL_INTEGRATION_PLAN.md, Abschnitt 6b).
-   Vor einem Release auf LIVE wird die Host-Begrenzung bewusst aufgehoben (Release-Gate in der Matrix, Abschnitt 9). */
+/* Neue Oberfläche (App-Shell): lädt, wenn die Entscheidung am Seitenanfang (window.CWLShellBoot) dafür gefallen ist. Rückfall: Laden oder Starten schlägt fehl,
+   dann bleibt die bestehende Oberfläche unverändert sichtbar. Daten liefert window.CWLShellSource, sonst die Quelle aus dem bestehenden Profil
+   (Vertrag: docs/APP_SHELL_INTEGRATION_PLAN.md, Abschnitt 6b). */
 (()=>{
- const KEY="cwl_shell_ui_v1";
- const host=location.hostname;
- if(!(["cwl-planer-test.github.io","localhost","127.0.0.1","[::1]",""].includes(host)||location.protocol==="file:"))return;
+ const boot=window.CWLShellBoot;
+ if(!boot)return;
  const params=new URLSearchParams(location.search);
- const testSite=host==="cwl-planer-test.github.io";
- try{const p=params.get("shell");if(p==="1")localStorage.setItem(KEY,"1");else if(p==="0"){if(testSite)localStorage.setItem(KEY,"0");else localStorage.removeItem(KEY)}}catch{}
- let on=testSite;try{const v=localStorage.getItem(KEY);on=v==="1"||(testSite&&v!=="0")}catch{}
- if(!on)return;
- if(/(^|[#&?])(type=(recovery|invite|signup|magiclink)|access_token=|refresh_token=)/.test(location.hash)||["recovery","invite","signup","magiclink"].includes(params.get("type"))||params.has("invite"))return;
  (async()=>{
   const root=document.createElement("div");root.id="app-shell-root";
   const links=[];
   try{
-   await Promise.all(["shell-tokens.css","shell-components.css"].map(f=>new Promise((ok,fail)=>{
+   const styles=["shell-tokens.css","shell-components.css"].map(f=>new Promise((ok,fail)=>{
     const l=document.createElement("link");l.rel="stylesheet";l.href="./"+f+"?v=1.74.0";l.onload=ok;l.onerror=()=>fail(new Error(f));
     document.head.append(l);links.push(l);
-   })));
-   const m=await import("./shell-app.mjs?v=1.74.0");
+   }));
+   const [m,legacySource]=await Promise.all([import("./shell-app.mjs?v=1.74.0"),window.CWLShellSource?null:import("./shell-legacy-source.mjs?v=1.74.0"),...styles]);
    // Only the app frame and the bottom bar are hidden: the dialogs of the existing app (modals, confirmations, toast, login overlay) stay usable on top of the shell.
    const legacy=[...document.querySelectorAll("body > .app, body > nav.bottomnav")];
    document.body.append(root);
-   const src=window.CWLShellSource||(await import("./shell-legacy-source.mjs?v=1.74.0")).createLegacySource(window);
+   const src=window.CWLShellSource||legacySource.createLegacySource(window);
    await m.mountPlanner(root,{source:src,expose:params.has("shelldebug")});
    for(const e of legacy)e.style.display="none";
    document.documentElement.dataset.shell="on";
   }catch(error){
-   // Undo only what this attempt added (its root and links; the shell removes its own toast host); the existing UI was never hidden before a successful mount.
+   // Undo only what this attempt added (its root and links; the shell removes its own toast host); the existing UI was never hidden with display:none before a successful mount.
    root.remove();
    links.forEach(l=>l.remove());delete document.documentElement.dataset.shell;
    console.warn("Neue Oberfläche nicht geladen, die bestehende bleibt aktiv:",error);
   }
+  boot.done();
  })();
 })();
 </script>

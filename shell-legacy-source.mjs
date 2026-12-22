@@ -490,6 +490,8 @@ export function createLegacySource(win = globalThis) {
     planTools: {
       manage: () => win.CWLLegacy?.commands?.plan?.manage?.() ?? Promise.resolve({ ok: false, reason: "unavailable" }),
       copyChanges: day => win.CWLLegacy?.commands?.plan?.copyChanges?.(day) ?? { ok: false, reason: "unavailable" },
+      // the same detailed text as "Gesamtplan kopieren" of the existing page (statuses, changes, numbered lineups)
+      copyFullPlan: () => win.CWLLegacy?.commands?.plan?.copyFullPlan?.() ?? { ok: false, reason: "unavailable" },
       setMetric: value => win.CWLLegacy?.commands?.plan?.setMetric?.(value) ?? { ok: false, reason: "unavailable" },
       setDayView: mode => win.CWLLegacy?.commands?.plan?.setDayView?.(mode) ?? { ok: false, reason: "unavailable" },
       refreshLive: () => win.CWLLegacy?.commands?.plan?.refreshLive?.() ?? Promise.resolve({ ok: false, reason: "unavailable" }),

@@ -134,6 +134,8 @@ export async function mountPlanner(root, opts = {}) {
       return promise;
     },
     openAuth() {
+      // The account page has its own sign-in form; leaving for the previous interface is only needed without it.
+      if (source.account) { ctx.navigate("clan-konto"); return; }
       const body = h("div", { class: "pl-stack" }, h("p", { text: "Mit Konto speicherst du Pläne, planst gemeinsam und nutzt private Statistik." }),
         h("ol", { class: "pl-steps" }, ...["Anmelden oder registrieren.", "Deinen Clan verbinden.", "Dein Gast-Entwurf bleibt in diesem Browser. Er wird nicht automatisch in dein Konto übernommen.", "Bestehende Cloud-Clans werden nie überschrieben."].map(t => h("li", {}, h("span", { text: t })))),
         h("div", { class: "pl-actions" }, h("a", { class: "pl-btn primary", href: EXISTING_APP_URL, "data-key": "auth-go" }, icon("user"), h("span", { text: "Zur Anmeldung" })), button("Später", { variant: "quiet", onClick: () => dlg.close(), key: "auth-later" })));
@@ -141,6 +143,7 @@ export async function mountPlanner(root, opts = {}) {
     },
     scanLegacyLocal() { store.set(s => ({ legacy: { ...s.legacy, result: inspectLegacyLocal(legacyStorage), fileName: "Dieser Browser" } })); },
     openConnectClan() {
+      if (source.account?.model().signedIn) { ctx.navigate("clan-konto"); return; }
       const s = store.get();
       if (s.role === "guest" || !s.clan) { ctx.navigate("plan"); if (s.clan) ctx.confirmResetGuest(); return; } // lookup form lives in the onboarding
       const dlg = openDialog({ title: "Weiteren Clan verbinden", body: h("div", { class: "pl-stack" },

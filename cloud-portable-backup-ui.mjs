@@ -377,7 +377,7 @@ export function createCloudPortableBackupUI({
    rows.forEach((r,i)=>{
     const source=file.clans[i];
     detail.append(create("p",null,source.name+" → "+
-     (owned(x).find(c=>c.id===mapping[source.source_clan_id])?.name||"")+
+     (owned(ownerContext()).find(c=>c.id===mapping[source.source_clan_id])?.name||"")+
      ": "+r.source_rows+" "+t().fileRows+", "+
      r.source_locked_days+" "+t().played+", "+
      r.source_archive_rows+" "+t().archives));

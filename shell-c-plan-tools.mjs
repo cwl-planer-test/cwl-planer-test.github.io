@@ -63,6 +63,13 @@ export function copyChangesButton(ctx, day) {
   return button(state.planTools.apiLinked ? "Plan-Rotation kopieren (ohne Clash)" : "Wechseltext kopieren", { iconName: "share", key: "copy-changes:" + day, onClick: () => say(ctx, api.copyChanges(day)) });
 }
 
+/** "Gesamtplan kopieren": the existing app's own text where there is one; a guest draft or preview uses the plain export. */
+export function copyFullPlan(ctx, fallbackText) {
+  const api = ctx.source.planTools;
+  if (api?.copyFullPlan && ctx.state.planTools) return say(ctx, api.copyFullPlan());
+  return ctx.copyText(fallbackText());
+}
+
 /** ⓘ of a day card. */
 export function whyButton(ctx, day) {
   if (!ctx.source.planTools || !ctx.state.planTools) return null;

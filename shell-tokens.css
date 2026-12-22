@@ -81,7 +81,7 @@
    (see .pl-split in components.css); it never stretches single text columns. */
 @media (min-width: 700px) { :root { --pl-gap: 18px; --pl-pad: 22px; } }
 @media (min-width: 1000px) { :root { --pl-header-h: 70px; --pl-pad: 28px; } }
-@media (min-width: 1900px) { :root { --pl-content-max: 1560px; --pl-pad: 36px; font-size: 16px; } }
+@media (min-width: 1900px) { :root { --pl-content-max: 1560px; --pl-pad: 26px; font-size: 16px; } }
 @media (min-width: 2500px) { :root { --pl-content-max: 1960px; font-size: 17px; } }
 
 /* Motion is decoration. Reduced motion (OS) or data-motion="off" removes it completely. */
