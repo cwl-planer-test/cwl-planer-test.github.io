@@ -40,6 +40,22 @@
   {
    "name": "0010_sim_profile.sql",
    "sha256": "6933fc0c65617fef2a467344f1f60722b68057c4dcb72ceca63bc5a91018c484"
+  },
+  {
+   "name": "0011_clashperk_import_timeout.sql",
+   "sha256": "fe9936b818f37a0862ee4562d186f7000d8646d882fe41d6272a33a799c7b261"
+  },
+  {
+   "name": "0012_portable_restore_unused_plan.sql",
+   "sha256": "c3d07b450cc24a6415ccc3cbb26831848dad3187e7adfcd56913b112f0e5c843"
+  },
+  {
+   "name": "0013_live_mirror.sql",
+   "sha256": "839669855ed77f2397cad65ef31cbe3adbf98eb2a3a8ce4f5344025d36d1e842"
+  },
+  {
+   "name": "0014_grind_games_gaps.sql",
+   "sha256": "d0aad12af1e8cd5823fb8b547a336b6becf9da3894e69d92351d1f42a611a2e1"
   }
  ]
 }
