@@ -56,6 +56,14 @@
   {
    "name": "0014_grind_games_gaps.sql",
    "sha256": "d0aad12af1e8cd5823fb8b547a336b6becf9da3894e69d92351d1f42a611a2e1"
+  },
+  {
+   "name": "0015_portable_restore_proposals.sql",
+   "sha256": "a84888364940f593e5cd640b606951cb6408271487d088f4bcaff7b2fd348dc4"
+  },
+  {
+   "name": "0016_live_mirror_proposals.sql",
+   "sha256": "7b776e4e4b3609b941daf45336a9c9481ce9f1c14512628804bfd8474a4ebfd6"
   }
  ]
 }
