@@ -64,6 +64,10 @@
   {
    "name": "0016_live_mirror_proposals.sql",
    "sha256": "7b776e4e4b3609b941daf45336a9c9481ce9f1c14512628804bfd8474a4ebfd6"
+  },
+  {
+   "name": "0017_live_mirror_chunks.sql",
+   "sha256": "482d357a1b5b342df431a5e921494c80bf3616d130bb0f9f2b1aace8077092bf"
   }
  ]
 }
