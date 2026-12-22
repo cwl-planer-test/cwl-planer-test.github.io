@@ -7,7 +7,7 @@ import { createShell, renderMehr } from "./shell-shell.mjs?v=1.74.0";
 import { parseHash, buildNavigation, NAV_MODES, resolveVariant, EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
 import { openDialog, button, enableSpotlight, iconButton } from "./shell-c-ui.mjs?v=1.74.0";
 import { STORAGE_NOTICE } from "./shell-c-guest-notice.mjs?v=1.74.0";
-import { topicsForContext, topicsFor, topicById } from "./shell-help-content.mjs?v=1.74.0";
+import { topicsForContext, topicsFor, topicById, forRole } from "./shell-help-content.mjs?v=1.74.0";
 import { createEmptySource, assertSource } from "./shell-source.mjs?v=1.74.0";
 import { installRegistry, createExtensionHost } from "./shell-extensions.mjs?v=1.74.0";
 import { manualRefreshPolicy, sameAutoRosterScope } from "./shell-data-status.mjs?v=1.74.0";
@@ -153,7 +153,7 @@ export async function mountPlanner(root, opts = {}) {
     },
     async openHelpContext(route) {
       const { contextHelpBody } = await import("./shell-v-hilfe.mjs?v=1.74.0");
-      const dlg = openDialog({ title: "Hilfe zu dieser Ansicht", body: contextHelpBody(topicsForContext(route, topicsFor(source)), () => { dlg.close(); ctx.navigate("hilfe"); }) });
+      const dlg = openDialog({ title: "Hilfe zu dieser Ansicht", body: contextHelpBody(topicsForContext(route, topicsFor(source)).filter(t => t.id !== "start-guest" || store.get().role === "guest"), () => { dlg.close(); ctx.navigate("hilfe"); }) });
     },
     openHelpTopic(id) { store.set(s => ({ help: { ...s.help, topic: id, query: "" } })); ctx.navigate("hilfe"); },
     async openReport() {

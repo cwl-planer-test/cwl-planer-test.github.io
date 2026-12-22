@@ -30,7 +30,8 @@ export function overviewView(evidence) {
   return {
     tiles: [tile(m.summaries[0], "Clankriege", "Kriege"), tile(m.summaries[1], "CWL", "Kriegstage")],
     series: m.series,
-    focus: m.focus.map(({ p, label, value }) => ({ tag: p.tag, name: p.name, label, value })),
+    // Where a focus entry leads: Ranked rows to the Ranked tab of the profile, form to its form, otherwise the overview.
+    focus: m.focus.map(({ p, label, value }) => ({ tag: p.tag, name: p.name, label, value, entry: p.row ? "ranked" : label.startsWith("Form") ? "form" : "overview" })),
   };
 }
 

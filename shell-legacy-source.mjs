@@ -372,6 +372,9 @@ export function createLegacySource(win = globalThis) {
       /** Current Ranked row of a player (profile tab "Ranked") and "Turnier & Kampflog" (opens the Ranked tournament of that row). */
       rankedRow: tag => win.CWLCloudStats?.rankedRow?.(tag) ?? Promise.resolve(null),
       openRankedPlayer: row => win.CWLCloudStats?.openRankedPlayer?.(row),
+      overviewRanked: () => win.CWLCloudStats?.overviewRanked?.() ?? null,
+      overviewRankedWeek: week => win.CWLCloudStats?.overviewRankedWeek?.(week),
+      overviewRankedHonor: () => win.CWLCloudStats?.overviewRankedHonor?.() ?? null,
       /** All current Ranked rows of the clan (Ranked duel of the comparison): {ok, rows} or {ok:false}. */
       rankedRows: () => win.CWLCloudStats?.rankedRows?.() ?? Promise.resolve({ ok: false }),
     },
@@ -499,6 +502,8 @@ export function createLegacySource(win = globalThis) {
       whyWhatIf: (day, id, status) => (win.CWLLegacy?.getWhyWhatIf?.(day, id, status) ?? []).filter(i => i && ["line", "heading", "foot"].includes(i.kind)).map(i => ({ kind: i.kind, text: String(i.text ?? ""), conflict: i.conflict === true })),
     },
     /** Roster tools of the Kader page: add, many, import, template, selection tools (local lists), remove, display sort/metric; same functions as the buttons of the existing page. */
+    // Set by a build for a special environment (the test site); the live app has none.
+    environmentNotice: () => win.CWLEnvironmentNotice || null,
     members: {
       add: name => win.CWLLegacy?.commands?.members?.add?.(name) ?? Promise.resolve({ ok: false, reason: "unavailable" }),
       addMany: text => win.CWLLegacy?.commands?.members?.addMany?.(text) ?? Promise.resolve({ ok: false, reason: "unavailable" }),

@@ -70,7 +70,10 @@ export function statChart(series, { height = 150, metric = null, title = "Dreier
   };
   svg.addEventListener("click", e => { const c = e.target.closest?.("circle[data-note]"); if (c) show(c); });
   svg.addEventListener("keydown", e => { if (["Enter", " "].includes(e.key) && e.target.matches?.("circle[data-note]")) { e.preventDefault(); show(e.target); } });
-  wrap.append(svg, h("div", { class: "pl-legend" }, geo.map((g, i) => h("span", { class: "pl-legend-item" }, h("i", { style: `background:${COLORS[i % 2]}` }), `${g.label} · ${g.known}/${g.total}`)), h("span", { class: "pl-legend-item", "data-key": "chart-scale", text: "Skala bis " + format(high) }),
+  // Time marks under the curve: first and last war of the period (the period comparison names its days in the legend instead).
+  const times = relative ? [] : series.flatMap(s => s.values.map(v => v.actual ?? v.t)).filter(Number.isFinite).sort((a, b) => a - b);
+  const marks = times.length && date(times[0]) !== date(times[times.length - 1]) ? h("div", { class: "pl-chart-x", "data-key": "chart-x" }, h("span", { text: date(times[0]) }), h("span", { text: date(times[times.length - 1]) })) : null;
+  wrap.append(svg, ...(marks ? [marks] : []), h("div", { class: "pl-legend" }, geo.map((g, i) => h("span", { class: "pl-legend-item" }, h("i", { style: `background:${COLORS[i % 2]}` }), `${g.label} · ${g.known}/${g.total}`)), h("span", { class: "pl-legend-item", "data-key": "chart-scale", text: "Skala bis " + format(high) }),
     relative ? h("span", { class: "pl-legend-item", "data-key": "chart-axis", text: axis(start) + " – " + axis(domain[1]) }) : null), note);
   return wrap;
 }

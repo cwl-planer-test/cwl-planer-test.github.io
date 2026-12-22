@@ -124,8 +124,10 @@ export function bulkBar(ctx, shown, filtered) {
   return surface({ title: MEMBER_COPY.bulkTitle, actions: button(MEMBER_COPY.bulkDone, { variant: "quiet", key: "bulk-done", onClick: () => ctx.set(st => ({ kader: { ...st.kader, selecting: false, selected: [] } })) }) },
     h("div", { class: "pl-stack", "data-key": "bulkbar" },
       h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "bulk-count", text: `${n} Mitglieder ausgewählt` }),
-      h("p", { class: "pl-hint", text: MEMBER_COPY.bulkGuide }),
+      off ? h("p", { class: "pl-hint", text: MEMBER_COPY.bulkGuide }) : null,
       group(MEMBER_COPY.mark, button(filterOn ? MEMBER_COPY.markFiltered : MEMBER_COPY.markAll, { key: "bulk-all", onClick: () => setSel([...new Set([...sel, ...shown])]) }), button(MEMBER_COPY.markNone, { key: "bulk-none", onClick: () => setSel([]) })),
+      // the changes only take room once something is marked
+      h("div", { class: "pl-bulk-actions", "data-key": "bulk-actions", hidden: off },
       group(MEMBER_COPY.part, button(MEMBER_COPY.partOn, { key: "bulk-part-on", disabled: off, onClick: () => run("participating", true) }), button(MEMBER_COPY.partOff, { key: "bulk-part-off", disabled: off, onClick: () => run("participating", false) })),
       group(MEMBER_COPY.fix, button(MEMBER_COPY.fixOn, { key: "bulk-fix-on", disabled: off, onClick: () => run("fixed", true) }), button(MEMBER_COPY.fixOff, { key: "bulk-fix-off", disabled: off, onClick: () => run("fixed", false) })),
       group(MEMBER_COPY.rotation, selectOf(MEMBER_COPY.rotationLabel, "bulk-rotation", MEMBER_COPY.rotationPlaceholder, view?.bulk.rotation || [], v => run("rotationWeight", v), off)),
@@ -134,8 +136,10 @@ export function bulkBar(ctx, shown, filtered) {
       ...(view?.strengthManual === false ? [] : [group(MEMBER_COPY.strength, selectOf("3★-Stärke für ausgewählte Spieler", "bulk-strength", MEMBER_COPY.strengthPlaceholder, view?.bulk.strength || [], v => run("threeStar", v), off))]),
       group(MEMBER_COPY.del,
         button(MEMBER_COPY.delSelected, { variant: "danger", key: "bulk-del", disabled: off || deleteLocked, title: deleteLocked ? deleteHint : null, onClick: async () => { const r = await runMemberCommand(ctx, () => ctx.source.members.removeSelected(sel)); if (r.ok) setSel([]); } }),
-        button(MEMBER_COPY.delAll, { variant: "danger", key: "bulk-del-all", disabled: deleteLocked || filterOn || !s.members.length, title: deleteLocked ? deleteHint : filterOn ? MEMBER_COPY.delAllBlocked : null, onClick: async () => { const r = await runMemberCommand(ctx, () => ctx.source.members.removeAll()); if (r.ok) setSel([]); } }),
-        deleteLocked ? h("p", { class: "pl-hint", text: deleteHint }) : null)));
+        deleteLocked ? h("p", { class: "pl-hint", text: deleteHint }) : null)),
+      // deleting the whole squad is never next to deleting the marked players
+      h("div", { class: "pl-bulk-squad" }, group("Ganzer Kader",
+        button(MEMBER_COPY.delAll, { variant: "danger", key: "bulk-del-all", disabled: deleteLocked || filterOn || !s.members.length, title: deleteLocked ? deleteHint : filterOn ? MEMBER_COPY.delAllBlocked : null, onClick: async () => { const r = await runMemberCommand(ctx, () => ctx.source.members.removeAll()); if (r.ok) setSel([]); } })))));
 }
 
 /** Sort (and, in a Clash clan, performance display) selects of the list toolbar. */

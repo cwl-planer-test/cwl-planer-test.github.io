@@ -1,6 +1,6 @@
 // GENERIERT aus planner-ui/views/plan.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 import { h, icon, fmtNum } from "./shell-dom.mjs?v=1.74.0";
-import { surface, row, list, chip, button, segmented, banner, emptyState, errorState, lockedPanel } from "./shell-c-ui.mjs?v=1.74.0";
+import { surface, row, list, chip, button, segmented, banner, emptyState, errorState, lockedPanel, thBadge, environmentHint } from "./shell-c-ui.mjs?v=1.74.0";
 import { computePlan, participants, planToText, lineupPlayer } from "./shell-plan-adapter.mjs?v=1.74.0";
 import { can, planEditable } from "./shell-permissions.mjs?v=1.74.0";
 import { renderOnboarding } from "./shell-v-onboarding.mjs?v=1.74.0";
@@ -11,7 +11,7 @@ import { liveOverview } from "./shell-c-live-overview.mjs?v=1.74.0";
 import { recapSection } from "./shell-c-season-views.mjs?v=1.74.0";
 import { currentWarSection } from "./shell-c-current-war.mjs?v=1.74.0";
 import { strategicPanel } from "./shell-c-strategic-panel.mjs?v=1.74.0";
-import { planToolsModel, planToolsPanel, planPerformance, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
+import { planToolsModel, planToolsPanel, planPerformance, sharedGaps, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
 
 // The same day conflict for several war days reads once, with its days ("Tag 1–7: …").
 export function condenseDays(messages) {
@@ -64,13 +64,13 @@ function planPage(ctx) {
     h("div", { class: "pl-actions" }, ctx.helpButton("plan"))));
   // After a CWL and in a confirmed CWL pause the old page shows only the recap (or the pause note): the overview with its buttons, day cards, day bar and review panel are hidden.
   const recap = recapSection(ctx);
-  if (recap) { page.append(...[draftBanner(ctx), guestBanner(ctx)].filter(Boolean), recap); return page; }
+  if (recap) { page.append(...[environmentHint(ctx), draftBanner(ctx), guestBanner(ctx)].filter(Boolean), recap); return page; }
   // Without anyone taking part there is nothing to calculate, release or copy: one clear empty state instead of several warnings (played days and a running CWL keep the full page).
   if (!part.length && !state.playedDays.length && state.live?.mode !== "live" && plan.status !== "provisional" && !Object.keys(state.lockedLineups || {}).length) {
-    page.append(...[draftBanner(ctx), guestBanner(ctx)].filter(Boolean), rosterEmptyState(ctx, "Sobald Spieler im Kader stehen, entsteht der CWL-Plan hier.", "der Plan"));
+    page.append(...[environmentHint(ctx), draftBanner(ctx), guestBanner(ctx)].filter(Boolean), rosterEmptyState(ctx, "Sobald Spieler im Kader stehen, entsteht der CWL-Plan hier.", "der Plan"));
     return page;
   }
-  page.append(...[draftBanner(ctx), reviewPanel(ctx), guestBanner(ctx)].filter(Boolean));
+  page.append(...[environmentHint(ctx), draftBanner(ctx), reviewPanel(ctx), guestBanner(ctx)].filter(Boolean));
 
   if (plan.status === "provisional") {
     page.append(surface({ title: "Vorläufige Teilnehmerplanung" },
@@ -105,7 +105,8 @@ function planPage(ctx) {
     // Live CWL of the day (existing cwl-live module): while a day view other than "Aufstellung" is open, the planned lineup steps back.
     const liveSec = liveDaySection(ctx, day), liveD = state.live?.mode === "live" ? state.live.days?.[day] : null;
     const showPlan = !liveD?.available || !liveD.workspace || liveSelectedView(state, liveD) === "plan";
-    const lineupItem = id => { const m = lineupPlayer(state, id, day); return { tag: m?.playerTag, li: h("li", {}, h("span", { class: "pl-row-title", text: m?.name ?? id }), m?.fixed ? h("span", { class: "pl-fixmark", text: "FIX", title: "Fix gesetzt" }) : null, h("span", { class: "pl-th", text: "RH" + (m?.townHall ?? "?") }), planPerformance(state, id)) }; };
+    const gaps = sharedGaps(state, d.lineup);
+    const lineupItem = id => { const m = lineupPlayer(state, id, day); return { tag: m?.playerTag, li: h("li", {}, h("span", { class: "pl-row-title", text: m?.name ?? id }), m?.fixed ? h("span", { class: "pl-fixmark", text: "FIX", title: "Fix gesetzt" }) : null, thBadge(m?.townHall), planPerformance(state, id, gaps)) }; };
     const lineup = h("ul", { class: "pl-lineup", hidden: state.planCollapsed || !showPlan }, clashLineupItems(ctx, day, d.lineup.map(lineupItem)));
     const names = ids => ids.length ? ids.map(id => lineupPlayer(state, id, day)?.name ?? byId.get(id)?.name ?? id).join(", ") : "Keine Wechsel";
     const played = state.playedDays.includes(day);
@@ -124,6 +125,7 @@ function planPage(ctx) {
       liveSec,
       tools && showPlan && d.lineup.length ? h("button", { class: "pl-btn pl-collapse", type: "button", "data-key": "lineup-toggle:" + day, "aria-expanded": String(!state.planCollapsed), onClick: () => ctx.set({ planCollapsed: !state.planCollapsed }) },
         h("span", { text: state.planCollapsed ? `${d.lineup.length} Spieler anzeigen` : "Aufstellung einklappen" })) : null,
+      gaps.size && showPlan && !state.planCollapsed ? h("p", { class: "pl-hint", "data-key": "perf-common:" + day, text: "Für alle Spieler dieses Tages: " + [...gaps.values()].join(" · ") }) : null,
       lineup, showPlan ? rotation : null,
       h("div", { class: "pl-actions", style: "margin-top:14px" },
         fixedFromApi ? h("p", { class: "pl-hint", "data-key": "clash-fixed:" + day, text: "Aufstellung durch Clash bestätigt · Krieg läuft. Als gespielt wird der Tag erst nach Kriegsende übernommen." })

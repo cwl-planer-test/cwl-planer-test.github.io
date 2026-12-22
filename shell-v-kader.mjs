@@ -1,6 +1,6 @@
 // GENERIERT aus planner-ui/views/kader.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, check, segmented, field, banner, emptyState, button } from "./shell-c-ui.mjs?v=1.74.0";
+import { surface, list, row, chip, check, segmented, field, banner, emptyState, button, thBadge, environmentHint } from "./shell-c-ui.mjs?v=1.74.0";
 import { can } from "./shell-permissions.mjs?v=1.74.0";
 import { participants } from "./shell-plan-adapter.mjs?v=1.74.0";
 import { draftBanner } from "./shell-c-save-status.mjs?v=1.74.0";
@@ -24,15 +24,16 @@ export function renderKader(ctx) {
   const selecting = selectionTools && state.kader.selecting, selected = new Set(state.kader.selected);
   page.append(h("div", { class: "pl-pagehead" }, h("div", {}, h("span", { class: "pl-eyebrow", text: "Kader" }), h("h1", { text: "Kader" }),
     h("p", { class: "pl-sub", text: state.members.length ? `${participants(state.members).length} von ${state.members.length} im Plan` : "Noch keine Spieler im Kader" })), h("div", { class: "pl-actions" }, ctx.helpButton("kader"))));
-  page.append(...[draftBanner(ctx)].filter(Boolean));
+  page.append(...[environmentHint(ctx), draftBanner(ctx)].filter(Boolean));
   if (!editable) page.append(banner({ title: "Nur lesen", text: "Den Kader ändern Vize und Eigentümer.", tone: "info", iconName: "lock" }));
   const searchbar = h("div", { class: "pl-searchbar" },
     field({ label: "Spieler suchen", id: "kader-q", value: state.kader.query, placeholder: "Name oder Tag", key: "kader-q", onInput: v => ctx.set(s => ({ kader: { ...s.kader, query: v } })) }),
     h("div", { class: "pl-field" }, h("span", { class: "pl-label", text: "Anzeigen" }), segmented([{ value: "all", label: "Alle" }, { value: "in", label: "Dabei" }, { value: "out", label: "Nicht dabei" }, ...(tools ? [{ value: "fixed", label: "Fix" }] : [])], state.kader.filter, v => ctx.set(s => ({ kader: { ...s.kader, filter: v } })), { label: "Filter", key: "kader-f" })));
   const items = rows.map(m => h("div", { class: "pl-member" },
     h("span", { class: "pl-row-main pl-row-pick" }, selecting ? selectBox(ctx, m, selected.has(m.id)) : null, h("span", { class: "pl-row-text" }, h("span", { class: "pl-row-title", text: m.name }),
-      h("span", { class: "pl-row-sub" }, [`RH${m.townHall ?? "?"}`, m.playerTag].filter(Boolean).join(" · ")))),
+      h("span", { class: "pl-row-sub" }, thBadge(m.townHall), m.playerTag ? " · " + m.playerTag : null))),
     h("span", { class: "pl-ctl" }, m.fixed && m.participating ? chip("Fix", "gold") : null, orderButtons(ctx, m),
+      m.note && editable && ctx.source.memberDetail ? button("Notiz", { variant: "quiet", key: "note:" + m.id, onClick: () => ctx.openMemberDetail(m.id), title: m.note }) : null,
       performanceChip(view, m.id),
       check("Dabei", m.participating, v => ctx.updateMember(m.id, { participating: v }), { disabled: !editable || former(m), key: "in:" + m.id, ariaLabel: `${m.name}: dabei` }),
       ctx.source.memberDetail ? button("Details", { variant: "quiet", key: "detail:" + m.id, onClick: () => ctx.openMemberDetail(m.id), title: `Details zu ${m.name}` }) : null,

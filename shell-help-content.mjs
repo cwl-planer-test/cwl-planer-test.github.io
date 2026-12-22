@@ -70,6 +70,24 @@ export function searchHelp(query, topics = TOPICS) {
   }).filter(x => x.all).sort((a, b) => b.score - a.score).map(x => x.t);
 }
 
+/** Short text passage around the first search word, so a result shows why it matched. Empty if only the title or a keyword matched. */
+export function matchSnippet(t, query, size = 90) {
+  const words = norm(query).trim().split(/\s+/).filter(Boolean);
+  for (const text of [t.summary, ...(t.steps || []), t.note].filter(Boolean)) {
+    let hay = ""; const at = [];
+    for (let i = 0; i < text.length; i++) { const n = norm(text[i]); hay += n; for (let k = 0; k < n.length; k++) at.push(i); }
+    const hit = words.map(w => hay.indexOf(w)).filter(i => i >= 0).sort((a, b) => a - b)[0];
+    if (hit === undefined) continue;
+    let from = Math.max(0, at[hit] - Math.floor(size / 3));
+    if (from) from = text.indexOf(" ", from) + 1 || from;
+    const to = Math.min(text.length, from + size);
+    return (from ? "… " : "") + text.slice(from, to).trim() + (to < text.length ? " …" : "");
+  }
+  return "";
+}
+/** "Try it without an account" is the first step for guests only; signed-in people get the topics about their current work first. */
+export const forRole = (topics, role) => role === "guest" ? topics : [...topics.filter(t => t.id !== "start-guest"), ...topics.filter(t => t.id === "start-guest")];
+
 /** Text of one inline run list (plain text and bold runs). */
 export const segmentsText = segs => (segs || []).map(x => (typeof x === "string" ? x : x.b)).join("");
 /**

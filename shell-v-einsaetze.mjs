@@ -19,7 +19,7 @@ export async function renderEinsaetze(ctx) {
   // Fixture source: derived from the shell's own plan model.
   const part = participants(state.members);
   const fromApp = state.planSource === "app" && Array.isArray(state.summary);
-  const all = fromApp ? state.summary.map(r => ({ id: r.id, name: r.name, fixed: r.fixed, rotating: r.current && r.participating && !r.fixed, count: r.count, played: r.played, open: r.open, unknown: r.unknown, missed: r.missed }))
+  const all = fromApp ? state.summary.map(r => ({ id: r.id, name: r.name, fixed: r.fixed, rotating: r.current && r.participating && !r.fixed, count: r.count, played: r.played, open: r.open, unknown: r.unknown, missed: r.missed, attacks: r.fromAttacks === true }))
     : part.map(m => { const t = plan.days.filter(d => d.lineup.includes(m.id)).length, p = plan.days.filter(d => d.locked && d.lineup.includes(m.id)).length; return { id: m.id, name: m.name, fixed: m.fixed, rotating: !m.fixed, count: t, played: p, open: t - p, unknown: 0, missed: 0 }; });
   // Fixed players play every day by design and are excluded from the fairness spread.
   const totals = all.filter(r => r.rotating && r.count != null).map(r => r.count);
@@ -29,10 +29,10 @@ export async function renderEinsaetze(ctx) {
   page.append(surface({ title: "Fairness", actions: chip(spread <= 1 ? "sehr fair" : spread === 2 ? "fair" : "ungleich", spread <= 1 ? "good" : spread === 2 ? "gold" : "warn") },
     h("p", { class: "pl-muted", text: `Unterschied: ${spread} Einsatz${spread === 1 ? "" : "e"} zwischen meisten und wenigsten.` }),
     h("div", { style: "margin-top:12px" }, field({ label: "Spieler suchen", id: "ein-q", value: state.einsaetze.query, placeholder: "Name", key: "ein-q", onInput: v => ctx.set(s => ({ einsaetze: { ...s.einsaetze, query: v } })) }))));
-  if (ctx.source.summaryDetail) page.append(surface({ flush: true, title: "Weitere Ansichten" }, list([row({ title: "Filter, Sortierung und Spielerdetails", sub: "Ausführliche Einsatzübersicht der bestehenden Ansicht", lead: "tools", chevron: true, onClick: () => ctx.navigate("einsaetze", "alle"), key: "einsaetze-all" })])));
+  if (ctx.source.summaryDetail) page.append(surface({ flush: true, title: "Weitere Ansichten" }, list([row({ title: "Filter, Sortierung und Spielerdetails", sub: "Gespielt, verfügbar und verpasst je Spieler, mit Angriffen der laufenden CWL", lead: "tools", chevron: true, onClick: () => ctx.navigate("einsaetze", "alle"), key: "einsaetze-all" })])));
   page.append(surface({ flush: true, title: `${rows.length} Spieler` }, list(rows.map(r => {
     const extra = [r.unknown ? `${r.unknown} unbekannt` : null, r.missed ? `${r.missed} verpasst` : null].filter(Boolean).join(" · ");
-    return h("div", { class: "pl-fair", "data-key": "fair:" + r.id }, h("div", { class: "pl-fair-top" }, h("span", { class: "pl-row-title", text: r.name }), h("span", { class: "pl-num pl-muted", text: `${num(r.played)} gespielt · ${num(r.open)} geplant · ${num(r.count)}/${days}` + (extra ? " · " + extra : "") })), meter(Math.min(1, (r.count ?? 0) / days)));
+    return h("div", { class: "pl-fair", "data-key": "fair:" + r.id }, h("div", { class: "pl-fair-top" }, h("span", { class: "pl-row-title", text: r.name }), h("span", { class: "pl-num pl-muted", title: r.attacks ? "Aus den Angriffen der laufenden CWL: ausgeführt und noch offen" : "Aus gespielten Tagen und Plan", text: `${num(r.played)} ${r.attacks ? "ausgeführt" : "gespielt"} · ${num(r.open)} ${r.attacks ? "offen" : "geplant"} · ${num(r.count)}/${days}` + (extra ? " · " + extra : "") })), meter(Math.min(1, (r.count ?? 0) / days)));
   }))));
   return page;
 }

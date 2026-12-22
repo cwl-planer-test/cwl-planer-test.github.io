@@ -97,6 +97,9 @@ const tileRow = (label, value) => h("span", {}, label + " ", h("b", { text: Stri
 async function liveStatistik(ctx, page) {
   const { state } = ctx, stats = ctx.source.stats, model = stats.model();
   page.append(statsTabs(ctx, state.sub));
+  // "Aktualisieren" is always there on the existing page: read the clan's war history again.
+  const actions = page.querySelector(".pl-pagehead .pl-actions");
+  if (actions && !actions.querySelector('[data-key="refresh-inline"]') && model.active) actions.prepend(button("Aktualisieren", { iconName: "refresh", key: "stats-reload", onClick: () => stats.load(true) }));
   const sub = state.sub, native = { spieler: true, form: true, verlauf: !!stats.loadReport, vergleich: !!stats.rankedRows, ranked: !!ctx.source.ranked }; // the reading functions of the statistics module this view needs
   if (sub && !native[sub]) { page.append(emptyState({ title: "Diese Ansicht ist gerade nicht verfügbar", message: "Bitte lade die Seite neu.", iconName: "statistik" })); return page; }
   if (!model.active) { page.append(emptyState({ title: "Noch kein Clan", message: "Lade oder verbinde zuerst einen Clan. Ohne Clan gibt es keine Statistik.", iconName: "statistik" })); return page; }
@@ -106,7 +109,7 @@ async function liveStatistik(ctx, page) {
     else { if (!model.loading) Promise.resolve().then(() => stats.load(false)); page.append(loadingState(5)); }
     return page;
   }
-  if (!model.wars.length) { page.append(emptyState({ title: "Noch keine Kriegsdaten", message: "Nach dem ersten erfassten Krieg erscheinen hier die Werte. Bis dahin bleibt alles leer statt 0.", iconName: "statistik" }), ...(state.sub ? [] : [importSurface(ctx)])); return page; } // the first import must be possible without any war
+  if (!model.wars.length) { page.append(emptyState({ title: "Noch keine Kriegsdaten", message: "Nach dem ersten erfassten Krieg erscheinen hier die Werte. Bis dahin bleibt alles leer statt 0.", iconName: "statistik" }), ...(state.sub ? [] : [rankedOverview(ctx), importSurface(ctx)])); return page; } // the first import must be possible without any war
   live ??= await Promise.all([import("./shell-stats-model.mjs?v=1.74.0"), import("./shell-c-stat-chart.mjs?v=1.74.0"), import("./shell-c-stats-players.mjs?v=1.74.0"), import("./shell-c-stats-profile.mjs?v=1.74.0"), import("./shell-c-stats-history.mjs?v=1.74.0"), import("./shell-c-stats-open.mjs?v=1.74.0"), import("./shell-c-stats-compare.mjs?v=1.74.0")])
     .then(([m, c, pl, pr, hi, op, cm]) => ({ ...m, evidenceFor: m.sharedEvidence, statChart: c.statChart, playersPanel: pl.playersPanel, openStatsProfile: pr.openStatsProfile, historyPanel: hi.historyPanel, comparePanel: cm.comparePanel, ...op, queries: { clanId: null, ...m.playerQueries() } }));
   const { pct, stars, overviewView, evidenceFor, statChart } = live;
@@ -116,15 +119,38 @@ async function liveStatistik(ctx, page) {
   if (state.sub) return playersView(ctx, page, model, evidence);
   const view = overviewView(evidence);
   if (model.collector?.text) page.append(h("p", { class: "pl-hint", "data-key": "stats-collector", "data-health": model.collector.state, text: model.collector.text }));
+  if (model.notice) page.append(h("details", { class: "pl-minor", "data-key": "stats-details" }, h("summary", { text: `${model.wars.length} Kriege · Details` }),
+    h("p", { class: "pl-hint", text: model.notice + (model.deduplicatedWars ? ` · ${model.deduplicatedWars} doppelte Kriege nur einmal ausgewertet.` : "") })));
+  const toList = type => { if (L.queries.clanId !== model.clanId) Object.assign(L.queries, L.playerQueries(), { clanId: model.clanId }); L.applyListChange(evidence, L.queries.players, "type", type); ctx.navigate("statistik", "spieler"); };
+  const L = live;
   page.append(
     surface({ title: "Clan im Überblick", actions: chip("Letzte 30 Tage", "") }, h("div", { class: "pl-pair", "data-key": "stats-tiles" }, view.tiles.map(t =>
-      h("div", { class: "pl-stattile" }, h("b", { text: t.label }), h("strong", { text: pct(t.hitRate) }), h("span", { class: "pl-muted", text: "Dreierquote" }), meter((t.hitRate ?? 0) / 100),
+      h("button", { type: "button", class: "pl-stattile pl-stattile-btn", "data-key": "stats-tile:" + (t.label === "CWL" ? "cwl" : "normal"), "aria-label": t.label + " – Spielerwerte ansehen", onClick: () => toList(t.label === "CWL" ? "cwl" : "normal") }, h("b", { text: t.label }), h("strong", { text: pct(t.hitRate) }), h("span", { class: "pl-muted", text: "Dreierquote" }), meter((t.hitRate ?? 0) / 100),
         tileRow("Angriffe", t.attacks), tileRow("Ø Sterne", stars(t.averageStars)), tileRow(t.unit, t.wars))))),
-    surface({ title: "Dreierquote je Krieg" }, statChart(view.series)),
-    surface({ title: "Spieler im Fokus", flush: true }, view.focus.length ? list(view.focus.map(f => row({ title: f.name, sub: f.label, trail: h("b", { class: "pl-num", text: f.value }), key: "focus:" + f.tag }))) : h("p", { class: "pl-muted pl-inset", text: "Noch keine sechs Angriffe pro Spieler belegt." }), ),
-    surface({ title: "Ranked" }, h("p", { class: "pl-muted", text: "Teilnahme, Ligen und Wochenleistung findest du im Reiter Verlauf unter Ranked." }), button("Zu Ranked", { variant: "quiet", key: "stats-to-ranked", onClick: () => ctx.navigate("statistik", "ranked") })),
+    surface({ title: "Dreierquote je Krieg", actions: stats.loadReport ? button("Verlauf ↗", { variant: "quiet", key: "stats-to-history", onClick: () => ctx.navigate("statistik", "verlauf") }) : null }, statChart(view.series)),
+    surface({ title: "Spieler im Fokus", flush: true }, view.focus.length ? [list(view.focus.map(f => row({ title: f.name, sub: f.label, trail: h("b", { class: "pl-num", text: f.value }), key: "focus:" + f.tag, chevron: true,
+      onClick: () => L.openProfileDialog(ctx, { tag: f.tag, tab: f.entry, query: { ...L.playerQueries().players, page: 1 } }) }))), h("p", { class: "pl-hint pl-inset", text: "Beste belegte Leistung ab sechs Angriffen. Bei Gleichstand wechselt die Auswahl täglich." })] : h("p", { class: "pl-muted pl-inset", text: "Noch keine sechs Angriffe pro Spieler belegt." })),
+    rankedOverview(ctx),
     importSurface(ctx));
   return page;
+}
+
+// Ranked block of the overview: the existing module builds it (same rows and texts); the shell shows it and forwards its clicks.
+const watched = new WeakSet();
+function rankedOverview(ctx) {
+  const stats = ctx.source.stats, block = ctx.source.ranked ? stats.overviewRanked?.() : null;
+  if (block?.pending && !watched.has(block.pending)) { watched.add(block.pending); block.pending.then(() => rerender(ctx), () => rerender(ctx)); }
+  const body = block ? h("div", { class: "pl-lp sx pl-rankov", "data-key": "stats-rankov" }) : h("p", { class: "pl-muted", text: "Teilnahme, Ligen und Wochenleistung findest du unter Verlauf → Ranked." });
+  if (block) {
+    body.innerHTML = block.html; // the module escapes every value it puts into this markup
+    body.addEventListener("click", event => {
+      const hit = event.target.closest("[data-action]");
+      if (!hit || !body.contains(hit) || hit.getAttribute("aria-disabled") === "true") return;
+      if (hit.dataset.action === "rank-week") { stats.overviewRankedWeek(hit.dataset.week); rerender(ctx); }
+      else if (hit.dataset.action === "leader") { const row = stats.overviewRankedHonor(); if (row) { ctx.navigate("statistik", "ranked"); stats.openRankedPlayer(row); } }
+    });
+  }
+  return surface({ title: "Ranked", actions: button("Zu Ranked", { variant: "quiet", key: "stats-to-ranked", onClick: () => ctx.navigate("statistik", "ranked") }) }, body);
 }
 
 const rerender = ctx => ctx.set(s => ({ stats: { ...s.stats, rev: (s.stats?.rev || 0) + 1 } }));

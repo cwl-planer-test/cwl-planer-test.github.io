@@ -599,12 +599,14 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
       if(next)entry.ranked=next;
     }
   }
-  async function ranked(){
-    if(!root.classList.contains("active") || !sb.rpc || request)return;
-    const fresh=Date.now()-rankTime<300000;
-    if(fresh && (section!=="overview" || rankFailed ||
+  async function ranked(forShell){
+    if((!forShell && !root.classList.contains("active")) || !sb.rpc || request)return;
+    const fresh=Date.now()-rankTime<300000,overviewWanted=forShell||section==="overview";
+    if(fresh && (!overviewWanted || rankFailed ||
        !priorSeason(currentRanked(rankRows,data),seasons) || previousWeek))return;
     const clan=context().clanId,token=request={};
+    // one stable promise per load, so the app shell can redraw once when it is through
+    token.done=new Promise(resolve=>{token.settle=resolve});
     const valid=()=>token===request && context().active && context().clanId===clan;
     try{
       if(!fresh){
@@ -618,7 +620,7 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
         updateRankedProfile(rankRows);
       }
       const key=priorSeason(currentRanked(rankRows,data),seasons);
-      const needed=section==="overview" || previousWeek;
+      const needed=overviewWanted || section==="overview" || previousWeek;
       if(previousWeek?.key!==key)previousWeek=null;
       if(key && needed){
         try{
@@ -639,6 +641,7 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
       if(valid())rankFailed=true;
       return false;
     }finally{
+      token.settle();
       if(valid()){
         request=null;
         rankTime=Date.now();
@@ -1259,6 +1262,15 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
   return {
     reset,
     open,
+    // App shell: the Ranked block of this overview, built from the same rows with the same texts (no second calculation).
+    overviewRanked(model){
+      const ctx=context(),signature=JSON.stringify([ctx.clanId,ctx.memberTags,ctx.memberProfiles]);
+      if(!data || source!==model.wars || identity!==signature){source=model.wars;identity=signature;data=createEvidence({...model,...ctx})}
+      ranked(true);
+      return {html:rankText(rankProjection()),pending:request?.done??null};
+    },
+    overviewRankedWeek(week){if(week==="current"||week==="previous")states.overview.week=week},
+    overviewRankedHonor(){return rankProjection().honor||null},
     historicalRows(rows) {
       updateRankedProfile(rows);
       if(profile?.ranked)drawProfile();

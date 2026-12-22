@@ -8,6 +8,18 @@ export const button = (label, { onClick, variant = "", iconName = null, disabled
 export const iconButton = (iconName, label, { onClick, key = null, expanded = null, badge = null } = {}) =>
   h("button", { class: "pl-iconbtn", type: "button", onClick, "aria-label": label, title: label, "data-key": key, "aria-expanded": expanded === null ? null : String(expanded), "aria-haspopup": expanded === null ? null : "true" }, icon(iconName), badge);
 
+/** Town hall with its picture, same source and limits as the existing page; a picture that cannot be loaded disappears and the level stays.
+ * Only inside the real app: the standalone prototype never calls outside hosts. */
+export function thBadge(level) {
+  const th = Number(level), known = Number.isInteger(th) && th >= 1;
+  return h("span", { class: "pl-th", title: known ? "Rathausstufe " + th : "Rathausstufe unbekannt" },
+    known && th <= 19 && globalThis.CWLLegacy ? h("img", { class: "pl-th-icon", width: "20", height: "20", loading: "lazy", decoding: "async", alt: "", src: `https://assets.clashk.ing/buildings/home-village/town_hall/level_${th}.webp`, onError: e => e.target.remove() }) : null,
+    "RH " + (known ? th : "–"));
+}
+
+/** One line about the environment (only set on the test site), so expected failures there do not read as defects. */
+export const environmentHint = ctx => { const text = ctx.source.environmentNotice?.(); return text ? h("p", { class: "pl-hint", "data-key": "env-notice", text }) : null; };
+
 export const chip = (text, tone = "", iconName = null) => h("span", { class: "pl-chip " + tone }, iconName ? icon(iconName) : null, text);
 
 export function surface({ title = null, actions = null, flush = false, spot = false, cls = "" } = {}, ...children) {

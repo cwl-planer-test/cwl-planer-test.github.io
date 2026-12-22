@@ -24,11 +24,20 @@ export function planToolsModel(state, source) {
 }
 
 /** Performance lines of one player in the lineup (same lines as the plan card of the existing app). null when the app gives none. */
-export function planPerformance(state, id) {
-  const p = state.planTools?.performance?.[id];
-  if (!p || !p.lines?.length) return null;
+/** "No data" lines that are word for word the same for every player of a day, so the day can say them once (class → label). */
+export function sharedGaps(state, ids) {
+  const shared = new Map();
+  if (ids.length < 2) return shared;
+  for (const line of state.planTools?.performance?.[ids[0]]?.lines || [])
+    if (line.label.includes("–") && ids.every(id => state.planTools.performance[id]?.lines?.some(l => l.cls === line.cls && l.label === line.label))) shared.set(line.cls, line.label);
+  return shared;
+}
+
+export function planPerformance(state, id, shared = null) {
+  const p = state.planTools?.performance?.[id], lines = p?.lines?.filter(l => !shared?.has(l.cls));
+  if (!lines?.length) return null;
   return h("span", { class: "pl-perf", "data-perf-id": id },
-    p.lines.map(l => h("span", { class: "pl-perf-line", "data-line": l.cls, title: l.title, "aria-label": l.label + " · " + l.title, text: l.label })));
+    lines.map(l => h("span", { class: "pl-perf-line", "data-line": l.cls, title: l.title, "aria-label": l.label + " · " + l.title, text: l.label })));
 }
 
 export function planToolsPanel(ctx) {

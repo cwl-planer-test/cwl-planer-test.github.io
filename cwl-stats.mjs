@@ -64,7 +64,9 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     e.setAttribute("role",kind==="error"?"alert":"status");
   };
   // Keep file-import errors next to the file picker. Reads belong above all six tabs.
+  let readNotice="";
   function notice(message,kind="status"){
+    if(kind==="status")readNotice=message||"";
     const header=$("statsCollectorHealth")?.parentElement;
     if(!header) return importNotice(message,kind);
     let status=$("statsReadStatus");
@@ -107,6 +109,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
       conflicts:ready?sourceReconciliation.conflicts:[],deduplicatedWars:ready?sourceReconciliation.deduplicatedWars:0,
       collectorHealth:ready?collectorHealth:null,
       error:ready?null:loadError,
+      notice:ready?readNotice:"",
       collector:collectorHealthDisplay(collectorHealth,!!ctx.active&&!!ctx.clanId)};
   }
   function notifyModel(){
@@ -133,6 +136,10 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     // Current Ranked row of one player (profile tab "Ranked") and "Turnier & Kampflog": the same read and the same Ranked view as the old page.
     rankedRow:tag=>rankedRowOf(tag),rankedRows:()=>rankedRowsOf(),
     openRankedPlayer:async row=>{showRanked(true);await rankedImport;rankedView?.openPlayer(row)},
+    // Ranked block of the overview (participation now, week figures, best player), for the app shell's overview.
+    overviewRanked:()=>workspace?.overviewRanked(readModel())??null,
+    overviewRankedWeek:week=>workspace?.overviewRankedWeek(week),
+    overviewRankedHonor:()=>workspace?.overviewRankedHonor()??null,
     // Ranked tab for the app shell: model (leaderboard, filters, tournament detail) and commands of the ONE Ranked view of this module.
     ranked:{
       model:()=>rankedView?.model()??{active:!!context().active&&!!context().clanId,loaded:false,selected:false,list:null,detail:null,search:"",backLabel:""},

@@ -173,7 +173,8 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-lineup .pl-row-title{flex:1;min-width:0;font-weight:560}
 .pl-fixmark{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--pl-gold-text);flex:none}
 .pl-lineup .pl-row-title{font-size:13px}
-.pl-th{display:inline-block;color:var(--pl-faint);font-size:11px;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
+.pl-th-icon{width:20px;height:20px;object-fit:contain;flex:none}
+.pl-th{display:inline-flex;align-items:center;gap:4px;color:var(--pl-faint);font-size:11px;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
 .pl-swap{display:grid;grid-template-columns:1fr 1fr;gap:var(--pl-gap)}
 @media (max-width:520px){.pl-swap{grid-template-columns:1fr}}
 .pl-swap h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
@@ -1168,6 +1169,22 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 @media (min-width:1400px){.pl-helplayout{grid-template-columns:340px minmax(0,1fr)}}
 /* The existing page paints every textarea navy in its dark theme; the note fields of the shell keep the shell colours. */
 html[data-shell="on"] #app-shell-root textarea,html[data-shell="on"] .pl-dialog textarea{background:var(--pl-bg);color:var(--pl-text)}
+.pl-stattile-btn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;background:transparent;border:1px solid var(--pl-line);border-radius:var(--pl-radius-ctl);padding:12px}
+.pl-stattile-btn:hover{border-color:var(--pl-gold-line)}
+.pl-stattile-btn>b::after{content:" ↗";content:" ↗" / ""}
+/* Ranked block taken from the existing overview. */
+.pl-app .pl-rankov .sxClanRank{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.pl-app .pl-rankov button{min-height:var(--pl-touch);min-width:var(--pl-touch);border:1px solid var(--pl-line);border-radius:var(--pl-radius-ctl);background:var(--pl-raised);color:var(--pl-text);cursor:pointer}
+.pl-app .pl-rankov button[aria-disabled=true]{opacity:.45;cursor:default}
+.pl-app .pl-rankov .sxRankWeeks{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl-app .pl-rankov .sxRankHonor{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:8px 12px;text-align:left}
+.pl-app .pl-rankov .sxRankHonor>span:nth-child(2){display:grid;flex:1;min-width:0}
+.pl-bulk-actions{display:grid}
+.pl-app .pl-bulk-actions>.pl-bulk-group:first-of-type{border-top:1px solid var(--pl-line);padding-top:10px}
+.pl-bulk-squad{border-top:1px solid var(--pl-line);padding-top:12px;margin-top:4px}
+.pl-chart-x{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--pl-muted);font-variant-numeric:tabular-nums}
+/* A value and its unit stay on one line ("72 %", "1 167"). */
+.pl-statcell b,.pl-rk-stat b,.pl-num,.pl-stattile>strong,.pl-kpi b,.pl-app .pl-lp .sxRow b,.pl-app .pl-lp .sxKpi strong{white-space:nowrap}
 /* "hidden" always wins over a layout rule (a collapsed lineup is a grid and stayed visible). */
 .pl-app [hidden],.pl-dialog [hidden],.pl-pop [hidden]{display:none!important}
 /* iOS zooms into fields with text below 16px and leaves the page shifted sideways; pinch zoom stays available. */
