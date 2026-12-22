@@ -120,7 +120,8 @@ export function cwlProfileFor({p,day,state,warOf}){
   if(!done)return{locked:false,lineup:[],snapshots:{}};
   const w=warOf(d,"warEnded"),ids=w.clan.members.map(m=>members.find(x=>x.playerTag===m.tag).id);
   return{locked:true,lineup:ids,snapshots:Object.fromEntries(ids.map(id=>[id,snap(members.find(x=>x.id===id))])),source:"coc-api",warTag:w.tag,season:"2026-12",endTime:w.endTime}});
- return{name:"SIM Clan",config:{slots:p.size,days:7,memberSort:"manual"},members,archivedMembers:[],
+ // wie nach dem ersten Clash-Abgleich: die gespeicherten Sperren gehören zu dieser Saison, die App führt sie weiter
+ return{name:"SIM Clan",config:{slots:p.size,days:7,memberSort:"manual"},members,archivedMembers:[],cwlLive:{season:"2026-12",clanTag:p.own,warCount:7,rounds:[]},
   dayGoals:Array.from({length:7},()=>({townHall:{},strength:{high:0,medium:0,low:0,verylow:0}})),locks,archives:[]};
 }
 SCENARIOS["cwl-complete"]={title:"Komplette CWL mit Gruppe, Aufstellungen und Goldpass-Grundlage",description:"Sieben Tage (15 Spieler, 1 Angriff je Spieler, Tag 3 mit nicht gesetztem Angriff, Tag 7 zuerst laufend, dann beendet). Schreibt zusätzlich Gruppen- und Aufstellungsarchiv des Simulationsclans: danach zeigt die App die CWL-Gruppe, und die Goldpass-Testziehung ist erst nach dem Ende von Tag 7 möglich.",params:{size:15,seed:31},

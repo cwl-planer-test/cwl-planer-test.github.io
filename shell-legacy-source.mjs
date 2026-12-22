@@ -359,6 +359,16 @@ const ACCOUNT_COMMANDS = ["selectClan", "refresh", "logout", "saveAlias", "creat
 const INACTIVE_STATS = Object.freeze({ ready: false, loading: false, active: false, clanId: null, version: 0, error: null, wars: [], attacks: [], missedEvents: [], groups: [], conflicts: [], memberTags: [], memberProfiles: [], collector: null });
 
 export function createLegacySource(win = globalThis) {
+  // Die Oberfläche kann vor dem Cloud-Modul starten (das lädt länger). Dann wird nachgeholt, sobald es sich meldet – sonst bliebe
+  // z. B. das CWL-Archiv für die ganze Sitzung leer. `run(api, late)` läuft genau einmal; zurück kommt die Abmeldung.
+  const whenCloud = (get, run) => {
+    let off = null;
+    const api = get();
+    if (api) { off = run(api, false); return () => { off?.(); }; }
+    const ready = () => { const now = get(); if (!now) return; win.removeEventListener?.("cwl:cloud-ready", ready); off = run(now, true); };
+    win.addEventListener?.("cwl:cloud-ready", ready);
+    return () => { win.removeEventListener?.("cwl:cloud-ready", ready); off?.(); };
+  };
   const read = () => workspaceFromLegacy({ profile: win.CWLLegacy?.getProfile?.(), cloud: win.CWLCloud, plan: win.CWLLegacy?.getPlan?.(), summary: win.CWLLegacy?.getSummary?.(), review: win.CWLLegacy?.getReview?.(), saveStatus: win.CWLLegacy?.getSaveStatus?.(), storageIssue: win.CWLLegacy?.getStorageIssue?.(), memberView: win.CWLLegacy?.getMembersView?.(), planTools: win.CWLLegacy?.getPlanTools?.(), loading: win.document?.documentElement?.classList?.contains("cloud-startup-pending") });
   const withViewState = (data, statsState = "empty") => ({ ...emptyWorkspace(statsState), stats: freshStats(statsState, { wars: [], attacks: [] }), ...viewDefaults(), ...dataDefaults(), ...data });
   return {
@@ -452,15 +462,15 @@ export function createLegacySource(win = globalThis) {
       load: (...a) => win.CWLCloud?.strategic?.load?.(...a) ?? Promise.reject(new Error("strategic_unavailable")),
       setMode: (...a) => win.CWLCloud?.strategic?.setMode?.(...a) ?? Promise.reject(new Error("strategic_unavailable")),
       publish: (...a) => win.CWLCloud?.strategic?.publish?.(...a) ?? Promise.reject(new Error("strategic_unavailable")),
-      subscribe: cb => win.CWLCloud?.strategic?.subscribe?.(cb) ?? (() => {}),
+      subscribe: cb => whenCloud(() => win.CWLCloud?.strategic, (api, late) => { const off = api.subscribe(cb); if (late) cb(); return off; }),
     },
     /** Clash comparison of the Kader page on the shell's own nodes (same functions as the existing page: compare, apply, emergency editing, automatic comparison). */
     rosterSync: { embed: els => win.CWLCloud?.embed?.roster?.(els) ?? null },
     /** Archive of past CWLs: the one instance of the existing archive module (model, load, refresh from Clash, delete a saved plan). */
     archive: {
       model: () => archiveFromLegacy(win.CWLCloud?.archive?.model?.()),
-      subscribe: cb => win.CWLCloud?.archive?.subscribe?.(cb) ?? (() => {}),
-      open: () => { win.CWLCloud?.archive?.open?.(); },
+      subscribe: cb => whenCloud(() => win.CWLCloud?.archive, (api, late) => { const off = api.subscribe(cb); if (late) cb(); return off; }),
+      open: () => { whenCloud(() => win.CWLCloud?.archive, api => { api.open?.(); }); },
       refresh: async () => (await win.CWLCloud?.archive?.commands?.refresh?.()) ?? { ok: false, reason: "unavailable" },
       deletePlan: async id => (await win.CWLCloud?.archive?.commands?.deletePlan?.(id)) ?? { ok: false, reason: "unavailable" },
     },
@@ -468,7 +478,7 @@ export function createLegacySource(win = globalThis) {
     ranked: {
       model: () => rankedFromLegacy(win.CWLCloudStats?.ranked?.model?.()),
       subscribe: cb => { win.addEventListener?.("cwl:ranked", cb); return () => win.removeEventListener?.("cwl:ranked", cb); },
-      open: () => { win.CWLCloudStats?.ranked?.open?.(); },
+      open: () => { whenCloud(() => win.CWLCloudStats?.ranked, api => { api.open?.(); }); },
       command: (name, ...args) => win.CWLCloudStats?.ranked?.commands?.[name]?.(...args) ?? null,
     },
     /** Current normal clan war (card on the Plan page): same model the existing card draws from; refresh is the same button action. */

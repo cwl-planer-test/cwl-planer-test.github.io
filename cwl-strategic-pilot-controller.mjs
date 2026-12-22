@@ -92,7 +92,10 @@ export function createStrategicController({ getContext, load, setMode, publish, 
       modeValue = "balanced"; step = "config"; answers.clear(); candidates = []; candidateSignature = ""; countsText = ""; search = "";
       if (c) { format = String(c.slots); days = String(c.days); }
       clear();
-    } else if (nextToken !== token || (!c?.ready && (busy || stored))) { sequence++; busy = false; token = nextToken; clear(TEXT.changed); }
+    } else if (nextToken !== token || (!c?.ready && (busy || stored))) {
+      const shown = busy || stored || statusText; // ohne Vorschau und Meldung gibt es nichts, das veraltet sein könnte
+      sequence++; busy = false; token = nextToken; clear(shown ? TEXT.changed : "");
+    }
     if (stored && stored.expiresAt <= clock()) clear(TEXT.expired);
     if (c) {
       setCandidates(c.phase === "roster" ? c.candidates : []);

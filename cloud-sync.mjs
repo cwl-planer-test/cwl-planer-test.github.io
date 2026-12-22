@@ -19,6 +19,9 @@ const elementOverrides=new Map();
 window.__cwlStagingSb=sb;
 for(const action of ["signUp","resetPasswordForEmail","updateUser"])
  sb.auth[action]=async()=>({data:{},error:new Error("In der Testumgebung gesperrt")});
+// Die CWL-Dienste gibt es in TEST nicht: für den Simulationsclan antwortet die Labor-Simulation, sonst läuft der normale Aufruf.
+{const real=sb.functions;Object.defineProperty(sb,"functions",{configurable:true,value:{invoke:async(name,options)=>
+ (/^coc-(cwl-status|cwl-strategy-beta|clan-members)$/.test(name)&&await (await import("./cwl-lab-clash.mjs")).simInvoke(sb,name,options?.body))||real.invoke(name,options)}})}
 const $=id=>elementOverrides.get(id)||document.getElementById(id);
 const text=(id,value)=>{if($(id)){$(id).textContent=value;if(/^(inviteWelcome|cloudRole$|cloudSyncFeedback$)/.test(id))notifyAccount()}};
 const toggle=(id,show)=>{if($(id)){$(id).hidden=!show;if(id.startsWith("inviteWelcome"))notifyAccount()}};
@@ -1603,6 +1606,8 @@ currentWarOverview=createCurrentWarOverview({
  onChange:()=>window.dispatchEvent(new Event("cwl:currentwar"))
 });
 cloud.currentWar={model:()=>currentWarOverview.model(),refresh:()=>currentWarOverview.refresh()};
+// Die neue Oberfläche kann früher gestartet sein als dieses Modul: ab hier stehen alle Lese-Schnittstellen bereit.
+window.dispatchEvent(new Event("cwl:cloud-ready"));
 /* Delegate to the persistent list, not individual cards. Search, filters and
    expanding a card re-create card DOM without re-running the cloud bootstrap. */
 function installNameEditors(){

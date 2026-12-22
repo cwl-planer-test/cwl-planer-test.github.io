@@ -1000,7 +1000,7 @@ export function createCwlLive({sb,context,storage,notify,onStatus,onSnapshot,onI
         headline:open?(ack?
           "Tag "+a.day+": Erinnerung auf diesem Gerät quittiert · "+stampOf(b.acknowledgedAt):
           "Tag "+a.day+": "+a.players.length+" Angriffe noch offen · "+a.minutesLeft+" Min. bis Kriegsende"):
-          "Tag "+a.day+": "+a.players.length+" Angriffe nach Kriegsende nicht erfolgt",
+          "Tag "+a.day+": "+a.players.length+(a.players.length===1?" Angriff":" Angriffe")+" nach Kriegsende nicht erfolgt",
         names:!ack||!open?names:null,
         note:(open?(ack?
           "Nur eine lokale Markierung; der Angriff ist damit nicht ausgeführt. Neue offene Spieler werden erneut angezeigt.":
