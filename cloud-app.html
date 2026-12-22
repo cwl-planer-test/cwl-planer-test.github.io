@@ -26,7 +26,8 @@ try{
 <script>
 /* Neue Oberfläche (App-Shell): Die Wahl fällt vor dem ersten sichtbaren Bild, damit die bisherige Oberfläche nicht kurz erscheint.
    Nur auf der TEST-Seite und lokalen Hosts. Auf der TEST-Seite ist sie Standard und ?shell=0 gilt nur für den jeweiligen Aufruf (nichts wird gemerkt),
-   lokal schaltet ?shell=1 sie in diesem Browser ein und ?shell=0 wieder aus. Login-, Passwort-Reset- und Einladungslinks laden sie nie.
+   lokal schaltet ?shell=1 sie in diesem Browser ein und ?shell=0 wieder aus. Einladungslinks (?invite=) öffnet die neue Oberfläche selbst. Links mit Anmeldedaten
+   (Passwort-Reset, E-Mail-Bestätigung) laden sie nie: Die verarbeitet die bestehende Anmeldung.
    Vor einem Release auf LIVE wird die Host-Begrenzung bewusst aufgehoben (Release-Gate in der Matrix, Abschnitt 9). */
 (()=>{
  const KEY="cwl_shell_ui_v1",host=location.hostname;
@@ -40,7 +41,7 @@ try{
  }catch{}
  if(p==="0")on=false;else if(p==="1")on=true;
  if(!on)return;
- if(/(^|[#&?])(type=(recovery|invite|signup|magiclink)|access_token=|refresh_token=)/.test(location.hash)||["recovery","invite","signup","magiclink"].includes(params.get("type"))||params.has("invite"))return;
+ if(/(^|[#&?])(type=(recovery|invite|signup|magiclink)|access_token=|refresh_token=)/.test(location.hash)||["recovery","invite","signup","magiclink"].includes(params.get("type")))return;
  const root=document.documentElement;
  let light=false;
  try{
@@ -8434,7 +8435,7 @@ window.CWLLegacy={
   const cloud=window.CWLCloud,mm=planManageModel(),performance={};
   try{const progress=currentCwlDisplayProgress();for(const m of allKnownMembers())performance[m.id]=memberCompactPerformanceModel(m,progress)}catch(e){console.warn("Plan-Leistungsanzeige nicht lesbar",e)}
   let stored=null;try{stored=JSON.parse(localStorage.getItem(UI_SETTINGS_KEY)||"{}").dayViewMode||null}catch{}
-  return{manage:{visible:!mm.hidden,label:mm.label},apiLinked:!!cloud?.active&&!!cloud.hasApiClan?.(),
+  return{status:document.getElementById("cwlStatus")?.textContent||"",manage:{visible:!mm.hidden,label:mm.label},apiLinked:!!cloud?.active&&!!cloud.hasApiClan?.(),
    metric:{enabled:!!cloud?.active,value:planMetric()},dayView:stored==="all"||stored==="single"?stored:"single",
    liveRefresh:!!(cloud?.active&&cloud.getActiveClanId?.()&&cloud.getActiveClanTag?.()),performance}
  },

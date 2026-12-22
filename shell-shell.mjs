@@ -41,9 +41,9 @@ export function createShell(root, ctx) {
     const state = ctx.state;
     const nav = buildNavigation(state.variant, state.role);
     const current = activePrimary(state.variant, state.route);
-    const freshness = state.sync.map(s => describeFreshness(s, ctx.now()));
+    const freshness = ctx.syncStatus().map(s => describeFreshness(s, ctx.now()));
     const worst = worstLevel(freshness);
-    const syncBtn = h("button", { class: "pl-sync", type: "button", "data-key": "sync", "aria-haspopup": "true", "aria-expanded": "false", onClick: e => openSyncPopover(e.currentTarget, freshness) },
+    const syncBtn = h("button", { class: "pl-sync", type: "button", "data-key": "sync", "aria-haspopup": "true", "aria-expanded": "false", onClick: e => openSyncPopover(e.currentTarget) },
       h("span", { class: "pl-dot " + worst }), h("span", { class: "pl-sync-text", text: LEVEL_TEXT[worst] }), h("span", { class: "pl-sr", text: "Datenstand: " + LEVEL_TEXT[worst] + ". Details öffnen." }));
     const clanBtn = state.clan || state.role === "guest" ? h("button", { class: "pl-clanchip", type: "button", "data-key": "clanchip", onClick: () => openClanSwitch(), "aria-label": state.clan ? `Clan ${state.clan.name}, wechseln` : "Clan wählen" }, icon("swap"), h("span", { text: state.clan ? state.clan.name : "Clan wählen" })) : null;
     const gear = iconButton("gear", "Einstellungen", { key: "gear", expanded: false, onClick: e => openGearMenu(e.currentTarget) });
@@ -63,17 +63,18 @@ export function createShell(root, ctx) {
     root.dataset.variant = state.variant;
   }
 
-  function openSyncPopover(anchor, freshness) {
-    const state = ctx.state;
+  function openSyncPopover(anchor) {
+    const state = ctx.state, freshness = ctx.syncStatus().map(s => describeFreshness(s, ctx.now()));
     const body = h("div", {}, h("div", { class: "pl-pop-title" }, h("b", { text: "Datenstand" }), h("div", { class: "pl-hint", text: "Letzter erfolgreicher Abruf je Datenart." })),
-      ...(freshness.length ? freshness.map(statusRow) : [h("p", { class: "pl-hint", style: "padding:0 14px", text: "Noch kein Datenstand: Es ist kein Clan geladen." })]),  h("div", { class: "pl-pop-title", style: "display:grid;gap:8px" }, ...refreshActions(state, () => pop.close())));
+      ...(freshness.length ? freshness.map(statusRow) : [h("p", { class: "pl-hint", style: "padding:0 14px", text: state.clan ? "Für diesen Clan ist noch kein Abrufzeitpunkt bekannt." : "Noch kein Datenstand: Es ist kein Clan geladen." })]),  h("div", { class: "pl-pop-title", style: "display:grid;gap:8px" }, ...refreshActions(state, () => pop.close())));
     const pop = openPopover(anchor, body);
   }
   function refreshActions(state, close) {
     const out = [];
     for (const [mode, label] of [["db", "Aus Datenbank neu laden"], ["api", "Bei Clash abrufen"]]) {
+      if (!ctx.refreshModes.includes(mode)) continue; // only offer what this data source can really do
       if (mode === "api" && !["editor", "owner"].includes(state.role)) continue;
-      const pol = manualRefreshPolicy({ mode, role: state.role, lastRefreshAt: state.lastRefresh[mode], newerKnownAvailable: state.newerAvailable, now: ctx.now() });
+      const pol = manualRefreshPolicy({ mode, role: state.role, lastRefreshAt: state.lastRefresh[mode], newerKnownAvailable: ctx.newerKnown(), now: ctx.now() });
       out.push(h("div", {}, button(label, { disabled: !pol.allowed, key: "refresh-" + mode, iconName: "refresh", onClick: () => { close(); ctx.refresh(mode); } }), !pol.allowed && pol.reason ? h("div", { class: "pl-hint", text: pol.reason }) : null));
     }
     if (!out.length) out.push(h("p", { class: "pl-hint", text: "Als Gast wird der Stand beim Laden des Clans abgerufen." }));

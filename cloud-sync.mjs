@@ -1276,6 +1276,7 @@ const cloud={
  renderLive(){if(this.active)live.render()},
  refreshLive:()=>live.refresh(),
  getCwlLifecycle:()=>live.getLifecycle(),
+ getFetchTimes:()=>({rosterAt:clanId?rosterSuccessAt.get(clanId)||null:null,live:live.getFetchStatus?.()||null}),
  getMedalOverview:()=>live.getMedalOverview(),
  getPlayedAttackResults:()=>live.getPlayedAttackResults(),
  getObservedCwlAttackResults:()=>live.getObservedCwlAttackResults(),
@@ -2734,6 +2735,7 @@ async function joinInviteWith({code,name}){
 }
 function normalizeTag(t){return String(t||"").trim().toUpperCase()}
 const autoRosterChecks=new Map();
+const rosterSuccessAt=new Map(); // clan id -> last member list actually received from Clash in this browser
 let autoRosterStatusScope=null;
 function isAutoRosterEnabled(){
  if(!clanId)return false;
@@ -2886,6 +2888,7 @@ async function getRoster({automatic=false}={}){
    return current&&(["former","kept"].includes(current.cocSyncState)||current.name!==m.name||(m.townHallLevel!=null&&current.townHall!==m.townHallLevel));
  });
  if(!isCurrentRequest())return;
+ if(typeof rosterSuccessAt!=="undefined")rosterSuccessAt.set(initialClan,Date.now());
  roster=incoming;rosterDiff={added,departed,updated,normalDeparted,critical,unusuallyManyDeparted,received:incoming.length,initialImport,request:requestContext};
  stage="Unterschiede anzeigen";
  const diff=$("cloudRosterDiff");diff.replaceChildren();

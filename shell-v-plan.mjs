@@ -60,7 +60,8 @@ function planPage(ctx) {
   const page = h("div", { class: "pl-page" });
   page.append(h("div", { class: "pl-pagehead" },
     h("div", {}, h("span", { class: "pl-eyebrow", text: "Planung" }), h("h1", { text: "CWL-Plan" }),
-      h("p", { class: "pl-sub", text: `${state.clan.name} · ${state.playedDays.length}/${state.days ?? 7} gespielt` })),
+      // the status line of the existing plan page ("CWL läuft · 3/7 gespielt · Nächster Krieg: Tag 4"), where that page provides it
+      h("p", { class: "pl-sub", text: `${state.clan.name} · ${state.planTools?.status || `${state.playedDays.length}/${state.days ?? 7} gespielt`}` })),
     h("div", { class: "pl-actions" }, ctx.helpButton("plan"))));
   // After a CWL and in a confirmed CWL pause the old page shows only the recap (or the pause note): the overview with its buttons, day cards, day bar and review panel are hidden.
   const recap = recapSection(ctx);
@@ -87,7 +88,9 @@ function planPage(ctx) {
   if (planError) page.append(banner({ title: "Plan nicht berechenbar", text: shown.join(" "), tone: "warn", iconName: "alert" }));
   if (!plan.days.length) { page.append(emptyState({ title: "Noch keine Teilnehmer", message: "Wähle im Kader mindestens einen Teilnehmer aus.", action: button("Zum Kader", { onClick: () => ctx.navigate("kader") }) })); return page; }
 
-  const days = state.days ?? 7, day = Math.min(Math.max(state.selectedDay, 1), days);
+  // Without an own choice the plan shows the next open day (after the consecutively played ones), as the day tabs of the existing page do.
+  let prefix = 0; while (state.playedDays.includes(prefix + 1)) prefix++;
+  const days = state.days ?? 7, day = Math.min(Math.max(state.selectedDay ?? prefix + 1, 1), days);
   const byId = new Map(state.members.map(m => [m.id, m]));
   const editable = planEditable(state); // guests never get a "played" state: that is a cloud-clan record; a released plan locks Vize out
   const lastPlayed = state.playedDays.length ? Math.max(...state.playedDays) : 0;
@@ -95,9 +98,12 @@ function planPage(ctx) {
   const tools = planToolsModel(state, ctx.source), allDays = tools?.dayView === "all";
 
   const daybar = h("div", { class: "pl-daybar", role: "group", "aria-label": "Kriegstag wählen" });
-  for (let i = 1; i <= days; i++) daybar.append(h("button", { class: "pl-day", type: "button", "aria-pressed": String(allDays ? false : i === day), "data-key": "day:" + i,
-    onClick: () => { ctx.set({ selectedDay: i }); if (allDays) ctx.source.planTools.setDayView("single"); }, "aria-label": `Tag ${i}${state.playedDays.includes(i) ? ", gespielt" : ""}` },
-    h("span", { text: "Tag" }), h("b", { text: String(i) }), state.playedDays.includes(i) ? icon("check", "pl-lockmark") : h("span", { text: "·" })));
+  for (let i = 1; i <= days; i++) {
+    const played = state.playedDays.includes(i), fixed = !played && plan.days.find(p => p.day === i)?.locked === true, next = !played && !fixed && i === prefix + 1;
+    daybar.append(h("button", { class: "pl-day", type: "button", "aria-pressed": String(allDays ? false : i === day), "data-key": "day:" + i,
+      onClick: () => { ctx.set({ selectedDay: i }); if (allDays) ctx.source.planTools.setDayView("single"); }, "aria-label": `Tag ${i}${played ? ", gespielt" : fixed ? ", Team steht fest" : next ? ", nächster Krieg" : ""}` },
+      h("span", { text: "Tag" }), h("b", { text: String(i) }), played ? icon("check", "pl-lockmark") : fixed ? icon("lock", "pl-lockmark") : h("span", { class: next ? "pl-day-next" : null, text: next ? "●" : "·" })));
+  }
 
   const dayCardFor = day => {
     const d = plan.days.find(x => x.day === day);
@@ -137,6 +143,8 @@ function planPage(ctx) {
         allDays && day < days ? null : button("Gesamtplan kopieren", { onClick: () => copyFullPlan(ctx, () => planToText(plan, state.members, state.clan.name, state.lockedSnapshots)), iconName: "share", key: "copy" })));
   };
   const dayCards = allDays ? plan.days.map(x => dayCardFor(x.day)).filter(Boolean) : [dayCardFor(day)].filter(Boolean);
+  // Once someone works in the automatically opened day, a later data refresh no longer moves them to another day.
+  if (!allDays && state.selectedDay == null) for (const card of dayCards) card.addEventListener("click", () => ctx.set({ selectedDay: day }, "silent"), true);
 
   const side = surface({ title: "Überblick" },
     h("div", { class: "pl-kpis" }, kpi(part.length, "Teilnehmer"), kpi(state.members.filter(m => m.fixed && m.participating).length, "Fixspieler"), kpi(state.cwl.size, "pro Krieg"), kpi(rotation(part.length, state.cwl.size, state.days ?? 7), "Rotation")),

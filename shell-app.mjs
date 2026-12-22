@@ -102,6 +102,11 @@ export async function mountPlanner(root, opts = {}) {
   const ctx = {
     get state() { return store.get(); },
     theme, now, source,
+    // Data status of the header: the live app knows its own fetch times; guest draft and preview carry them in the state.
+    syncStatus: () => source.syncStatus && store.get().role !== "guest" ? source.syncStatus() : store.get().sync,
+    refreshModes: refresher?.modes || ["db", "api"],
+    // The live app cannot know whether the database has something newer, so reloading stays possible there.
+    newerKnown: () => refresher?.kind === "cloud" || store.get().newerAvailable,
     extensions: { registry, host: extHost, makeCtx: () => makeExtensionCtx() },
     set: (patch, mode) => store.set(patch, mode),
     commandMessage,
@@ -111,7 +116,7 @@ export async function mountPlanner(root, opts = {}) {
     helpButton: route => iconButton("help", "Hilfe zu dieser Ansicht", { key: "ctx-help", onClick: () => ctx.openHelpContext(route) }),
     refreshButton(mode) {
       const s = store.get();
-      const pol = manualRefreshPolicy({ mode, role: s.role, lastRefreshAt: s.lastRefresh[mode], newerKnownAvailable: s.newerAvailable, now: now() });
+      const pol = manualRefreshPolicy({ mode, role: s.role, lastRefreshAt: s.lastRefresh[mode], newerKnownAvailable: ctx.newerKnown(), now: now() });
       return pol.allowed ? button("Aktualisieren", { iconName: "refresh", key: "refresh-inline", onClick: () => ctx.refresh(mode) }) : null;
     },
     async refresh(mode) {
@@ -121,7 +126,7 @@ export async function mountPlanner(root, opts = {}) {
       const scope = { clanId: s.clan?.tag ?? null, epoch, role: s.role };
       const running = inflight.get(mode);
       if (running && sameAutoRosterScope(running.scope, scope)) { ctx.toast("Aktualisierung läuft bereits."); return running.promise; }
-      const pol = manualRefreshPolicy({ mode, role: s.role, lastRefreshAt: s.lastRefresh[mode], newerKnownAvailable: s.newerAvailable, now: now() });
+      const pol = manualRefreshPolicy({ mode, role: s.role, lastRefreshAt: s.lastRefresh[mode], newerKnownAvailable: ctx.newerKnown(), now: now() });
       if (!pol.allowed) { ctx.toast(pol.reason); return; }
       const promise = (async () => {
         let r;
@@ -411,7 +416,7 @@ export async function mountPlanner(root, opts = {}) {
     let queued = false;
     source.subscribe(() => {
       if (queued) return; queued = true;
-      queueMicrotask(() => { queued = false; if (store.get().guest.source) return; const d = source.readWorkspace(); if (d && !d.clan) store.set({ loading: Boolean(d.loading) }); else if (d?.clan) { const cur = store.get(), other = d.scope != null && cur.scope != null && d.scope !== cur.scope; store.set({ ...d, role: ROLES.includes(d.role) ? d.role : cur.role, ...(other ? { kader: { ...cur.kader, selecting: false, selected: [] } } : {}) }); } });
+      queueMicrotask(() => { queued = false; if (store.get().guest.source) return; const d = source.readWorkspace(); if (d && !d.clan) store.set({ loading: Boolean(d.loading) }); else if (d?.clan) { const cur = store.get(), other = d.scope != null && cur.scope != null && d.scope !== cur.scope; store.set({ ...d, role: ROLES.includes(d.role) ? d.role : cur.role, ...(other ? { kader: { ...cur.kader, selecting: false, selected: [] }, selectedDay: null } : {}) }); } });
     });
   }
   source.notifications?.subscribe?.(() => store.set({ notifications: source.notifications.model() }));

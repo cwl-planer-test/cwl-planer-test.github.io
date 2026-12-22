@@ -116,7 +116,7 @@ export function planToolsFromLegacy(v) {
     if (!p || typeof p !== "object") continue;
     performance[id] = { local: p.local === true, metric: p.metric == null ? null : t(p.metric), lines: (Array.isArray(p.lines) ? p.lines : []).filter(l => l && typeof l === "object").map(l => ({ cls: t(l.cls), label: t(l.label), title: t(l.title) })) };
   }
-  return { manage: { visible: v.manage?.visible === true, label: t(v.manage?.label) }, apiLinked: v.apiLinked === true,
+  return { status: t(v.status), manage: { visible: v.manage?.visible === true, label: t(v.manage?.label) }, apiLinked: v.apiLinked === true,
     metric: { enabled: v.metric?.enabled === true, value: v.metric?.value === "current-cwl" ? "current-cwl" : "combined" },
     dayView: v.dayView === "all" ? "all" : "single", liveRefresh: v.liveRefresh === true, performance };
 }
@@ -340,6 +340,17 @@ export function workspaceFromLegacy({ profile, cloud, plan, summary, review, sav
   };
 }
 
+/** Data status entries from the existing modules. A time is never invented: a kind without a known fetch is left out. */
+export function syncFromLegacy(cloud, stats) {
+  if (!cloud?.active) return [];
+  const times = cloud.getFetchTimes?.() || {}, model = stats?.getModel?.(), health = model?.collectorHealth, out = [];
+  const entry = (id, label, lastSuccessAt, lastError, source) => out.push({ id, label, lastSuccessAt: lastSuccessAt || null, lastError: lastError || null, expectedIntervalMs: null, source });
+  if (times.rosterAt) entry("roster", "Mitgliederliste", times.rosterAt, null, "Abgleich mit Clash in diesem Browser");
+  if (times.live) entry("cwl", "CWL bei Clash", times.live.at, times.live.error, "Abruf in diesem Browser");
+  if (health?.last_success_at || health?.last_error) entry("wars", "Kriegsdaten", health.last_success_at, health.last_error ? "Der letzte automatische Abgleich ist fehlgeschlagen." : null, "Automatische Erfassung des Clans");
+  return out;
+}
+
 /**
  * Source for the shell inside the existing app page. `win` is the page window (injectable for tests).
  * Unavailable parts stay honest: no clan list, no access list, no management cases, no public lookup, no refresh.
@@ -355,7 +366,9 @@ export function createLegacySource(win = globalThis) {
     get version() { return win.CWLLegacy?.version || null; }, clans: [], access: [], actions: [], unwired: ["actions", "report"], // not connected yet: views say so instead of showing empty/0
     roster: createUnavailableRosterSource(),
     // "Aktualisieren" on the statistics reloads the clan's war history through the existing statistics module (same query, same reconciliation).
-    refresher: { kind: "cloud", async run(mode) { const api = win.CWLCloudStats; if (mode !== "db" || !api?.load) throw new Error("refresh_unavailable"); await api.load(true); return { at: Date.now(), ids: [] }; } },
+    refresher: { kind: "cloud", modes: ["db"], async run(mode) { const api = win.CWLCloudStats; if (mode !== "db" || !api?.load) throw new Error("refresh_unavailable"); await api.load(true); return { at: Date.now(), ids: [] }; } },
+    /** Times of the last successful fetches of the open cloud clan (data status in the header). Only what is really known. */
+    syncStatus: () => syncFromLegacy(win.CWLCloud, win.CWLCloudStats),
     /** Read model of the statistics module of the existing app (statistics tab of the shell); absent when that module is not there. */
     stats: {
       model: () => win.CWLCloudStats?.getModel?.() ?? INACTIVE_STATS,

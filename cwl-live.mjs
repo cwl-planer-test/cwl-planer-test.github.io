@@ -1440,6 +1440,11 @@ export function createCwlLive({sb,context,storage,notify,onStatus,onSnapshot,onI
     if(fetching){pendingProfileRefresh={clanId:ctx.clanId,profile:ctx.profile,role:ctx.role};return}
     void refreshNow();
   }
+  // Last direct CWL fetch of the current clan in this browser; null = none attempted or another clan.
+  function getFetchStatus(){
+    const id=context().clanId;
+    return id&&activeClan===id&&(lastSuccessfulAt||offlineReason)?{at:lastSuccessfulAt||null,error:offlineReason||null}:null;
+  }
   function stop(){
     pendingProfileRefresh=null;requestId++;if(interval!==null){clearInterval(interval);interval=null}
     activeClan=null;current=null;fetching=false;offlineReason="";confirmedNoCwl=false;lastSuccessfulAt=0;lastSuccessfulProfile=null;lastKnownGroup=null;
@@ -1468,6 +1473,7 @@ export function createCwlLive({sb,context,storage,notify,onStatus,onSnapshot,onI
   };
   return {start,stop,render,refresh:()=>refreshNow(true),refreshAfterProfileChange,workspaceModel,copyLiveSwaps,commands:{ackAttention,resetAttention,selectMissDay,setMissReviewOpen,decideMissed,pauseMissed},subscribe:fn=>{liveListeners.add(fn);return ()=>liveListeners.delete(fn)},
    getLifecycle,
+   getFetchStatus,
    // A saved snapshot or a failed API call is not evidence that signup is open
    // or that the old league has ended. Provide only a fresh phase observation.
    getStrategicPhase:({allowStale=false}={})=>{

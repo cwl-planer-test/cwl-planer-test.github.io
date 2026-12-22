@@ -123,7 +123,7 @@ export function bulkBar(ctx, shown, filtered) {
   const filterOn = s.kader.query.trim() !== "" || s.kader.filter !== "all";
   return surface({ title: MEMBER_COPY.bulkTitle, actions: button(MEMBER_COPY.bulkDone, { variant: "quiet", key: "bulk-done", onClick: () => ctx.set(st => ({ kader: { ...st.kader, selecting: false, selected: [] } })) }) },
     h("div", { class: "pl-stack", "data-key": "bulkbar" },
-      h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "bulk-count", text: `${n} Mitglieder ausgewählt` }),
+      h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "bulk-count", text: `${n} ${n === 1 ? "Mitglied" : "Mitglieder"} ausgewählt` }),
       off ? h("p", { class: "pl-hint", text: MEMBER_COPY.bulkGuide }) : null,
       group(MEMBER_COPY.mark, button(filterOn ? MEMBER_COPY.markFiltered : MEMBER_COPY.markAll, { key: "bulk-all", onClick: () => setSel([...new Set([...sel, ...shown])]) }), button(MEMBER_COPY.markNone, { key: "bulk-none", onClick: () => setSel([]) })),
       // the changes only take room once something is marked

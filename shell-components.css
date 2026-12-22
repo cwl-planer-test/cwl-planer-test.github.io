@@ -166,6 +166,7 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-daybar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .pl-day{min-height:var(--pl-touch);padding:6px 2px;display:grid;gap:2px;justify-items:center;border:1px solid var(--pl-line);border-radius:12px;background:var(--pl-panel);cursor:pointer;font-size:12px;color:var(--pl-muted);transition:border-color var(--pl-fast),color var(--pl-fast)}
 .pl-day b{font-size:15px;color:var(--pl-text)}
+.pl-day-next{color:var(--pl-gold-text)}
 .pl-day[aria-pressed=true]{border-color:var(--pl-gold-line);background:var(--pl-gold-soft);color:var(--pl-gold-text)}
 .pl-day[aria-pressed=true] b{color:var(--pl-gold-text)}
 .pl-lineup{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 14px}

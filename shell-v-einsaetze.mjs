@@ -27,7 +27,7 @@ export async function renderEinsaetze(ctx) {
   const q = state.einsaetze.query.trim().toLowerCase();
   const rows = all.filter(r => !q || r.name.toLowerCase().includes(q));
   page.append(surface({ title: "Fairness", actions: chip(spread <= 1 ? "sehr fair" : spread === 2 ? "fair" : "ungleich", spread <= 1 ? "good" : spread === 2 ? "gold" : "warn") },
-    h("p", { class: "pl-muted", text: `Unterschied: ${spread} Einsatz${spread === 1 ? "" : "e"} zwischen meisten und wenigsten.` }),
+    h("p", { class: "pl-muted", text: `Unterschied: ${spread} ${spread === 1 ? "Einsatz" : "Einsätze"} zwischen meisten und wenigsten.` }),
     h("div", { style: "margin-top:12px" }, field({ label: "Spieler suchen", id: "ein-q", value: state.einsaetze.query, placeholder: "Name", key: "ein-q", onInput: v => ctx.set(s => ({ einsaetze: { ...s.einsaetze, query: v } })) }))));
   if (ctx.source.summaryDetail) page.append(surface({ flush: true, title: "Weitere Ansichten" }, list([row({ title: "Filter, Sortierung und Spielerdetails", sub: "Gespielt, verfügbar und verpasst je Spieler, mit Angriffen der laufenden CWL", lead: "tools", chevron: true, onClick: () => ctx.navigate("einsaetze", "alle"), key: "einsaetze-all" })])));
   page.append(surface({ flush: true, title: `${rows.length} Spieler` }, list(rows.map(r => {
