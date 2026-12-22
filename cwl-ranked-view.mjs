@@ -13,7 +13,7 @@ const league = entry => entry.tierName?.replace("Legend League","Legenden-Liga")
   || (entry.tierId>=105000001&&entry.tierId<=105000033 ? "Liga "+(entry.tierId-105000000) : "Liga unbekannt");
 function seasonDate(id) {
   const ms = /^\d{10}$/.test(id) ? Number(id)*1000 : /^\d{4}-\d{2}-\d{2}$/.test(id) ? Date.parse(id) : NaN;
-  return Number.isFinite(ms) ? date.format(ms) : "Saison "+id;
+  return Number.isFinite(ms) ? date.format(ms) : id ? "Saison "+id : "Saison unbekannt";
 }
 const playerName = row => row.summary.name || row.player_tag || "Spieler";
 const sourceNote = row => {

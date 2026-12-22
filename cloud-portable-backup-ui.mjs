@@ -267,6 +267,11 @@ export function createCloudPortableBackupUI({
   busy=true;render();announce(t().exportBusy);
   try{
    await ensureSaved();stable(identity,stamp);
+   // A clan whose plan was never changed has no saved plan yet; the server export needs exactly one per clan.
+   if(ensureEmptyPlan)for(const id of ids){
+    await ensureEmptyPlan({id,name:owned(x).find(c=>c.id===id)?.name||""});
+    stable(identity,stamp);
+   }
    const exported=await exportWitnessedOwnerCloudSnapshot({sb,clanIds:ids});
    stable(identity,stamp);
    if(exported.clans?.length!==ids.length||!exported.server_receipt)

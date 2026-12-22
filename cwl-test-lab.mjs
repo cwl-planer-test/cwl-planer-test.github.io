@@ -316,10 +316,13 @@ async function init(){
  sb=window.__cwlStagingSb;if(!sb)return;
  const check=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(!session)return;
   const w=await rpc("cwl_lab_whoami");if(!w?.admin)return;
-  const reg=window.CWLShellExtensions;
-  if(reg&&typeof reg.register==="function"){if(!registered){registered=true;reg.register({id:"test-lab",label:"TEST-Labor",group:"more",badge:"TEST",mount:(c,ctx)=>mountTestLab(c,ctx)})}}
-  else if(Array.isArray(window.CWLShellExtensionQueue)){if(!registered){registered=true;window.CWLShellExtensionQueue.push({id:"test-lab",label:"TEST-Labor",group:"more",badge:"TEST",mount:(c,ctx)=>mountTestLab(c,ctx)})}}   // Oberfläche kündigt sich früh über die Warteschlange an
-  else{mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true})}}catch{}};
+  const def={id:"test-lab",label:"TEST-Labor",group:"more",badge:"TEST",mount:(c,ctx)=>mountTestLab(c,ctx)},reg=window.CWLShellExtensions;
+  if(reg&&typeof reg.register==="function"){if(!registered){registered=true;reg.register(def)}}
+  else if(Array.isArray(window.CWLShellExtensionQueue)){if(!registered){registered=true;window.CWLShellExtensionQueue.push(def)}}   // Oberfläche kündigt sich früh über die Warteschlange an
+  else{
+   // Die neue Oberfläche kann noch laden: Sie liest die Warteschlange beim Start. Bis dahin (und ohne sie) gilt die eigene Kachel.
+   if(!registered){registered=true;(window.CWLShellExtensionQueue=window.CWLShellExtensionQueue||[]).push(def)}
+   mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true})}}catch{}};
  await check();sb.auth.onAuthStateChange((e)=>{if(e==="SIGNED_IN")check()})}
 let registered=false;
 init();
