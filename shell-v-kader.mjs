@@ -23,7 +23,7 @@ export function renderKader(ctx) {
     (state.kader.filter === "all" || (state.kader.filter === "in" ? m.participating : state.kader.filter === "fixed" ? m.fixed : !m.participating)));
   const selecting = selectionTools && state.kader.selecting, selected = new Set(state.kader.selected);
   page.append(h("div", { class: "pl-pagehead" }, h("div", {}, h("span", { class: "pl-eyebrow", text: "Kader" }), h("h1", { text: "Kader" }),
-    h("p", { class: "pl-sub", text: `${participants(state.members).length} von ${state.members.length} im Plan` })), h("div", { class: "pl-actions" }, ctx.helpButton("kader"))));
+    h("p", { class: "pl-sub", text: state.members.length ? `${participants(state.members).length} von ${state.members.length} im Plan` : "Noch keine Spieler im Kader" })), h("div", { class: "pl-actions" }, ctx.helpButton("kader"))));
   page.append(...[draftBanner(ctx)].filter(Boolean));
   if (!editable) page.append(banner({ title: "Nur lesen", text: "Den Kader ändern Vize und Eigentümer.", tone: "info", iconName: "lock" }));
   const searchbar = h("div", { class: "pl-searchbar" },
@@ -47,6 +47,6 @@ export function renderKader(ctx) {
   const selectToggle = selectionTools && state.members.length ? button(selecting ? "☑ Auswahl aktiv" : "☑ Mehrfachauswahl", { variant: selecting ? "primary" : "quiet", key: "m-select", title: selecting ? "Mehrfachauswahl verlassen" : "Mehrere Spieler auswählen",
     onClick: () => ctx.set(s => ({ kader: { ...s.kader, selecting: !s.kader.selecting, selected: [] } })) }) : null;
   if (selecting) page.append(bulkBar(ctx, rows.map(m => m.id)));
-  page.append(surface({ flush: true, title: `${rows.length} Spieler`, actions: selectToggle }, rows.length ? list(items) : h("p", { class: "pl-muted", style: "padding:14px", text: state.members.length ? "Kein Spieler entspricht dem Filter." : "Noch keine Mitglieder. " + (!view?.cloud && selectionTools ? MEMBER_COPY.emptyLocal : view?.cloud && !view.viewer ? ROSTER_COPY.emptyLinked : "") })));
+  page.append(surface({ flush: true, title: `${rows.length} Spieler`, actions: selectToggle }, rows.length ? list(items) : h("p", { class: "pl-muted pl-inset", text: state.members.length ? "Kein Spieler entspricht dem Filter." : "Noch keine Mitglieder. " + (!view?.cloud && selectionTools ? MEMBER_COPY.emptyLocal : view?.cloud && !view.viewer ? ROSTER_COPY.emptyLinked : "") })));
   return page;
 }

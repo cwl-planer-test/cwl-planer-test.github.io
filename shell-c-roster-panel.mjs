@@ -7,7 +7,6 @@ import { surface, button } from "./shell-c-ui.mjs?v=1.74.0";
 
 /** Texts of the existing page (drift-tested against cloud-app.html). */
 export const ROSTER_COPY = {
-  autoHint: "Neue Spieler und Rathauslevel werden abgeglichen, wenn der Planer geöffnet ist. Bestehende Aufstellungen bleiben geschützt.",
   autoResume: "Automatischen Abgleich wieder aktivieren",
   emergency: "Manuelle Notfallbearbeitung",
   compareTitle: "Aktuellen Clan vergleichen",
@@ -27,7 +26,6 @@ function build() {
   const root = n("cloudMembersTools", surface({ title: "Mit Clash abgleichen" }, h("div", { class: "pl-stack", "data-key": "roster-panel" },
     sync,
     n("cloudAutoRosterInfo", h("div", { class: "pl-stack", hidden: true },
-      h("p", { class: "pl-hint", text: ROSTER_COPY.autoHint }),
       n("autoRosterStatus", h("p", { class: "pl-hint", role: "status", "aria-live": "polite", "data-key": "roster-auto-status", text: "Noch kein Abgleich in dieser Sitzung." })),
       n("resumeAutoRosterLabel", h("label", { class: "pl-check", hidden: true }, n("settingsAutoRoster", autoCheck), h("span", { text: ROSTER_COPY.autoResume }))))),
     n("cloudEmergencyStatus", h("p", { class: "pl-hint", role: "status", "aria-live": "polite", "data-key": "roster-emergency-status", hidden: true })),

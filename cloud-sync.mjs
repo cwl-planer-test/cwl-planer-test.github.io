@@ -79,8 +79,36 @@ const backupsOptions={
 };
 const backups=createCloudBackups(backupsOptions);
 
+// A new clan has no saved plan until its first change; a restore target gets an unused one up front.
+async function ensureEmptyRestorePlan({id,name}){
+ const {data,error:err}=await sb.from("cwl_cloud_profiles").select("clan_id").eq("clan_id",id).maybeSingle();
+ if(err)throw err;
+ if(data)return;
+ // The server accepts only a plan with nothing in it as "nothing to overwrite".
+ const plan={...storage.blank(name||"Neuer Clan"),members:[],archivedMembers:[],archives:[],
+  locks:Array.from({length:7},()=>({locked:false,lineup:[],snapshots:{}})),cwlLive:{rounds:[],warCount:0}};
+ const {error:insertError}=await sb.from("cwl_cloud_profiles").insert({clan_id:id,profile_json:plan});
+ if(insertError)throw insertError;
+ if(id===clanId)await loadCloudProfile(true);
+}
+// Replacement clan for a restore, without switching to it: opening it would start the member sync and fill it.
+async function createRestoreClan({name,tag}){
+ const {data,error:err}=await sb.from("cwl_clans")
+  .insert({name,clash_tag:tag,owner_user_id:user.id}).select("id").single();
+ if(err)throw err;
+ try{localStorage.setItem("cwl_auto_roster_"+data.id,"off")}catch{/* sync runs only for the open clan */}
+ clans=[...clans,{id:data.id,name,clash_tag:tag}];clanRoles.set(data.id,"owner");
+ $("cloudClanSelect").add(new Option(name+" · Mein Clan",data.id));
+ notifyAccount();
+ await ensureEmptyRestorePlan({id:data.id,name});
+ return data.id;
+}
+function restoreFinished(ids){
+ for(const id of ids)try{localStorage.removeItem("cwl_auto_roster_"+id)}catch{/* stays switched off; resumable in settings */}
+}
 const portableBackupOptions={
  sb,
+ ensureEmptyPlan:ensureEmptyRestorePlan,createReplacementClan:createRestoreClan,restoreFinished,
  context:()=>({
   active:cloud.active,clanId,role,revision,clans,
   userId:user?.id||null,epoch:accountEpoch,
@@ -925,6 +953,7 @@ const cloud={
   try{localStorage.setItem("cwl-plan-metric:"+user.id+":"+clanId,value)}catch{}
  },
  getActiveClanTag:()=>clans.find(c=>c.id===clanId)?.clash_tag||null,
+ getActiveClanName:()=>clans.find(c=>c.id===clanId)?.name||null,
  getActivitySession:()=>accountEpoch,
  async activityMemberRequest(request){
   const expected=clanId,epoch=accountEpoch,actor=user?.id,tag=this.getActiveClanTag();
@@ -2734,7 +2763,7 @@ async function maybeAutoRoster(force=false){
  try{await getRoster({automatic:true})}
  catch(e){
   if(clanId===expectedClan&&accountEpoch===expectedEpoch&&role===expectedRole)
-   text("autoRosterStatus","Automatischer Abgleich vorübergehend nicht verfügbar. Im Mitglieder-Tab erneut prüfen.");
+   text("autoRosterStatus","Automatischer Abgleich vorübergehend nicht verfügbar. Bitte später erneut prüfen.");
   console.warn("Automatischer Mitgliederabgleich:",e?.message||e)}
 }
 async function getRoster({automatic=false}={}){

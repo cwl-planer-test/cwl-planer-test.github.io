@@ -250,6 +250,22 @@ export async function mountPlanner(root, opts = {}) {
       const dlg = openDialog({ title: "Gespeicherten Entwurf ersetzen?", body: h("div", { class: "pl-stack" }, h("p", { text: `Dein gespeicherter Entwurf „${s.clan.name}“ wird durch „${draft.clanName}“ ersetzt.` }),
         h("div", { class: "pl-actions" }, button("Ersetzen", { variant: "primary", key: "legacy-replace-confirm", onClick: () => { dlg.close(); apply(); } }), button("Abbrechen", { variant: "quiet", key: "legacy-replace-cancel", onClick: () => dlg.close() }))) });
     },
+    /** Clans the person can switch to: the cloud account's own list (same source as Clan & Konto) or the fixture clans of the preview. */
+    clanChoices() {
+      const s = store.get();
+      if (source.kind === "cloud" && source.account) {
+        const m = source.account.model();
+        if (m.signedIn) return m.clans.map(c => ({ id: c.id, name: c.name, tag: c.tag || "", role: c.role, active: c.id === m.clanId, cloud: true }));
+      }
+      return s.clans.map(c => ({ id: c.tag, name: c.name, tag: c.tag, role: c.role, active: c.tag === s.clan?.tag, lastSeen: c.lastSeen }));
+    },
+    async switchClanChoice(choice) {
+      if (!choice || choice.active) return;
+      if (!choice.cloud) { ctx.switchClan(choice.tag); return; }
+      if (store.get().role === "guest") return;
+      const r = await source.account.commands.selectClan(choice.id);
+      ctx.toast(r?.ok === false ? (r.message || "Der Clanwechsel hat gerade nicht geklappt. Bitte versuche es erneut.") : "Clan gewechselt: " + choice.name);
+    },
     switchClan(tag) {
       const s = store.get();
       if (s.role === "guest") return; // guests hold one public clan per session

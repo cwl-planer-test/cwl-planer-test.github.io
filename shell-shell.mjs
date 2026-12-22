@@ -83,7 +83,7 @@ export function createShell(root, ctx) {
     const state = ctx.state;
     const body = h("div", { class: "pl-stack" }, h("div", { class: "pl-pop-title" }, h("b", { text: "Darstellung" })),
       h("div", { style: "padding:0 6px" }, segmented(THEME_OPTIONS, ctx.theme.mode, v => { ctx.theme.set(v); ctx.set({ themeMode: v }); pop.close(); }, { label: "Darstellung", key: "gear-theme", role: "group" })),
-      list([row({ title: "Clan wechseln", lead: "swap", onClick: () => { pop.close(); openClanSwitch(); }, key: "gear-clan" }), row({ title: "Hilfe", lead: "help", onClick: () => { pop.close(); ctx.navigate("hilfe"); }, key: "gear-help" }), row({ title: "Alle Einstellungen", lead: "gear", chevron: true, onClick: () => { pop.close(); ctx.navigate("einstellungen"); }, key: "gear-all" })]),
+      list([row({ title: "Clan wechseln", lead: "swap", onClick: () => { pop.close(); openClanSwitch(); }, key: "gear-clan" }), row({ title: "Clan & Konto", lead: "user", onClick: () => { pop.close(); ctx.navigate("clan-konto"); }, key: "gear-account" }), row({ title: "Hilfe", lead: "help", onClick: () => { pop.close(); ctx.navigate("hilfe"); }, key: "gear-help" }), row({ title: "Alle Einstellungen", lead: "gear", chevron: true, onClick: () => { pop.close(); ctx.navigate("einstellungen"); }, key: "gear-all" })]),
       h("div", { class: "pl-hint", style: "padding:0 10px 6px", text: state.role === "guest" ? "Gast" : ROLE_LABEL[state.role] + " · " + (state.clan?.name || "kein Clan") }));
     const pop = openPopover(anchor, body);
   }
@@ -91,7 +91,7 @@ export function createShell(root, ctx) {
     const state = ctx.state;
     const body = state.role === "guest"
       ? h("div", { class: "pl-stack" }, h("p", { class: "pl-muted", text: "Als Gast hast du einen gespeicherten Clan in diesem Browser. Für einen anderen Tag setzt du den Entwurf bewusst zurück." }), button("Anderen Tag eingeben", { variant: "primary", key: "sw-guest", onClick: () => { dlg.close(); ctx.confirmResetGuest(); } }))
-      : h("div", { class: "pl-stack" }, list(state.clans.map(c => row({ title: c.name, sub: `${c.tag} · ${ROLE_LABEL[c.role]} · zuletzt ${c.lastSeen}`, lead: "tools", trail: c.tag === state.clan?.tag ? chip("Aktiv", "good", "check") : null, key: "sw:" + c.tag, onClick: () => { dlg.close(); ctx.switchClan(c.tag); } }))),
+      : h("div", { class: "pl-stack" }, list(ctx.clanChoices().map(c => row({ title: c.name, sub: [c.tag || "ohne Tag", ROLE_LABEL[c.role], c.lastSeen ? "zuletzt " + c.lastSeen : null].filter(Boolean).join(" · "), lead: "tools", trail: c.active ? chip("Aktiv", "good", "check") : null, key: "sw:" + (c.tag || c.id), onClick: () => { dlg.close(); ctx.switchClanChoice(c); } }))),
         button("Clan verbinden", { iconName: "link", key: "sw-connect", onClick: () => { dlg.close(); ctx.navigate("clan-konto"); } }));
     const dlg = openDialog({ title: "Clan wechseln", body });
   }

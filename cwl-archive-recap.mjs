@@ -2,8 +2,8 @@
 // Uses the same three renderers as the Plan page, but only saved season data.
 // Historical group standings remain provisional until every match is verified.
 import {summarizeCwlSeason} from "./cwl-season-core.mjs?v=1.18.1";
-import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.18.1";
-import {viewGroup,viewRounds,viewPlayers} from "./cwl-season-view.mjs?v=1.18.1";
+import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.74.0";
+import {viewGroup,viewRounds,viewPlayers} from "./cwl-season-view.mjs?v=1.74.0";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tabs=[["rounds","Kriegstage"],["group","Tabelle"],["players","Spieler"]];

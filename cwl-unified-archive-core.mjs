@@ -1,7 +1,7 @@
 // Read-only join of two independent CWL archives. No mutation, no date-label joins.
 // Group results are keyed by the official season and linked Clash clan tag.
 // Manual/imported plans without a verified original season+tag remain separate.
-import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.18.1";
+import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.74.0";
 const seasonValid=s=>/^20\d{2}-(0[1-9]|1[0-2])$/.test(String(s||""));
 const normalizeTag=s=>String(s||"").trim().toUpperCase();
 const tagValid=s=>/^#[0289PYLQGRJCUV]{3,15}$/.test(normalizeTag(s));

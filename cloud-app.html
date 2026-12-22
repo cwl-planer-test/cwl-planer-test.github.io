@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de" data-theme="arena">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; connect-src 'self' https://pstthfgrkoklqstyftnx.supabase.co/rest/v1/ https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/token https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/user https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/logout https://pstthfgrkoklqstyftnx.supabase.co/functions/v1/coc-lab-sync wss://pstthfgrkoklqstyftnx.supabase.co/realtime/v1/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets.clashk.ing; font-src 'self' data:; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; connect-src 'self' https://pstthfgrkoklqstyftnx.supabase.co/rest/v1/ https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/token https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/user https://pstthfgrkoklqstyftnx.supabase.co/auth/v1/logout https://pstthfgrkoklqstyftnx.supabase.co/functions/v1/coc-lab-sync wss://pstthfgrkoklqstyftnx.supabase.co/realtime/v1/">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <script>if(location.origin!=="https://cwl-planer-test.github.io")location.replace("about:blank");</script>
@@ -4369,7 +4369,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 <meta name="description" content="Gemeinsam die CWL planen: Aufstellungen, Einsätze und Statistik für deinen Clash-of-Clans-Clan.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_AT">
-<meta property="og:title" content="CWL TEST – Keine Echtdaten">
+<meta property="og:title" content="CWL TEST – Testumgebung">
 <meta property="og:description" content="Die gemeinsame CWL-Planung für deinen Clash-of-Clans-Clan.">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -4380,8 +4380,8 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 <meta name="apple-mobile-web-app-title" content="CWL TEST">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="./cwl-stats-workspace.css?v=1.74.0">
-<style id="cwl-staging-style">#cwl-staging-watermark{position:fixed;z-index:2147483647;top:calc(4px + env(safe-area-inset-top));right:calc(4px + env(safe-area-inset-right));background:#7f1d1d;color:#fff;border:2px solid #fff;border-radius:7px;font:700 11px system-ui;padding:5px 7px;pointer-events:none;box-shadow:0 2px 8px #0007}</style></head>
-<body><div id="cwl-staging-watermark" role="status">TESTUMGEBUNG · Keine Echtdaten</div>
+<style id="cwl-staging-style">#cwl-staging-watermark{position:fixed;z-index:2147483647;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);height:16px;line-height:16px;white-space:nowrap;background:#7f1d1d;color:#fff;border-radius:0 0 7px 7px;font:700 10px/16px system-ui;padding:0 9px;pointer-events:none}#app-shell-root .pl-header{padding-top:calc(env(safe-area-inset-top) + 14px)}</style></head>
+<body><div id="cwl-staging-watermark" role="status">TESTUMGEBUNG · wirkt nicht auf Live</div>
 <div id="cloudStartupSplash" class="cloud-startup-splash" role="status" aria-label="Planer wird geöffnet">
  <strong>CWL Planer</strong>
  <div class="cloud-startup-spinner" aria-hidden="true"></div>
@@ -6033,7 +6033,8 @@ function memberPerformanceModel(m){
  const qualityNote=provisional&&value!==null?(performanceOnly?"Nur Leistung":metric!=="reliability"&&b?.attacks<6?"Kleine Stichprobe":"Vorläufig"):"";
  return{local:false,title,tone,score,value,unit,unitText:value===null?missing:unit,qualityNote,basis,source,basisDetail};
 }
-window.CWLRefreshMembers=()=>{renderMembers.preserveNextViewport=true;renderMembers();if(lastPlan)renderPlan();renderSummary()};
+// Form and statistics arrive after the first render: the app shell has to hear about it too.
+window.CWLRefreshMembers=()=>{renderMembers.preserveNextViewport=true;renderMembers();if(lastPlan)renderPlan();renderSummary();window.CWLLegacy?.notify?.()};
 async function editMemberNote(m){
  if(window.CWLCloud?.active&&(document.body.classList.contains("cloud-role-viewer")||m.cocSyncState==="former"))return;
  const value=await promptInline("Spielernotiz",m.name+" · bis 200 Zeichen",m.note||"",200);
@@ -8418,7 +8419,7 @@ window.CWLLegacy={
  rerender:()=>renderAll(),
  updateStrategicActivity:()=>updateStrategicActivity(),
  createPlanPlayerChip:member=>{const template=document.createElement("template");template.innerHTML=planLineupPlayerChip(member);return template.content.firstElementChild},
- refreshSummary:()=>{if(window.CWLCloud?.active&&lastPlan){renderKpis();renderPlan()}renderSummary()},
+ refreshSummary:()=>{if(window.CWLCloud?.active&&lastPlan){renderKpis();renderPlan()}renderSummary();window.CWLLegacy?.notify?.()},
  saveJson:()=>exportActiveProfile()
 };
 </script>

@@ -6,11 +6,14 @@ import {
  PORTABLE_BACKUP_BYTE_LIMIT,
  exportWitnessedOwnerCloudSnapshot,
  verifyPortableCloudBackup,
+ verifyWitnessedOwnerCloudBackup,
+ assertOwnBackupOrigin,
  previewWitnessedPristineClanRestore,
  applyWitnessedPristineClanRestore,
  previewWitnessedMultiClanRestore,
  applyWitnessedMultiClanRestore
 } from "./cloud-portable-backup-core.mjs";
+const NEW_TARGET="__new__";
 
 const TRANSLATIONS=Object.freeze({
  de:{
@@ -28,16 +31,20 @@ const TRANSLATIONS=Object.freeze({
   fileInfo:"Ausgewählte Sicherung",fileClans:"Clans",fileRows:"gesicherte Datensätze",
   fileServer:"Serverbeleg geprüft in der Datei (auf dem Server erneut zu bestätigen)",
   fileMissingServer:"Kein originaler Serverbeleg – nur ansehen, niemals als vollständigen Cloud-Stand einspielen.",
-  chooseTarget:"Neuer, leerer Zielclan",choose:"Zielclan auswählen",
-  noTarget:"Kein neuer eigener Clan mit identischem Clash-Tag vorhanden.",
-  sourceWarning:"Bisherigen Clan nicht überschreiben: Lege zuerst unter „Clan & Konto“ einen neuen, leeren Clan mit demselben Clash-Tag an. Der bestehende CWL-/CW-Verlauf bleibt unverändert.",
+  chooseTarget:"Neuer, leerer Zielclan",choose:"Zielclan auswählen",newTarget:"Neuen leeren Ersatzclan anlegen",
+  noTarget:"Noch kein leerer Clan mit diesem Clash-Tag vorhanden.",
+  sourceWarning:"Dein bisheriger Clan wird nie überschrieben. Die Sicherung kommt in einen neuen, leeren Clan mit demselben Clash-Tag, den du hier als Ziel anlegen kannst.",
   preview:"Wiederherstellung sicher prüfen",previewBusy:"Prüfe alle Zielclans, Besitzerrechte und den ursprünglichen Serverbeleg …",
   previewOk:"Die Daten können ausschließlich in die geprüften leeren Ersatzclans übertragen werden.",
   details:"Wird wiederhergestellt",played:"gesperrte CWL-Tage",archives:"Archiv-Einträge",
   apply:"Geprüfte Sicherung wiederherstellen",applyBusy:"Wiederherstellung läuft – bitte nicht wechseln oder schließen …",
-  applyOk:"Vollständige Wiederherstellung abgeschlossen. Alle Datenbereiche wurden zusammen gespeichert.",
+  applyOk:"Vollständige Wiederherstellung abgeschlossen. Alle Datenbereiche wurden zusammen gespeichert. Du findest die Clans in der Clanauswahl.",
   mappingError:"Bitte jedem Clan einen anderen neuen, leeren Clan mit demselben Clash-Tag zuordnen.",
-  failed:"Keine Daten geändert. Die Wiederherstellung wurde nicht freigegeben: ",
+  failed:"Bestehende Daten wurden nicht verändert. Wiederherstellung nicht möglich: ",
+  exportFailed:"Backup nicht erstellt: ",
+  createTitle:"Ersatzclan anlegen?",createConfirm:"Anlegen und prüfen",
+  createMessage:"Für die Wiederherstellung wird angelegt: {names}. Dein bisheriger Clan bleibt unverändert. Bis zur Wiederherstellung ist für den neuen Clan der automatische Mitgliederabgleich auf diesem Gerät aus.",
+  replacementSuffix:" (Ersatz)",
   confirmTitle:"Alle Clan-Daten wiederherstellen?",
   confirmMessage:"Die ausgewählte Datei wird in die neu angelegten und als leer geprüften Ersatzclans eingespielt. Aktive oder bereits benutzte Clans werden nicht überschrieben. Alle 17 Datenbereiche pro Clan werden in einer Transaktion wiederhergestellt.",
   confirmText:"Weiter zur Bestätigung",
@@ -50,7 +57,7 @@ const TRANSLATIONS=Object.freeze({
   fileTooLarge:"Datei zu groß oder leer. Maximal 128 MB JSON sind erlaubt.",
   invalidCount:"Die Datei enthält mehr als zehn Clans. Eine gemeinsame atomare Wiederherstellung ist für maximal zehn Clans freigegeben.",
   helpTitle:"So funktioniert die vollständige Sicherung",
-  helpText:"„Backup herunterladen“ speichert alle 17 erlaubten Datenbereiche mit einem überprüfbaren Serverbeleg. „Backup wiederherstellen“ prüft zuerst die Datei und zeigt die zugeordneten Clans; du musst neue, leere Ersatzclans mit gleichem Clash-Tag auswählen. Bestehende oder aktive CWL-Pläne werden niemals automatisch ersetzt.",
+  helpText:"„Backup herunterladen“ speichert alle 17 erlaubten Datenbereiche mit einem überprüfbaren Serverbeleg. „Backup wiederherstellen“ prüft zuerst die Datei. Die Daten kommen in einen neuen, leeren Clan mit gleichem Clash-Tag, den du hier direkt anlegen kannst. Bestehende oder aktive CWL-Pläne werden niemals automatisch ersetzt.",
   helpFooter:"Wichtig: Ein rein lokaler JSON-Export ohne noch vorhandenen originalen Serverbeleg beweist nach vollständigem Serververlust nicht die Herkunft alter API-Angriffe. Für diesen Ausnahmefall muss ein aktuelles verschlüsseltes Betreiber-Datenbankbackup vorhanden sein. Auth-Konten und Berechtigungen werden nicht aus JSON neu angelegt."
  },
  en:{
@@ -68,16 +75,20 @@ const TRANSLATIONS=Object.freeze({
   fileInfo:"Selected backup",fileClans:"Clans",fileRows:"saved records",
   fileServer:"Original server receipt is present (server will verify it again)",
   fileMissingServer:"No original server receipt – preview only, never restore as verified Cloud history.",
-  chooseTarget:"New, unused destination clan",choose:"Select destination clan",
-  noTarget:"No newly created clan you own with the same Clash tag.",
-  sourceWarning:"Do not overwrite your original clan. First create a new, empty clan with the same Clash tag under Clan & Account. Existing CWL and war history is preserved.",
+  chooseTarget:"New, unused destination clan",choose:"Select destination clan",newTarget:"Create a new empty replacement clan",
+  noTarget:"No empty clan with this Clash tag yet.",
+  sourceWarning:"Your original clan is never overwritten. The backup goes into a new, empty clan with the same Clash tag, which you can create here as the destination.",
   preview:"Check restore safely",previewBusy:"Checking destinations, owner permissions and original server receipt …",
   previewOk:"Data can only be restored to the verified empty replacement clans.",
   details:"Restore summary",played:"locked CWL days",archives:"archive records",
   apply:"Restore verified backup",applyBusy:"Restoring all data – do not switch clans or close the app …",
-  applyOk:"Full restore completed. All data areas were stored atomically.",
+  applyOk:"Full restore completed. All data areas were stored atomically. You will find the clans in the clan selector.",
   mappingError:"Assign every source to a different, new, empty clan with the same Clash tag.",
-  failed:"No data changed. Restore not authorized: ",
+  failed:"Existing data was not changed. Restore not possible: ",
+  exportFailed:"Backup not created: ",
+  createTitle:"Create replacement clan?",createConfirm:"Create and check",
+  createMessage:"To restore, this will be created: {names}. Your original clan stays unchanged. Until the restore is done, automatic member sync is off for the new clan on this device.",
+  replacementSuffix:" (replacement)",
   confirmTitle:"Restore all clan data?",
   confirmMessage:"The selected file will be restored to newly created, verified unused replacement clans. Active or previously used clans cannot be overwritten. All 17 data areas per clan are restored in one transaction.",
   confirmText:"Continue to confirmation",
@@ -89,7 +100,7 @@ const TRANSLATIONS=Object.freeze({
   fileTooLarge:"File too large or empty. Maximum supported JSON file size is 128 MB.",
   invalidCount:"This backup has more than ten clans. Atomic multi-clan restoration is available for up to ten.",
   helpTitle:"How full backups work",
-  helpText:"Download backup saves all 17 supported data areas with a verifiable server receipt. Restore backup checks the file first and shows each source clan; choose a new unused replacement clan with the same Clash tag. Existing or active CWL plans are never replaced automatically.",
+  helpText:"Download backup saves all 17 supported data areas with a verifiable server receipt. Restore backup checks the file first and shows each source clan; create or choose a new unused replacement clan with the same Clash tag. Existing or active CWL plans are never replaced automatically.",
   helpFooter:"Important: A standalone JSON file without its surviving original server receipt cannot prove historical API-attack provenance after total server loss. An operator-encrypted database backup is required for that case. User accounts and access roles are not recreated from JSON."
  }
 });
@@ -125,7 +136,8 @@ const create=(tag,className,text)=>{
  return el;
 };
 export function createCloudPortableBackupUI({
- sb,context,ensureSaved,loadProfile,toast,confirmAction,askAction,elements=null
+ sb,context,ensureSaved,loadProfile,toast,confirmAction,askAction,elements=null,
+ ensureEmptyPlan=null,createReplacementClan=null,restoreFinished=null
 }){
  // `elements` (id -> node): a second instance for the app shell works on its own nodes; the existing page keeps using document ids.
  const $=id=>elements?(elements[id]??null):document.getElementById(id);
@@ -231,9 +243,10 @@ export function createCloudPortableBackupUI({
    for(const target of destinations.filter(c=>c.id!==source.id&&c.clash_tag===source.tag)){
     select.add(new Option(target.name+" · "+target.clash_tag,target.id));
    }
+   if(createReplacementClan)select.add(new Option(t().newTarget,NEW_TARGET));
    select.value=selected[source.id]||"";
    select.disabled=busy;
-   const note=create("p","small",select.options.length===1?t().noTarget:t().chooseTarget);
+   const note=create("p","small",select.options.length===(createReplacementClan?2:1)?t().noTarget:t().chooseTarget);
    row.append(label,select,note);targets.append(row);
   });
   targets.hidden=false;
@@ -268,7 +281,7 @@ export function createCloudPortableBackupUI({
     document.body.append(a);a.click();a.remove();
    }finally{setTimeout(()=>URL.revokeObjectURL(url),5000);}
    announce(t().exported);toast?.(t().exported);
-  }catch(e){announce(t().failed+(e?.message||String(e)),true);}
+  }catch(e){announce(t().exportFailed+(e?.message||String(e)),true);}
   finally{busy=false;render();}
  }
  function pick(){
@@ -301,14 +314,47 @@ export function createCloudPortableBackupUI({
   sequence++;clearPreview();
   announce(t().sourceWarning);
  }
+ // Sources mapped to "new replacement clan" get one; it stays selected, so a second check reuses it.
+ async function createChosenTargets(identity,stamp){
+  const wanted=file.clans.filter(c=>selected[c.source_clan_id]===NEW_TARGET);
+  if(!wanted.length)return true;
+  // Let the server confirm the file's origin before creating anything.
+  const probe={},used=new Set();
+  for(const c of file.clans){
+   const match=owned(ownerContext()).find(x=>x.clash_tag===c.clash_tag&&!used.has(x.id));
+   if(match){used.add(match.id);probe[c.source_clan_id]=match.id;}
+  }
+  if(Object.keys(probe).length===file.clans.length)await verifyWitnessedOwnerCloudBackup({sb,file,mapping:probe});
+  else await assertOwnBackupOrigin({sb,file});
+  stable(identity,stamp);
+  const named=wanted.map(c=>({source:c.source_clan_id,tag:c.clash_tag,
+   name:String(c.name||c.clash_tag).slice(0,80)+t().replacementSuffix}));
+  const agreed=await confirmAction(t().createMessage.replace("{names}",named.map(c=>"„"+c.name+"“").join(", ")),
+   {title:t().createTitle,confirmText:t().createConfirm});
+  if(!agreed){announce(t().cancelled);return false;}
+  for(const clan of named){
+   stable(identity,stamp);
+   selected[clan.source]=await createReplacementClan({name:clan.name,tag:clan.tag});
+  }
+  return true;
+ }
  async function preview(){
   if(!file||busy)return;
   const x=ownerContext(),identity=token(x),stamp=sequence;
-  let mapping;
-  try{mapping=portableRestoreMapping(file,selected,owned(x));}
-  catch{announce(t().mappingError,true);return;}
+  const chosen=file.clans.map(c=>selected[c.source_clan_id]);
+  if(chosen.some(id=>!id)){announce(t().mappingError,true);return;}
   busy=true;render();announce(t().previewBusy);
+  let mapping;
   try{
+   if(!await createChosenTargets(identity,stamp))return;
+   stable(identity,stamp);
+   try{mapping=portableRestoreMapping(file,selected,owned(ownerContext()));}
+   catch{announce(t().mappingError,true);return;}
+   // A new clan has no saved plan yet; the server check needs an unused one.
+   if(ensureEmptyPlan)for(const id of Object.values(mapping)){
+    await ensureEmptyPlan({id,name:owned(ownerContext()).find(c=>c.id===id)?.name||""});
+    stable(identity,stamp);
+   }
    const result=file.clans.length===1?
     await previewWitnessedPristineClanRestore({
      sb,file,sourceClanId:file.clans[0].source_clan_id,
@@ -374,6 +420,7 @@ export function createCloudPortableBackupUI({
      expectedTargetFingerprints:state.rows.map(r=>r.target_fingerprint),
      confirmation:"RESTORE_ALL_VERIFIED_EMPTY_CLANS"});
    if(!restored?.applied)throw Error(t().readError);
+   restoreFinished?.(Object.values(state.mapping));
    const current=ownerContext().clanId;
    if(Object.values(state.mapping).includes(current))await loadProfile();
    reset();announce(t().applyOk);toast?.(t().applyOk);

@@ -2,7 +2,7 @@
 // Still isolated: commitChecked MUST be an atomic server operation, not
 // a plain PostgREST update following a client-side permission check.
 import {prepareMemberRuleMerge,mergeMemberRules} from "./cloud-member-rule-merge.mjs";
-import {sanitizeSnapshot,clashTime,tagOf} from "./cwl-live-core.mjs";
+import {sanitizeSnapshot,clashTime,tagOf} from "./cwl-live-core.mjs?v=1.74.0";
 const validTag=t=>/^#[0289PYLQGRJCUV]{3,15}$/.test(t||"");
 const sameSet=(a,b)=>a.length===b.length&&new Set(a).size===a.length&&new Set(b).size===b.length&&a.every(x=>b.includes(x));
 const fail=(reason,extra={})=>({ok:false,reason,...extra});

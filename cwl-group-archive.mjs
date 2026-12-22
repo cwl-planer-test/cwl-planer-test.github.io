@@ -1,12 +1,12 @@
 // Durable, read-only CWL group histories. Separate from the planner's own
 // archived lineups. All queries use the logged-in Supabase session and RLS.
 import {summarizeArchivedDeployments} from "./cwl-archived-deployments-core.mjs?v=1.29.0";
-import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.18.1";
+import {summarizeCwlGroup} from "./cwl-group-core.mjs?v=1.74.0";
 import {unifyCwlArchiveSeasons} from "./cwl-unified-archive-core.mjs?v=1.18.1";
 import {summarizeCwlSeason} from "./cwl-season-core.mjs?v=1.18.1";
-import {roundsViewModel,playersViewModel,htmlRounds,htmlPlayers} from "./cwl-season-view.mjs?v=1.18.1";
+import {roundsViewModel,playersViewModel,htmlRounds,htmlPlayers} from "./cwl-season-view.mjs?v=1.74.0";
 
-import {safeBadgeUrl} from "./cwl-live-core.mjs?v=1.18.1";
+import {safeBadgeUrl} from "./cwl-live-core.mjs?v=1.74.0";
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n).toLocaleString("de-AT",{maximumFractionDigits:1});

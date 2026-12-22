@@ -16,7 +16,7 @@ export const SETTINGS_COPY = {
   lockApi: "Clash bestimmt die CWL-Kriegsgröße und Anzahl der Kriege. Nach einer offiziellen Auslosung übernimmt die App die Werte automatisch; bei unbekannten Daten bleibt die bisherige Planung erhalten.",
   viewer: "Als Beobachter kannst du die CWL-Regeln ansehen, aber nicht bearbeiten.",
   restricted: "Plan freigegeben – diese Aktion ist nur für den Clanführer möglich",
-  roster: "Den automatischen Abgleich, seinen Status und die manuelle Prüfung findest du direkt im Mitglieder-Tab.",
+  roster: "Den automatischen Abgleich, seinen Status und die manuelle Prüfung findest du direkt im Kader-Tab.",
   profileIntro: "Jedes Profil hat eine eigene Mitgliederliste, Regeln, aktuelle CWL und CWL-Archive.",
   profilesCloud: "Lokale Clanprofile verwalten. Cloud-Clans findest du unter Clan & Konto.",
   backupLocal: "Lokale Plan-Dateien exportieren oder eine JSON-Sicherung einlesen.",
@@ -166,7 +166,7 @@ export function backupPanel(ctx) {
   inst.portable.render();
   inst.snapshots.buttons?.();
   return h("div", { class: "pl-stack" },
-    surface({ title: "Backup & Wiederherstellung" }, note(cloud ? SETTINGS_COPY.backupCloud : SETTINGS_COPY.backupLocal, "bk-intro"), slot.root,
+    surface({ title: cloud ? null : "Backup & Wiederherstellung" }, note(cloud ? SETTINGS_COPY.backupCloud : SETTINGS_COPY.backupLocal, "bk-intro"), slot.root,
       note(cloud ? SETTINGS_COPY.noteCloud : SETTINGS_COPY.noteLocal, "bk-foot", "pl-hint")));
 }
 

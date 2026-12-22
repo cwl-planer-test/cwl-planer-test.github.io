@@ -2,7 +2,7 @@
   "id": "./cloud-app.html",
   "name": "CWL Planer – TESTUMGEBUNG",
   "short_name": "CWL TEST",
-  "description": "Isolierter ClashPerk-Test. Keine Echtdaten.",
+  "description": "Testumgebung des CWL Planers.",
   "lang": "de",
   "start_url": "./cloud-app.html",
   "scope": "./",

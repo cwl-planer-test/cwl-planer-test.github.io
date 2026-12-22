@@ -29,12 +29,12 @@ export function renderHilfe(ctx) {
   const nav = h("div", { class: "pl-stack" }, surface({}, field({ label: "Hilfe durchsuchen", id: "help-q", value: q, placeholder: "z. B. Gast, Backup, Statistik", key: "help-q", onInput: v => ctx.set(s => ({ help: { ...s.help, query: v, topic: null } })) })),
     ...sectionsOf(TOPICS).map(sec => { const items = found.filter(t => t.section === sec); if (!items.length) return null;
       const choose = t => { ctx.set(s => ({ help: { ...s.help, topic: t.id } })); if (matchMedia?.("(max-width: 899px)").matches) requestAnimationFrame(() => document.querySelector('[data-key="help-content"]')?.scrollIntoView?.({ block: "start" })); };
-      const body = list(items.map(t => row({ title: t.title, sub: t.status === "new-shell" ? "Neu in der Shell" : null, onClick: () => choose(t), key: "topic:" + t.id, chevron: true })));
+      const body = list(items.map(t => row({ title: t.title, onClick: () => choose(t), key: "topic:" + t.id, chevron: true })));
       // long lists stay folded unless searched or holding the open topic
       const open = Boolean(q) || sec === selected.section || sec === sectionsOf(TOPICS)[0];
       return h("details", { class: "pl-surface pl-flush pl-help-sec", "data-key": "help-sec:" + sec, open: open || null }, h("summary", { class: "pl-help-sec-h", text: sec + " (" + items.length + ")" }), body); }),
     found.length ? null : surface({}, h("p", { class: "pl-muted", text: "Keine Treffer. Versuche ein anderes Wort oder melde dein Problem." })));
-  page.append(h("div", { class: "pl-helplayout" }, nav, h("div", { "data-key": "help-content" }, surface({ title: selected.title, actions: chip(selected.section) }, topicBody(selected)))));
+  page.append(h("div", { class: "pl-helplayout" }, nav, h("div", { "data-key": "help-content" }, surface({ title: selected.title, actions: selected.section === selected.title ? null : chip(selected.section) }, topicBody(selected)))));
   return page;
 }
 

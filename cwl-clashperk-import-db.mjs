@@ -197,23 +197,46 @@ const REFUSALS=[
  ["Ambiguous weekend","Ein Raid-Wochenende passt zu mehreren gespeicherten Clankapital-Wochenenden mit gleicher Summe. Nichts wurde übernommen. Bitte die Raid-Datei zusammen mit dem Clankapital-Export auswählen."],
  ["Unverified CWL ranking","Die CWL-Wertung passt nicht zu den sieben gespeicherten Runden. Nichts wurde übernommen. Bitte den vollständigen CWL-Export mit allen Runden auswählen."],
  ["Unverified war evidence","Belege passen nicht zu den gespeicherten Angriffen des Krieges. Nichts wurde übernommen. Bitte den Krieg und die zugehörigen Dateien prüfen."],
- ["Source clan changed","Die Belege gehören zu einem anderen ClashPerk-Clan als der gewählte. Nichts wurde übernommen."]
+ ["Source clan changed","Die Belege gehören zu einem anderen ClashPerk-Clan als der gewählte. Nichts wurde übernommen."],
+ ["Different source clan","Die Belege gehören zu einem anderen ClashPerk-Clan als der gewählte. Nichts wurde übernommen."],
+ ["API/ClashPerk overlap requires complete attack evidence","Ein Krieg im Export überschneidet sich mit einem bereits über die Clash-API erfassten Krieg, ist aber nicht vollständig belegt (zum Beispiel weil er beim Export noch lief). Nichts wurde übernommen. Bitte den Export später erneut erstellen oder den betroffenen Krieg weglassen."],
+ ["API/ClashPerk identity is ambiguous or attacks differ","Ein Krieg im Export passt nicht eindeutig zu dem bereits über die Clash-API erfassten Krieg (abweichende Angriffe). Nichts wurde übernommen. Bitte den betroffenen Krieg prüfen oder weglassen."],
+ ["Stored ClashPerk attack evidence differs","Ein früher gespeicherter Angriff stimmt nicht mit diesem Export überein. Nichts wurde übernommen. Bitte den betroffenen Krieg prüfen."],
+ ["Cannot prove complete legacy attack mapping","Ein früher gespeicherter Krieg lässt sich nicht sicher mit diesem Export abgleichen. Nichts wurde übernommen."],
+ ["Not authorized","Für diesen Clan fehlt die Berechtigung zum Importieren (Besitzer oder Vize mit passendem Clash-Tag). Nichts wurde übernommen."],
+ ["Clan access denied","Für diesen Clan fehlt die Berechtigung zum Importieren. Nichts wurde übernommen."],
+ ["requires an authorized owner or editor","Importieren dürfen nur Besitzer und Vize. Nichts wurde übernommen."]
 ];
 export function refusalText(error){
+ if(error?.code==="57014")return "Der Server hat wegen Zeitüberschreitung abgebrochen. Es wurden keine Daten übernommen. Bitte erneut versuchen oder weniger Dateien auf einmal wählen. (Diagnose: 57014)";
  const m=String(error?.message||"");
  const hit=REFUSALS.find(([k])=>m.includes(k));
  return hit?hit[1]:null;
 }
+// A short, value-free diagnostic for refusals without a text of their own (SQLSTATE only, never the SQL message).
+export function diagnosticCode(error){
+ const c=String(error?.code||"");
+ return /^[0-9A-Z]{5}$|^PGRST[0-9]{3}$/.test(c)?" (Diagnose: "+c+")":"";
+}
+
+// The server rejects oversized requests; say so before the preview instead of after it.
+function assertImportSize(payload){
+ if(payload.wars.length>1000||payload.attacks.length>20000||payload.missed.length>4000||
+    new TextEncoder().encode(JSON.stringify(payload)).byteLength>9000000)
+  throw Error("Zu viele Daten für einen sicheren Import. Bitte kleinere Clan-/Zeiträume einzeln exportieren.");
+}
 
 export async function previewClashPerkEvidence(sb,clanId,clanTag,plan){
  const {facts}=plan;
+ const payload=batchPayload(plan,clanTag);
+ assertImportSize(payload);
  const {data,error}=await sb.rpc("cwl_clashperk_batch",{
-  p_clan:clanId,p_payload:batchPayload(plan,clanTag),p_revision:null
+  p_clan:clanId,p_payload:payload,p_revision:null
  });
  if(error||!data||!data.revision||!["added","enriched","identical","conflicts"].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||
     data.added+data.enriched+data.identical+data.conflicts!==facts.length)
   throw Error(error?.code==="PGRST202"?"Der aktualisierte Import ist noch nicht auf dem Server verfügbar.":
-    refusalText(error)||"Die Belege konnten nicht bestätigt werden. Bitte Clan, Zeitraum und Werte prüfen.");
+    refusalText(error)||"Die Belege konnten nicht bestätigt werden. Bitte Clan, Zeitraum und Werte prüfen."+diagnosticCode(error));
  return data;
 }
 
@@ -231,10 +254,7 @@ export async function commitClashPerkMerge(sb,plan,{
   inserted:0,extended:0,skippedApi:plan.skip.length,attacks:0,missed:0,
   completeWars:0
  };
- if(payload.wars.length>1000||payload.attacks.length>20000||
-    payload.missed.length>4000||
-    new TextEncoder().encode(JSON.stringify(payload)).byteLength>9000000)
-  throw Error("Zu viele Daten für einen sicheren Import. Bitte kleinere Clan-/Zeiträume einzeln exportieren.");
+ assertImportSize(payload);
  onProgress("Alle geprüften Kriege werden gemeinsam gespeichert …");
  if(!assertCurrent())throw Error("Clan gewechselt oder Berechtigung geändert. Bitte Import neu starten.");
  const {data,error}=plan.review?await sb.rpc("cwl_clashperk_batch",{
@@ -246,7 +266,7 @@ export async function commitClashPerkMerge(sb,plan,{
   if(error.code==="PGRST202"||error.code==="42883")
    throw Error("Der aktualisierte ClashPerk-Import ist noch nicht auf dem Server verfügbar. Es wurden keine Daten übernommen.");
   if(plan.review)throw Error(error.code==="40001"?"Die Daten haben sich geändert. Bitte Vorschau neu öffnen.":
-   refusalText(error)||"Import nicht bestätigt. Bitte Daten neu laden und Zuordnung, Abdeckung und Rechte prüfen.");
+   refusalText(error)||"Import nicht bestätigt. Bitte Daten neu laden und Zuordnung, Abdeckung und Rechte prüfen."+diagnosticCode(error));
   const details=String(error.message||"Datenbankfehler").slice(0,230);
   if(details.includes("Stored ClashPerk attack evidence differs")||
      details.includes("Cannot prove complete legacy attack mapping"))

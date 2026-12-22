@@ -7,7 +7,7 @@ import { rulesPanel, profilesPanel, backupPanel } from "./shell-c-settings-panel
 const SUBPAGES = {
   regeln: { title: "CWL-Regeln & Grunddaten", hint: "Kriegsgröße, Anzahl der Tage und automatische Mitgliederpflege.", panel: rulesPanel },
   profile: { title: "Clanprofile", hint: "Lokale Clanprofile verwalten. Cloud-Clans findest du unter Clan & Konto.", panel: profilesPanel },
-  backup: { title: "Backup & Import", hint: "Lokale Plan-Dateien sichern oder eine JSON-Sicherung einlesen.", panel: backupPanel },
+  backup: { title: "Backup & Import", hint: "Daten sichern, wiederherstellen und Plan-Dateien einlesen.", panel: backupPanel },
 };
 
 export const THEME_OPTIONS = [{ value: "dark", label: "Dunkel" }, { value: "light", label: "Hell" }, { value: "system", label: "System" }];
@@ -31,12 +31,16 @@ export function renderEinstellungen(ctx) {
   page.append(h("div", { class: "pl-split" }, h("div", { class: "pl-stack" },
     surface({ title: "Darstellung" }, h("p", { class: "pl-muted", style: "margin-bottom:10px", text: "System folgt der Einstellung deines Geräts. Animationen folgen „Bewegung reduzieren“ deines Geräts." }), themeControl(ctx),
       h("div", { style: "margin-top:12px" }, h("span", { class: "pl-chip", text: "Aktiv: " + (ctx.theme.resolved === "dark" ? "Dunkel" : "Hell") }))),
-    surface({ title: "Clan wechseln", flush: true }, state.role === "guest" ? h("p", { class: "pl-muted", style: "padding:14px", text: "Als Gast gibt es einen Clan pro Sitzung. Lade einen anderen Tag, um zu wechseln." }) : list(state.clans.map(c => row({ title: c.name, sub: c.tag, lead: "tools", trail: c.tag === state.clan?.tag ? chip("Aktiv", "good", "check") : null, onClick: () => ctx.switchClan(c.tag), key: "sw:" + c.tag }))))),
+    surface({ title: "Clan wechseln", flush: true }, state.role === "guest" ? h("p", { class: "pl-muted pl-inset", text: "Als Gast gibt es einen Clan pro Sitzung. Lade einen anderen Tag, um zu wechseln." }) : list(ctx.clanChoices().map(c => row({ title: c.name, sub: c.tag || "ohne Tag", lead: "tools", trail: c.active ? chip("Aktiv", "good", "check") : null, onClick: () => ctx.switchClanChoice(c), key: "sw:" + (c.tag || c.id) }))))),
     h("div", { class: "pl-stack" },
     ...(ctx.source.settings ? [surface({ title: "Plan und Daten", flush: true }, list([
-      row({ title: "CWL-Regeln & Grunddaten", sub: "Kriegsgröße, Anzahl der Tage, automatische Mitgliederpflege", lead: "gear", chevron: true, onClick: () => ctx.navigate("einstellungen", "regeln"), key: "set-rules" }),
-      row({ title: "Clanprofile", sub: "Lokale Clanprofile verwalten", lead: "tools", chevron: true, onClick: () => ctx.navigate("einstellungen", "profile"), key: "set-profiles" }),
-      row({ title: "Backup & Import", sub: "Lokale Plan-Dateien sichern oder eine JSON-Sicherung einlesen", lead: "backup", chevron: true, onClick: () => ctx.navigate("einstellungen", "backup"), key: "set-backup" })]))] : []),
+      row({ title: "Clan & Konto", sub: "Clans, Zugänge, Einladungen und Anmeldung", lead: "user", chevron: true, onClick: () => ctx.navigate("clan-konto"), key: "set-account" }),
+      // A Clash-linked clan gets war size and length from Clash; a signed-in cloud account has no local profiles to manage.
+      ...(ctx.source.settings.config?.()?.apiLinked ? [] : [
+      row({ title: "CWL-Regeln & Grunddaten", sub: "Kriegsgröße, Anzahl der Tage, automatische Mitgliederpflege", lead: "gear", chevron: true, onClick: () => ctx.navigate("einstellungen", "regeln"), key: "set-rules" })]),
+      ...(ctx.source.settings.profiles?.()?.cloud ? [] : [
+      row({ title: "Clanprofile", sub: "Lokale Clanprofile verwalten", lead: "tools", chevron: true, onClick: () => ctx.navigate("einstellungen", "profile"), key: "set-profiles" })]),
+      row({ title: "Backup & Import", sub: "Daten sichern, wiederherstellen und Plan-Dateien einlesen.", lead: "backup", chevron: true, onClick: () => ctx.navigate("einstellungen", "backup"), key: "set-backup" })]))] : []),
     surface({ title: "Archiv, Hilfe und App", flush: true }, list([
       ...(state.variant === "B" ? [row({ title: "CWL-Archiv", sub: "Vergangene CWLs, Kriegstage und Einsätze", lead: "archive", chevron: true, onClick: () => ctx.navigate("archiv"), key: "set-archiv" })] : []), // variant A has it under "Mehr"
       row({ title: "Hilfe und Fragen", sub: "Anleitungen, FAQ, Installation", lead: "help", chevron: true, onClick: () => ctx.navigate("hilfe"), key: "set-help" }),

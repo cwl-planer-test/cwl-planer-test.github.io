@@ -325,7 +325,8 @@ export function workspaceFromLegacy({ profile, cloud, plan, summary, review, sav
   });
   const tag = cloud?.active ? (cloud.getActiveClanTag?.() || "—") : "—";
   return {
-    clan: { tag, name: String(profile.name || "Clan") }, role,
+    // A cloud clan is named as in the clan list: restored and mirrored clans carry the original name inside their plan.
+    clan: { tag, name: String((cloud?.active && cloud.getActiveClanName?.()) || profile.name || "Clan") }, role,
     // Which list this is (Cloud clan or local profile): a selection or open dialog of one list never carries over to another.
     scope: cloud?.active ? "c:" + String(cloud.getActiveClanId?.() || "") : "l:" + String(profile.id || profile.name || ""),
     members: clone(profile.members) || [], archivedMembers: clone(profile.archivedMembers) || [],

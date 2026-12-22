@@ -121,7 +121,7 @@ async function liveStatistik(ctx, page) {
       h("div", { class: "pl-stattile" }, h("b", { text: t.label }), h("strong", { text: pct(t.hitRate) }), h("span", { class: "pl-muted", text: "Dreierquote" }), meter((t.hitRate ?? 0) / 100),
         tileRow("Angriffe", t.attacks), tileRow("Ø Sterne", stars(t.averageStars)), tileRow(t.unit, t.wars))))),
     surface({ title: "Dreierquote je Krieg" }, statChart(view.series)),
-    surface({ title: "Spieler im Fokus", flush: true }, view.focus.length ? list(view.focus.map(f => row({ title: f.name, sub: f.label, trail: h("b", { class: "pl-num", text: f.value }), key: "focus:" + f.tag }))) : h("p", { class: "pl-muted", style: "padding:12px 16px", text: "Noch keine sechs Angriffe pro Spieler belegt." }), ),
+    surface({ title: "Spieler im Fokus", flush: true }, view.focus.length ? list(view.focus.map(f => row({ title: f.name, sub: f.label, trail: h("b", { class: "pl-num", text: f.value }), key: "focus:" + f.tag }))) : h("p", { class: "pl-muted pl-inset", text: "Noch keine sechs Angriffe pro Spieler belegt." }), ),
     surface({ title: "Ranked" }, h("p", { class: "pl-muted", text: "Teilnahme, Ligen und Wochenleistung findest du im Reiter Verlauf unter Ranked." }), button("Zu Ranked", { variant: "quiet", key: "stats-to-ranked", onClick: () => ctx.navigate("statistik", "ranked") })),
     importSurface(ctx));
   return page;

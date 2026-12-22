@@ -1,6 +1,6 @@
 // GENERIERT aus planner-ui/help-legacy.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // GENERIERT aus #view-help in cloud-app.html durch scripts/shell/extract-help.cjs. Nicht von Hand ändern.
-// Hilfetexte der bestehenden App, wortgleich. Block: { p: Segmente } Absatz, { li: Segmente, n } Schritt; Segment: Text oder { b: Text } (fett).
+// Hilfetexte der bestehenden App, wortgleich (nur der Tabname „Mitglieder“ heißt hier „Kader“). Block: { p: Segmente } Absatz, { li: Segmente, n } Schritt; Segment: Text oder { b: Text } (fett).
 export const LEGACY_HELP = Object.freeze([
  {
   "id": "h01",
@@ -98,7 +98,7 @@ export const LEGACY_HELP = Object.freeze([
   "blocks": [
    {
     "p": [
-     "In allen mit Clash verbundenen Cloud-Clans findest du vor der CWL die Kaderempfehlungen unter Mitglieder, während der Liga die Strategie unter Plan. Wähle Leistung, Ausgewogen oder Förderung. Deine Mitgliedervorgaben (Dabei, Fix, Ausfälle und Einsatzziele) gelten weiterhin. Bei gesperrten Vorgaben kann der Vize Änderungen vorschlagen; erst der Clanführer gibt sie frei. Die aktivierte automatische Planung berechnet die gemeinsame Aufstellung serverseitig auch ohne geöffneten Browser. Neue gespeicherte Vorgaben können zeitnah, Kriegsdaten regelmäßig neu einfließen. Gestartete Kriege verwenden die bestätigte tatsächliche Aufstellung. Bei fehlenden oder widersprüchlichen Daten kann die strategische Berechnung ausstehen; der normale Plan bleibt verfügbar. Angriffsziele und Kaderempfehlungen sind unverbindliche Hinweise, keine automatischen Änderungen in Clash. Basislayout, Armeestrategie und individuelle Matchups bleiben eure Entscheidung. Die Bewertung ist noch nicht in einer echten Liga erprobt."
+     "In allen mit Clash verbundenen Cloud-Clans findest du vor der CWL die Kaderempfehlungen unter Kader, während der Liga die Strategie unter Plan. Wähle Leistung, Ausgewogen oder Förderung. Deine Mitgliedervorgaben (Dabei, Fix, Ausfälle und Einsatzziele) gelten weiterhin. Bei gesperrten Vorgaben kann der Vize Änderungen vorschlagen; erst der Clanführer gibt sie frei. Die aktivierte automatische Planung berechnet die gemeinsame Aufstellung serverseitig auch ohne geöffneten Browser. Neue gespeicherte Vorgaben können zeitnah, Kriegsdaten regelmäßig neu einfließen. Gestartete Kriege verwenden die bestätigte tatsächliche Aufstellung. Bei fehlenden oder widersprüchlichen Daten kann die strategische Berechnung ausstehen; der normale Plan bleibt verfügbar. Angriffsziele und Kaderempfehlungen sind unverbindliche Hinweise, keine automatischen Änderungen in Clash. Basislayout, Armeestrategie und individuelle Matchups bleiben eure Entscheidung. Die Bewertung ist noch nicht in einer echten Liga erprobt."
     ]
    }
   ]
@@ -205,7 +205,7 @@ export const LEGACY_HELP = Object.freeze([
      {
       "b": "weder deine Tagesregeln noch den Cloud-Plan oder die Aufstellung in Clash"
      },
-     ". Tatsächlich ändern kannst du die Regel nur unter „Mitglieder → Tagesregeln“. Es ist keine gegner- oder statistikorientierte Leistungsprognose."
+     ". Tatsächlich ändern kannst du die Regel nur unter „Kader → Tagesregeln“. Es ist keine gegner- oder statistikorientierte Leistungsprognose."
     ]
    }
   ]
@@ -302,7 +302,7 @@ export const LEGACY_HELP = Object.freeze([
   "blocks": [
    {
     "p": [
-     "Während einer CWL führt „Kriegstage“ direkt zu den aktuellen Aufgaben; unter „Planungsmodus“ findest du Automatik und Leistungsmodus. Die Planfreigabe und Vorschläge verwaltest du ausschließlich bei „Mitglieder“. Beim Übernehmen eines Vorschlags bleiben unabhängige neuere Änderungen erhalten. Hat sich dieselbe Einstellung oder die Kriegsphase geändert, prüfe den Vorschlag erneut. Bei ausreichend Platz stehen Tagesauswahl und Übersicht neben dem Kriegstag; auf schmaleren Fenstern bleibt der Kriegstag über die ganze Inhaltsbreite lesbar. Sind die CWL-Daten kurzzeitig nicht aktuell, bleibt der Planungsmodus sichtbar, Änderungen sind aber gesperrt, bis Daten und Zugriff wieder bestätigt sind. Der Gruppenstand bleibt bei den Kriegstagen. Im Vorbereitungstag zeigt „Aufstellung“ den Clash-Abgleich mit rot markierten Auswechselspielern; die Liste darüber nennt Raus und Rein, und beim Antippen einer roten Kachel erscheinen die möglichen Einwechselspieler. „In Clash“ zeigt die tatsächliche Aufstellung ohne Wechselmarkierungen. Bei aktivierter Automatik ist keine manuelle Vorschau erforderlich: Der sichtbare Planstatus zeigt, ob die serverseitige Berechnung vorliegt. Vor Wechseln immer die aktuellen Clash-Daten prüfen. Der Plan zeigt bekannte Gegner, Rathaus-Verteilungen und – soweit von Clash freigegeben – vorläufige Tagesaufstellungen. Wechselhinweise vergleichen Clash mit der Empfehlung und verändern deinen Plan nicht. Nach Kriegsende kann der Planer tatsächliche Aufstellungen übernehmen. ",
+     "Während einer CWL führt „Kriegstage“ direkt zu den aktuellen Aufgaben; unter „Planungsmodus“ findest du Automatik und Leistungsmodus. Die Planfreigabe und Vorschläge verwaltest du ausschließlich bei „Kader“. Beim Übernehmen eines Vorschlags bleiben unabhängige neuere Änderungen erhalten. Hat sich dieselbe Einstellung oder die Kriegsphase geändert, prüfe den Vorschlag erneut. Bei ausreichend Platz stehen Tagesauswahl und Übersicht neben dem Kriegstag; auf schmaleren Fenstern bleibt der Kriegstag über die ganze Inhaltsbreite lesbar. Sind die CWL-Daten kurzzeitig nicht aktuell, bleibt der Planungsmodus sichtbar, Änderungen sind aber gesperrt, bis Daten und Zugriff wieder bestätigt sind. Der Gruppenstand bleibt bei den Kriegstagen. Im Vorbereitungstag zeigt „Aufstellung“ den Clash-Abgleich mit rot markierten Auswechselspielern; die Liste darüber nennt Raus und Rein, und beim Antippen einer roten Kachel erscheinen die möglichen Einwechselspieler. „In Clash“ zeigt die tatsächliche Aufstellung ohne Wechselmarkierungen. Bei aktivierter Automatik ist keine manuelle Vorschau erforderlich: Der sichtbare Planstatus zeigt, ob die serverseitige Berechnung vorliegt. Vor Wechseln immer die aktuellen Clash-Daten prüfen. Der Plan zeigt bekannte Gegner, Rathaus-Verteilungen und – soweit von Clash freigegeben – vorläufige Tagesaufstellungen. Wechselhinweise vergleichen Clash mit der Empfehlung und verändern deinen Plan nicht. Nach Kriegsende kann der Planer tatsächliche Aufstellungen übernehmen. ",
      {
       "b": "Nach der CWL"
      },
@@ -426,7 +426,7 @@ export const LEGACY_HELP = Object.freeze([
      {
       "b": "Mitglieder prüfen"
      },
-     " – Im gemeinsamen Clan kannst du Spieler aus Clash übernehmen, im Gastmodus fügst du sie selbst hinzu. Prüfe unter „Mitglieder“, wer für die CWL auf „Dabei“ steht."
+     " – Im gemeinsamen Clan kannst du Spieler aus Clash übernehmen, im Gastmodus fügst du sie selbst hinzu. Prüfe unter „Kader“, wer für die CWL auf „Dabei“ steht."
     ],
     "n": "1"
    },
@@ -766,7 +766,7 @@ export const LEGACY_HELP = Object.freeze([
   "blocks": [
    {
     "p": [
-     "Im verknüpften Cloud-Clan kann der Clanführer die aktuelle Planung während der Vorbereitung und laufenden CWL freigeben. Nach einem durch Clash bestätigten Saisonende oder während einer bestätigten Pause zeigt „Mitglieder“ stattdessen einen kurzen Hinweis. Sobald eine neue CWL offiziell erkannt und der neue Plan eröffnet ist, steht die Freigabe wieder bereit. Alte Freigaben und Vorschläge bleiben bei ihrer Saison. Bei unklaren Clash-Daten wird kein Saisonende angenommen. Im Gastmodus ändert sich nichts. Serverseitig werden Freigaben und Vorschläge außerdem an Saison und Planzyklus gebunden. Ein alter Tab muss nach einem Zykluswechsel neu laden. Ist der letzte CWL-Krieg durch Clash als beendet belegt, sperrt der Server weitere Freigaben für diese Saison. Fehlen Abschlussnachweise, wird kein Ende erfunden."
+     "Im verknüpften Cloud-Clan kann der Clanführer die aktuelle Planung während der Vorbereitung und laufenden CWL freigeben. Nach einem durch Clash bestätigten Saisonende oder während einer bestätigten Pause zeigt „Kader“ stattdessen einen kurzen Hinweis. Sobald eine neue CWL offiziell erkannt und der neue Plan eröffnet ist, steht die Freigabe wieder bereit. Alte Freigaben und Vorschläge bleiben bei ihrer Saison. Bei unklaren Clash-Daten wird kein Saisonende angenommen. Im Gastmodus ändert sich nichts. Serverseitig werden Freigaben und Vorschläge außerdem an Saison und Planzyklus gebunden. Ein alter Tab muss nach einem Zykluswechsel neu laden. Ist der letzte CWL-Krieg durch Clash als beendet belegt, sperrt der Server weitere Freigaben für diese Saison. Fehlen Abschlussnachweise, wird kein Ende erfunden."
     ]
    }
   ]
@@ -1038,7 +1038,7 @@ export const LEGACY_HELP = Object.freeze([
      {
       "b": "Es wird nichts gespeichert oder übernommen."
      },
-     " Echte Änderungen erfolgen wie bisher unter Mitglieder → Tagesregeln; im Cloud-Plan gelten weiterhin die Freigabe- und Rollenrechte. Es gibt noch keinen automatischen Strategiemodus und keine Siegwahrscheinlichkeiten."
+     " Echte Änderungen erfolgen wie bisher unter Kader → Tagesregeln; im Cloud-Plan gelten weiterhin die Freigabe- und Rollenrechte. Es gibt noch keinen automatischen Strategiemodus und keine Siegwahrscheinlichkeiten."
     ]
    }
   ]

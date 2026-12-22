@@ -7,7 +7,7 @@ import { surface, list, row, chip, button, field, banner, emptyState } from "./s
 const ROLE_TXT = { owner: "Besitzer", editor: "Vize", viewer: "Beobachter" };
 const roleTone = r => (r === "owner" ? "gold" : r === "editor" ? "good" : "");
 export const ACCOUNT_FORM = () => ({ join: { code: "", name: "" }, create: { name: "", tag: "" }, invite: { kind: "reusable", label: "", duration: "7d", role: "viewer" }, alias: null, open: {}, auth: { email: "", password: "", name: "", forgotEmail: "", newPw: "", newPw2: "" } });
-const EXPLAIN = "Die App-Rolle bestimmt deine Rechte: Beobachter lesen mit, Vizes können im erlaubten Umfang mitplanen. Nur der Besitzer kann einen gemeinsamen Plan-Sicherungsstand wiederherstellen oder den Clanplaner löschen. Das ändert keine Clash-Ränge. Sicherungen findest du unter Mehr → Backup & Import.";
+const EXPLAIN = "Die App-Rolle bestimmt deine Rechte: Beobachter lesen mit, Vizes können im erlaubten Umfang mitplanen. Nur der Besitzer kann einen gemeinsamen Plan-Sicherungsstand wiederherstellen oder den Clanplaner löschen. Das ändert keine Clash-Ränge. Sicherungen findest du in den Einstellungen unter Backup & Import.";
 const fmtDate = iso => new Date(iso).toLocaleString("de-AT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const select = (label, key, value, options, onChange, disabled = false) => h("label", { class: "pl-field" }, h("span", { text: label }),
   h("select", { class: "pl-select", "data-key": key, "aria-label": label, disabled, onChange: e => onChange(e.target.value) }, options.map(([v, l]) => h("option", { value: v, selected: v === value ? "" : null, text: l }))));
@@ -31,7 +31,7 @@ export function renderAccountLive(ctx) {
     h("p", { class: "pl-muted", "data-key": "acc-identity", text: m.email || "" }),
     h("div", { class: "pl-actions", style: "margin-top:10px" }, button("Vom Cloud-Konto abmelden", { key: "acc-logout", onClick: () => run(cmd.logout()) }),
       m.hasClan ? button("↻ Gemeinsamen Stand prüfen", { key: "acc-refresh", title: "Prüft die neuesten gespeicherten Clanänderungen. Offene eigene Bearbeitungen bleiben geschützt.", onClick: () => run(cmd.refresh()) }) : null),
-    h("p", { class: "pl-hint", text: "„Gemeinsamen Stand prüfen“ lädt neue gespeicherte Planänderungen, sofern keine eigene Bearbeitung offen ist. Clash-Spieler werden separat im Mitgliederbereich abgeglichen." }));
+    h("p", { class: "pl-hint", text: "„Gemeinsamen Stand prüfen“ lädt neue gespeicherte Planänderungen, sofern keine eigene Bearbeitung offen ist. Clash-Spieler werden separat im Kader abgeglichen." }));
 
   const clanKind = c => (c.role === "owner" ? "Mein Clan" : c.role === "editor" ? "Gemeinsam · Vize" : "Gemeinsam · Beobachter");
   const roleLine = m.role === "owner" ? "Mein Clan · Besitzer" : m.role === "editor" ? "Gemeinsamer Clan · Vize (Bearbeiten)" : m.role === "viewer" ? "Gemeinsamer Clan · Beobachter (Lesen)" : "";
@@ -39,8 +39,8 @@ export function renderAccountLive(ctx) {
     m.clans.length ? list(m.clans.map(c => row({ title: c.name, sub: `${c.tag || "ohne Tag"} · ${clanKind(c)}`, lead: "tools", key: "acc-clan:" + c.id,
       trail: c.id === m.clanId ? chip("Aktiv", "good", "check") : chip(ROLE_TXT[c.role] || "", roleTone(c.role)),
       onClick: c.id === m.clanId || m.busy ? null : () => run(cmd.selectClan(c.id)), ariaLabel: c.id === m.clanId ? null : `Zu ${c.name} wechseln` })))
-      : h("p", { class: "pl-muted", style: "padding:14px", text: "Noch kein Clan verknüpft. Erstelle deinen eigenen Bereich oder gib einen Einladungscode ein." }),
-    m.hasClan ? h("div", { style: "padding:0 14px 14px" }, h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "acc-role", text: roleLine }),
+      : h("p", { class: "pl-muted pl-inset", text: "Noch kein Clan verknüpft. Erstelle deinen eigenen Bereich oder gib einen Einladungscode ein." }),
+    m.hasClan ? h("div", { class: "pl-inset" }, h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "acc-role", text: roleLine }),
       h("p", { class: "pl-hint", text: EXPLAIN }), sync, m.presence ? h("p", { class: "pl-hint", "aria-live": "polite", "data-key": "acc-presence", text: m.presence }) : null) : null);
 
   const alias = m.hasClan ? surface({ title: "Dein Anzeigename im Planer" }, h("div", { class: "pl-actions" },
@@ -48,14 +48,14 @@ export function renderAccountLive(ctx) {
     button("Speichern", { key: "acc-alias-save", onClick: async () => { const r = await run(cmd.saveAlias(form.alias ?? m.alias)); if (r.ok) setForm({ alias: null }); } }))) : null;
 
   const members = m.hasClan ? surface({ title: `Planer-Zugänge (${m.access.members.length})`, flush: true },
-    h("p", { class: "pl-hint", style: "padding:0 14px" }, "Diese Personen können euren CWL-Planer öffnen. Die hier vergebenen Rechte gelten nur für diese App, nicht für die Ränge in Clash of Clans."),
-    !m.access.ready ? h("p", { class: "pl-muted", style: "padding:14px", text: "Zugriffe werden geladen …" }) : m.access.members.length ? list(m.access.members.map(p => {
+    h("p", { class: "pl-hint pl-inset" }, "Diese Personen können euren CWL-Planer öffnen. Die hier vergebenen Rechte gelten nur für diese App, nicht für die Ränge in Clash of Clans."),
+    !m.access.ready ? h("p", { class: "pl-muted pl-inset", text: "Zugriffe werden geladen …" }) : m.access.members.length ? list(m.access.members.map(p => {
       const name = (p.name || ROLE_TXT[p.role] || "Clanmitglied") + (p.you ? " (du)" : "");
       const trail = p.canRemove ? h("span", { class: "pl-ctl" }, p.canChangeRole ? select("Berechtigung für " + name, "acc-role:" + p.userId, p.role, [["editor", "Vize · Bearbeiten"], ["viewer", "Beobachter · Lesen"]], v => run(cmd.changeRole(p.userId, v), "✓ Berechtigung geändert")) : null,
         button("Entfernen", { variant: "danger", key: "acc-remove:" + p.userId, onClick: () => run(cmd.removeMember(p.userId)) }))
         : h("span", { class: "pl-muted", text: p.role === "owner" ? "Besitzer · volle Rechte" : p.role === "editor" ? "Vize · bearbeiten" : "Beobachter · lesen" });
       return row({ title: name, lead: "user", trail, key: "acc-member:" + p.userId });
-    })) : h("p", { class: "pl-muted", style: "padding:14px", text: "Noch keine Personen mit Zugriff." })) : null;
+    })) : h("p", { class: "pl-muted pl-inset", text: "Noch keine Personen mit Zugriff." })) : null;
 
   const invites = m.hasClan && m.canInvite ? surface({ title: `Aktive Einladungslinks (${m.access.invites.length})`, flush: true },
     m.access.invites.length ? list(m.access.invites.map(i => {
@@ -65,13 +65,13 @@ export function renderAccountLive(ctx) {
         button("Link kopieren", { key: "acc-invite-copy:" + i.id, title: "Einladungslink " + (i.label || i.id) + " erneut kopieren", onClick: () => run(cmd.copyInvite(i.id)) }),
         i.reusable ? button("Bearbeiten", { key: "acc-invite-edit:" + i.id, onClick: () => run(cmd.editInvite(i.id)) }) : null,
         button("Widerrufen", { variant: "danger", key: "acc-invite-revoke:" + i.id, onClick: () => run(cmd.revokeInvite(i.id)) })) : null });
-    })) : h("p", { class: "pl-muted", style: "padding:14px", text: "Keine offenen Einladungen." })) : null;
+    })) : h("p", { class: "pl-muted pl-inset", text: "Keine offenen Einladungen." })) : null;
 
   const blocks = m.hasClan && m.canInvite ? surface({ title: `Entfernte & gesperrte Zugänge (${m.access.blocks.length})`, flush: true },
-    h("p", { class: "pl-hint", style: "padding:0 14px" }, "Entfernen entzieht den Zugriff und macht vorherige Links für diese Person ungültig. Eine neue Einladung ist möglich. Bei einer dauerhaften Sperre ist jeder neue Beitritt bis zur Freigabe ausgeschlossen."),
+    h("p", { class: "pl-hint pl-inset" }, "Entfernen entzieht den Zugriff und macht vorherige Links für diese Person ungültig. Eine neue Einladung ist möglich. Bei einer dauerhaften Sperre ist jeder neue Beitritt bis zur Freigabe ausgeschlossen."),
     m.access.blocks.length ? list(m.access.blocks.map(b => row({ title: (b.permanent ? "Gesperrt: " : "Entfernt: ") + (b.name || "Unbekannte Person"), sub: b.permanent ? "Alle künftigen Einladungen gesperrt" : "Vorherige Einladungen ungültig", lead: "lock", key: "acc-block:" + b.userId,
       trail: b.canUndo ? button(b.permanent ? "Sperre aufheben" : "Frühere Links freigeben", { key: "acc-unblock:" + b.userId, onClick: () => run(cmd.unblock(b.userId)) }) : null })))
-      : h("p", { class: "pl-muted", style: "padding:14px", text: "Keine entfernten oder gesperrten Zugänge." })) : null;
+      : h("p", { class: "pl-muted pl-inset", text: "Keine entfernten oder gesperrten Zugänge." })) : null;
 
   const connect = surface({ title: "Mit einem Clan verbinden" }, h("p", { class: "pl-muted", text: "Für einen bestehenden Clan gibst du den Einladungscode ein. Für deinen eigenen Clan kannst du die Verbindung selbst erstellen." }),
     h("div", { class: "pl-stack", style: "margin-top:10px" },

@@ -1,8 +1,8 @@
-import { reconcileCwl, sanitizeSnapshot, tagOf, safeBadgeUrl, cwlAttackRows, reviewPreparationLineup, formatClashSwapText, compareConsecutiveCwlLineups, cwlAttackReminder, cwlMissedRotationReview, recordedCwlAttackResults } from "./cwl-live-core.mjs?v=1.31.2";
+import { reconcileCwl, sanitizeSnapshot, tagOf, safeBadgeUrl, cwlAttackRows, reviewPreparationLineup, formatClashSwapText, compareConsecutiveCwlLineups, cwlAttackReminder, cwlMissedRotationReview, recordedCwlAttackResults } from "./cwl-live-core.mjs?v=1.74.0";
 import { evaluateEightStarGoals, findReadOnlyMedalSwap } from "./cwl-medal-goals.mjs?v=1.27.0";
 import { previewVerifiedCwlPause } from "./cwl-verified-pause.mjs?v=1.27.0";
 import { assessCwlLifecycle, preservedCwlRound, normalWarPreparationWindow, hasPriorNormalWar, normalWarAboveRecap } from "./cwl-season-lifecycle.mjs?v=1.31.2";
-import { renderRecapHtml, postseasonRecapModel } from "./cwl-season-view.mjs?v=1.27.0";
+import { renderRecapHtml, postseasonRecapModel } from "./cwl-season-view.mjs?v=1.74.0";
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel={preparation:"Vorbereitung",inWar:"Krieg läuft",warEnded:"Beendet"};

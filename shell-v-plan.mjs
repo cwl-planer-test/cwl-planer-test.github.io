@@ -13,12 +13,35 @@ import { currentWarSection } from "./shell-c-current-war.mjs?v=1.74.0";
 import { strategicPanel } from "./shell-c-strategic-panel.mjs?v=1.74.0";
 import { planToolsModel, planToolsPanel, planPerformance, copyChangesButton, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
 
+// The same day conflict for several war days reads once, with its days ("Tag 1–7: …").
+export function condenseDays(messages) {
+  const parts = messages.flatMap(m => String(m).split(/(?=Tag \d+: )/)).map(s => s.trim()).filter(Boolean), byText = new Map(), other = [];
+  for (const part of parts) {
+    const m = /^Tag (\d+): (.+)$/.exec(part);
+    if (!m) { if (!other.includes(part)) other.push(part); continue; }
+    (byText.get(m[2]) || byText.set(m[2], new Set()).get(m[2])).add(Number(m[1]));
+  }
+  const ranges = days => [...days].sort((a, b) => a - b).reduce((out, d) => { const last = out.at(-1); if (last && d === last[1] + 1) last[1] = d; else out.push([d, d]); return out; }, [])
+    .map(([a, b]) => a === b ? String(a) : `${a}${b === a + 1 ? " und " : "–"}${b}`).join(", ");
+  return [...[...byText].map(([text, days]) => `Tag ${ranges(days)}: ${text}`), ...other];
+}
+
 export const planModel = state => {
   // Live app: the plan is exactly the one the existing app computed (API locks, strategic plan, 1 to 7 days). Never recomputed here.
   if (state.planSource === "app") return state.plan || { status: "error", message: "Der Plan wird gerade berechnet.", days: [], counts: {}, playedCounts: {} };
   const slots = state.cwl.sizeConfirmed ? state.cwl.size : null;
   return computePlan({ members: participants(state.members), lockedLineups: state.lockedLineups, lockedSnapshots: state.lockedSnapshots, slots });
 };
+
+/** One empty state for every view that needs participants before it can show anything. */
+export function rosterEmptyState(ctx, noRoster, result) {
+  const { state } = ctx, has = state.members.length;
+  return emptyState({
+    title: has ? "Noch keine Teilnehmer" : "Noch kein Kader",
+    message: has ? `Setze im Kader mindestens so viele Spieler auf „Dabei“, wie ein Krieg braucht. Danach entsteht ${result} hier.` : noRoster,
+    action: button(can(state.role, "kaderEdit") ? "Kader öffnen" : "Kader ansehen", { variant: "primary", key: "plan-empty-kader", onClick: () => ctx.navigate("kader") })
+  });
+}
 
 export function renderPlan(ctx) {
   const page = planPage(ctx), war = currentWarSection(ctx);
@@ -42,6 +65,11 @@ function planPage(ctx) {
   // After a CWL and in a confirmed CWL pause the old page shows only the recap (or the pause note): the overview with its buttons, day cards, day bar and review panel are hidden.
   const recap = recapSection(ctx);
   if (recap) { page.append(...[draftBanner(ctx), guestBanner(ctx)].filter(Boolean), recap); return page; }
+  // Without anyone taking part there is nothing to calculate, release or copy: one clear empty state instead of several warnings (played days and a running CWL keep the full page).
+  if (!part.length && !state.playedDays.length && state.live?.mode !== "live" && plan.status !== "provisional" && !Object.keys(state.lockedLineups || {}).length) {
+    page.append(...[draftBanner(ctx), guestBanner(ctx)].filter(Boolean), rosterEmptyState(ctx, "Sobald Spieler im Kader stehen, entsteht der CWL-Plan hier.", "der Plan"));
+    return page;
+  }
   page.append(...[draftBanner(ctx), reviewPanel(ctx), guestBanner(ctx)].filter(Boolean));
 
   if (plan.status === "provisional") {
@@ -54,7 +82,9 @@ function planPage(ctx) {
     return page;
   }
   if (plan.status === "error" && !planError) { page.append(errorState({ title: "Plan nicht berechenbar", message: plan.message })); return page; }
-  if (planError) page.append(banner({ title: "Plan nicht berechenbar", text: planError, tone: "warn", iconName: "alert" }));
+  // One notice for an incomplete plan; the day cards do not repeat it.
+  const shown = planError ? condenseDays([planError, ...plan.days.flatMap(d => d.warnings || [])]) : [];
+  if (planError) page.append(banner({ title: "Plan nicht berechenbar", text: shown.join(" "), tone: "warn", iconName: "alert" }));
   if (!plan.days.length) { page.append(emptyState({ title: "Noch keine Teilnehmer", message: "Wähle im Kader mindestens einen Teilnehmer aus.", action: button("Zum Kader", { onClick: () => ctx.navigate("kader") }) })); return page; }
 
   const days = state.days ?? 7, day = Math.min(Math.max(state.selectedDay, 1), days);
@@ -90,16 +120,16 @@ function planPage(ctx) {
       h("p", { class: "pl-hint", text: "Diese Ansicht vergleicht die geplanten Teams von zwei aufeinanderfolgenden Kriegstagen. Sie zeigt nicht, welche Spieler aktuell in der Clash-Vorbereitung stehen. Dafür ausschließlich den aktuellen Clash-Abgleich verwenden. Die Aufstellung eines bereits gestarteten Kriegs bleibt als Grundlage fix." }), swap) : swap;
     return surface({ title: `Tag ${day}`, actions: h("span", { class: "pl-actions" }, chip(played ? "Gespielt" : day === state.playedDays.length + 1 ? "Nächster" : "Geplant", played ? "good" : "gold"), whyButton(ctx, day)) },
       h("p", { class: "pl-muted", style: "margin-bottom:8px", text: `${d.lineup.length}/${state.cwl.size} Spieler${played ? " · tatsächlich gespielt" : fixedFromApi ? " · Aufstellung in Clash fix" : " · automatisch berechnet"}` }),
-      d.warnings?.length ? banner({ title: "Hinweis", text: d.warnings.join(" "), tone: "info", iconName: "alert" }) : null,
+      !planError && d.warnings?.length ? banner({ title: "Hinweis", text: condenseDays(d.warnings).join(" "), tone: "info", iconName: "alert" }) : null,
       liveSec,
-      tools && showPlan ? h("button", { class: "pl-btn pl-collapse", type: "button", "data-key": "lineup-toggle:" + day, "aria-expanded": String(!state.planCollapsed), onClick: () => ctx.set({ planCollapsed: !state.planCollapsed }) },
+      tools && showPlan && d.lineup.length ? h("button", { class: "pl-btn pl-collapse", type: "button", "data-key": "lineup-toggle:" + day, "aria-expanded": String(!state.planCollapsed), onClick: () => ctx.set({ planCollapsed: !state.planCollapsed }) },
         h("span", { text: state.planCollapsed ? `${d.lineup.length} Spieler anzeigen` : "Aufstellung einklappen" })) : null,
       lineup, showPlan ? rotation : null,
       h("div", { class: "pl-actions", style: "margin-top:14px" },
         fixedFromApi ? h("p", { class: "pl-hint", "data-key": "clash-fixed:" + day, text: "Aufstellung durch Clash bestätigt · Krieg läuft. Als gespielt wird der Tag erst nach Kriegsende übernommen." })
         : editable ? (played ? [button("Gespielte Aufstellung ändern", { onClick: () => ctx.openLineupEditor(day, state.lockedLineups[day]), key: "edit-day" }),
                               day === lastPlayed ? button("Tag entsperren", { onClick: () => ctx.unlockDay(day), key: "unlock" }) : h("p", { class: "pl-hint", text: "Nur der zuletzt gespielte Tag lässt sich wieder entsperren." })]
-                         : day === lastPlayed + 1 ? button("Manuell als gespielt bestätigen", { variant: "primary", onClick: () => ctx.openLineupEditor(day, d.lineup), key: "lock", iconName: "check" }) : day - 1 === nextUnfixed && tools?.apiLinked && nextUnfixed > lastPlayed ? h("p", { class: "pl-hint", "data-key": "next-war", text: "Nächster Krieg · aktuelle Wechsel bitte im Clash-Abgleich prüfen." }) : h("p", { class: "pl-hint", text: "Spiele zuerst die davor liegenden Tage ab." }))
+                         : day === lastPlayed + 1 ? button("Manuell als gespielt bestätigen", { variant: d.lineup.length === state.cwl.size ? "primary" : "quiet", onClick: () => ctx.openLineupEditor(day, d.lineup), key: "lock", iconName: "check" }) : day - 1 === nextUnfixed && tools?.apiLinked && nextUnfixed > lastPlayed ? h("p", { class: "pl-hint", "data-key": "next-war", text: "Nächster Krieg · aktuelle Wechsel bitte im Clash-Abgleich prüfen." }) : h("p", { class: "pl-hint", text: "Spiele zuerst die davor liegenden Tage ab." }))
                  : lockedPanel({ title: state.role === "guest" ? "Nicht gespeichert" : "Nur lesen", reason: state.role === "guest" ? "Gespielte Tage speichert nur ein Cloud-Clan mit Konto." : state.planLocked && can(state.role, "planEdit") ? "Plan freigegeben – diese Aktion ist nur für den Clanführer möglich." : "Aufstellungen speichern Vize und Eigentümer." }),
         copyChangesButton(ctx, day),
         allDays && day < days ? null : button("Gesamtplan kopieren", { onClick: () => ctx.copyText(planToText(plan, state.members, state.clan.name, state.lockedSnapshots)), iconName: "share", key: "copy" })));
@@ -115,4 +145,4 @@ function planPage(ctx) {
 }
 
 const kpi = (v, label) => h("div", { class: "pl-kpi" }, h("b", { text: typeof v === "number" ? fmtNum(v) : v }), h("span", { text: label }));
-function rotation(n, size, days = 7) { if (!n || !size) return "–"; const per = (days * size) / n; return `${Math.floor(per)}–${Math.ceil(per)}×`; }
+function rotation(n, size, days = 7) { if (!size || n < size) return "–"; const per = (days * size) / n; return `${Math.floor(per)}–${Math.ceil(per)}×`; }

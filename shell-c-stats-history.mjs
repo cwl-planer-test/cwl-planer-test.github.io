@@ -37,5 +37,5 @@ export function historyPanel(view, q, on) {
         h("label", { class: "pl-field pl-statsearch" }, h("span", { class: "pl-sr", text: "Gegner suchen" }), h("input", { class: "pl-input", type: "search", placeholder: "Gegner suchen", value: f.search, "data-key": "hist-search", "aria-label": "Gegner suchen", onInput: e => on.change("search", e.target.value) })),
         select("Ergebnis", "result", f.result.value, f.result.options, v => on.change("result", v)), select("Archivzeitraum", "span", f.span.value, f.span.options, v => on.change("span", v))) : null,
       f ? h("p", { class: "pl-hint", text: f.note }) : null),
-    surface({ flush: true }, pager, rows.length ? list(rows) : h("p", { class: "pl-muted", style: "padding:12px 16px", "data-key": "hist-empty", text: view.empty }), pager));
+    surface({ flush: true }, pager, rows.length ? list(rows) : h("p", { class: "pl-muted pl-inset", "data-key": "hist-empty", text: view.empty }), pager));
 }

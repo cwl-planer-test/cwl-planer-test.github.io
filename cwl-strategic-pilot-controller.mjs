@@ -1,7 +1,7 @@
 // Intelligenter Planer (Beta): Zustandsmaschine ohne DOM. Altansicht und Shell binden dieselbe Steuerung;
 // sie liest den Kontext (getContext), berechnet Vorschauen (load), speichert die gemeinsame Einstellung (setMode) und übernimmt eine Aufstellung (publish)
 // ausschließlich über die vom Cloud-Modul übergebenen Funktionen. Kein Speicher, kein Netz, keine eigene Fachlogik.
-import { MODE_LABELS, TEXT, errorText, timingText } from "./cwl-strategic-pilot-model.mjs";
+import { MODE_LABELS, TEXT, errorText, timingText } from "./cwl-strategic-pilot-model.mjs?v=1.74.0";
 
 export function createStrategicController({ getContext, load, setMode, publish, showMember, isOpen = () => true, clock = () => Date.now() }) {
   const listeners = new Set();

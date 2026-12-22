@@ -25,7 +25,8 @@ const css=`#cwl-lab-panel{position:fixed;inset:0;z-index:2147483000;overflow:aut
 .cwl-lab button.primary{background:#25405c;border-color:var(--lab-accent);font-weight:700}
 .cwl-lab button.danger{background:var(--lab-bad);border-color:#b91c1c}.cwl-lab button[disabled]{opacity:.45}
 .cwl-lab input[type=text]{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-panel);color:inherit;padding:0 10px;font:inherit}
-.cwl-lab label{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.cwl-lab label{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;padding:8px 0;min-width:0}
+.cwl-lab input[type=file]{min-width:0;max-width:100%;width:100%;font:inherit}
 .cwl-lab table{width:100%;border-collapse:collapse;font-size:13px}.cwl-lab td{padding:3px 4px;border-bottom:1px solid var(--lab-line)}
 .cwl-lab .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.cwl-lab .msg{margin:10px 0;padding:8px 10px;border-radius:8px;background:var(--lab-good)}
 .cwl-lab .msg.err{background:#3a1515}
@@ -46,7 +47,9 @@ async function reload(){state.clans=await rpc("cwl_lab_list_clans");
  if(!practice.find(c=>c.id===state.selected))state.selected=practice[0]?.id||null;
  state.snaps=state.selected?await rpc("cwl_lab_snapshots",{p_clan:state.selected}):[];
  state.sync=state.selected?await rpc("cwl_lab_sync_status",{p_clan:state.selected}):{};
- const sc=state.clans.find(c=>c.kind==="sim");state.simState=sc?await rpc("cwl_lab_sim_state",{p_clan:sc.id}):null}
+ const sc=state.clans.find(c=>c.kind==="sim");state.simState=sc?await rpc("cwl_lab_sim_state",{p_clan:sc.id}):null;
+ // LIVE-Spiegel: fehlt die Einrichtung (Migration 0013), sagt der Reiter das.
+ if(state.who?.scope==="practice")try{state.mirrors=await rpc("cwl_lab_mirror_status")}catch{state.mirrors=null}}
 const sel=()=>state.clans.find(c=>c.id===state.selected&&c.kind==="practice");
 const simClan=()=>state.clans.find(c=>c.kind==="sim");
 const isPractice=()=>state.who?.scope==="practice";
@@ -114,10 +117,51 @@ async function buildScenario(name){
  if(!state.err){const bad=(state.simLog||[]).filter(r=>r.written&&/^abgelehnt/.test(r.written));
   state.msg=bad.length?`Szenario unvollständig: ${bad.length} Schritt(e) abgelehnt.`:`Szenario „${simMod.SCENARIOS[name].title}“ aufgebaut (${state.simLog.length} Schritte, ${state.simState?.rows??0} gespeicherte Zeilen).`;state.err=bad.length>0}
  state.tab="sim"}
-const TABS=[["start","Übersicht"],["praxis","Echter Clan"],["sim","Simulation"],["daten","Zurücksetzen & Wiederherstellen"]];
+// LIVE-Spiegel: Datei aus scripts/staging/mirror/live-export.sql (JSON oder CSV aus dem SQL-Editor).
+export function parseMirrorFile(text){
+ let t=String(text).replace(/^\uFEFF/,"").trim();
+ if(/^"?mirror"?\r?\n/.test(t)){t=t.slice(t.indexOf("\n")+1).trim();if(t.startsWith('"'))t=t.slice(1,-1).replaceAll('""','"')}
+ let v;try{v=JSON.parse(t)}catch{throw Error("Die Datei ist kein lesbares JSON oder CSV.")}
+ if(Array.isArray(v))v=v[0]?.mirror;if(typeof v==="string")v=JSON.parse(v);
+ if(v?.format!=="cwl-live-mirror")throw Error("Das ist keine Spiegel-Datei. Sie entsteht durch die Lese-Abfrage live-export.sql.");
+ return v}
+const AREAS=[["Kader & Plan",["cwl_cloud_profiles","cwl_profile_snapshots","cwl_plan_review_state","cwl_plan_suggestions","cwl_strategic_assignments","cwl_strategic_manual_requests"]],
+ ["Kriege",["cwl_stat_wars"]],["Angriffe",["cwl_stat_attacks"]],["Verpasste",["cwl_stat_missed"]],["CWL-Archiv",["cwl_group_archives","cwl_own_lineup_archives"]],
+ ["Mitgliedschaft & Spenden",["cwl_clan_member_tenure","cwl_clan_absence_observations","cwl_clan_donation_observations"]],
+ ["Ranked",["cwl_ranked_tournament_facts","cwl_ranked_player_status"]],["Kampagnen & Goldpass",["cwl_activity_campaigns","cwl_goldpass_raffles","cwl_activity_member_marks","cwl_activity_account_links"]],
+ ["Grind-Beobachtungen",["cwl_grind_"]],["Verwaltung & Verlauf",["cwl_clan_management_rules","cwl_clan_review_decisions","cwl_clan_cw_missed_decisions","cwl_missed_owner_decisions","cwl_change_events","cwl_stat_collector_status"]]];
+const areaRows=tables=>AREAS.map(([label,keys])=>[label,Object.entries(tables).reduce((n,[k,v])=>n+(keys.some(x=>k.split(".")[1].startsWith(x))?v:0),0)]).filter(x=>x[1]);
+function mirrorTab(root){
+ root.append(el("h3",{},"LIVE-Stand als private Kopie"),el("p",{},"Kopiert deinen Live-Clan einmalig in einen privaten Testclan. Nur in eine Richtung: Nichts gelangt zurück zu Live, und hier wird nichts weiter gesammelt."));
+ if(state.mirrors===null){root.append(el("p",{class:"lab-meta"},"Der Spiegel ist in der Test-Datenbank noch nicht eingerichtet (Migration 0013)."));return}
+ root.append(el("ol",{},el("li",{},"Im Live-Projekt die Lese-Abfrage ",el("a",{href:"./live-export.sql",download:"live-export.sql"},"live-export.sql")," mit deinem Clan-Tag und deiner Anmelde-E-Mail ausführen."),
+  el("li",{},"Ergebnis als JSON speichern. Es enthält private Clandaten: nicht weitergeben."),el("li",{},"Hier auswählen, Übersicht prüfen, laden.")));
+ root.append(el("label",{},el("span",{},"Spiegel-Datei"),el("input",{type:"file",accept:".json,.csv,application/json,text/csv","data-mirror":"file",onchange:e=>{const f=e.target.files?.[0];if(!f)return;
+  run(async()=>{state.mirrorPreview=null;const payload=parseMirrorFile(await f.text());state.mirrorPreview=await rpc("cwl_lab_mirror_preview",{p_payload:payload});state.mirrorPayload=payload;state.mirrorDiscard=false;state.msg="";state.err=false})}})));
+ const p=state.mirrorPreview;
+ if(p){const blocked=p.clans.some(c=>c.unknown.length),changed=p.clans.some(c=>c.existing?.changed);
+  root.append(el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(p.sourceCreatedAt)}`));
+  for(const c of p.clans)root.append(el("div",{class:"lab-scn"},el("b",{},`${c.name} (${c.tag})`),
+   el("table",{},...areaRows(c.tables).map(([l,n])=>el("tr",{},el("td",{},l),el("td",{},n.toLocaleString("de-DE"))))),
+   c.existing?el("p",{class:"lab-meta"},`Ersetzt den Spiegel mit Live-Stand vom ${fmt(c.existing.sourceCreatedAt)}${c.existing.changed?". Dort wurden in TEST Daten geändert.":"."}`):null,
+   c.unknown.length?el("p",{class:"msg err"},"Diese Datei enthält Daten, die TEST noch nicht kennt: "+c.unknown.join(", ")):null));
+  if(changed)root.append(el("label",{},el("input",{type:"checkbox","data-mirror":"discard",checked:state.mirrorDiscard?"":null,onchange:e=>{state.mirrorDiscard=e.target.checked;render()}}),el("span",{},"Meine Änderungen im bisherigen Spiegel verwerfen")));
+  root.append(el("div",{class:"row"},el("button",{class:"primary","data-mirror":"apply",disabled:blocked||changed&&!state.mirrorDiscard?"":null,onclick:()=>run(async()=>{
+   const r=await rpc("cwl_lab_mirror_apply",{p_payload:state.mirrorPayload,p_confirm:"SPIEGELN",p_discard_changes:!!state.mirrorDiscard});
+   state.mirrorPreview=state.mirrorPayload=null;
+   // Kein automatischer Clash-Abgleich im Spiegel: TEST sammelt nichts nach.
+   for(const c of r.clans)try{localStorage.setItem("cwl_auto_roster_"+c.clanId,"off")}catch{}
+   state.msg=`Spiegel geladen (${r.clans.map(c=>c.rows.toLocaleString("de-DE")+" Zeilen").join(", ")}). Nach dem Neuladen steht er im Clanwechsel.`;state.err=false;await reload()})},"Spiegel laden")));}
+ root.append(el("h3",{},"Vorhandene Spiegel"));
+ if(!state.mirrors?.length)root.append(el("p",{class:"lab-meta"},"Noch keiner."));
+ for(const m of state.mirrors||[])root.append(el("div",{class:"lab-scn"},el("b",{},m.name,m.changed?el("span",{class:"lab-chip"},"in TEST geändert"):null),
+  el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(m.sourceCreatedAt)}, geladen am ${fmt(m.importedAt)}`),
+  el("div",{class:"row"},el("button",{class:"danger",onclick:()=>{if(!confirm(`„${m.name}“ aus TEST entfernen?`))return;run(async()=>{await rpc("cwl_lab_mirror_delete",{p_clan:m.clanId,p_confirm_name:m.name});state.msg="Spiegel entfernt.";state.err=false;await reload()})}},"Entfernen"))));
+ if(state.mirrors?.length)root.append(el("div",{class:"row"},el("button",{onclick:()=>location.reload()},"Seite neu laden")))}
+const TABS=[["start","Übersicht"],["spiegel","LIVE-Spiegel"],["praxis","Echter Clan"],["sim","Simulation"],["daten","Zurücksetzen & Wiederherstellen"]];
 function tabs(root){
  const bar=el("div",{class:"lab-tabs",role:"tablist"});
- for(const[id,l]of TABS){if(id==="praxis"&&!isPractice())continue;if(id==="daten"&&!isPractice())continue;
+ for(const[id,l]of TABS){if((id==="praxis"||id==="spiegel")&&!isPractice())continue;if(id==="daten"&&!isPractice())continue;
   bar.append(el("button",{role:"tab","aria-selected":state.tab===id?"true":"false",class:state.tab===id?"on":"",onclick:()=>{state.tab=id;state.msg="";render()}},l))}
  root.append(bar)}
 function sourceCard(root,c){
@@ -129,12 +173,13 @@ function render(){
  if(!panel)return;const c=sel();const root=el("div",{class:"lab-wrap"});
  if(!state.tab)state.tab="start";
  root.append(el("div",{class:"lab-banner"},"TEST-LABOR · nur Testprojekt · keine Produktivdaten"),
-  embedded?null:el("div",{class:"row"},el("h2",{},"TEST-Labor"),el("button",{onclick:()=>{panel.remove();panel=null}},"Schließen")),   // eingebettet: Titel liefert die Oberfläche
+  ...embedded?[]:[el("div",{class:"row"},el("h2",{},"TEST-Labor"),el("button",{onclick:()=>{panel.remove();panel=null}},"Schließen"))],   // eingebettet: Titel liefert die Oberfläche
   el("details",{class:"lab-meta"},el("summary",{},"Technische Angaben"),`Projekt pstthfgrkoklqstyftnx · Schema ${state.who?.schemaVersion||"?"} · App ${(state.stand?.app||"?").slice(0,8)}`));
- tabs(root);if(state.tab!=="start")sourceCard(root,c);
+ tabs(root);if(state.tab!=="start"&&state.tab!=="spiegel")sourceCard(root,c);
  if(state.msg)root.append(el("div",{class:"msg"+(state.err?" err":""),role:"status"},state.msg));
  if(state.tab==="start")overview(root);
  else if(state.tab==="sim")root.append(simSection());
+ else if(isPractice()&&state.tab==="spiegel")mirrorTab(root);
  else if(isPractice()&&state.tab==="praxis")praxisTab(root,c);
  else if(isPractice()&&state.tab==="daten")datenTab(root,c);
  panel.replaceChildren(root);

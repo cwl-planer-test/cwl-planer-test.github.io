@@ -21,7 +21,7 @@ export function renderArchiv(ctx) {
   const rows = sortArchives(state.archives);
   page.append(surface({ title: "Archivierte CWL-Pläne", flush: true }, rows.length
     ? list(rows.map(a => row({ title: a.label, sub: archiveLine(a), lead: "archive", key: "arch:" + a.id })))
-    : h("p", { class: "pl-muted", style: "padding:14px", "data-key": "archive-empty", text: "Noch keine CWL-Pläne archiviert. Gespeicherte Gruppenergebnisse findest du im Abschnitt darüber." })));
+    : h("p", { class: "pl-muted pl-inset", "data-key": "archive-empty", text: "Noch keine CWL-Pläne archiviert. Gespeicherte Gruppenergebnisse findest du im Abschnitt darüber." })));
   if (isUnwired(ctx.source, "groupArchive")) page.append(surface({ title: "Vergangene CWL-Saisons (Gruppenergebnisse)", flush: true }, unwiredNote("Das Gruppenarchiv mit Tabellen und Spielerleistungen", EXISTING_APP_URL)));
   return page;
 }

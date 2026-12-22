@@ -28,7 +28,7 @@ export function renderClanTools(ctx) {
   if (!entry) {
     // Variant B: tool tabs are a segmented control on top; variant A: overview rows.
     page.append(h("div", { class: "pl-split" },
-      h("div", { class: "pl-stack" }, surface({ title: "Handlungsbedarf", flush: true }, isUnwired(ctx.source, "actions") ? (list([row({ title: "Offene Fälle in der Clanverwaltung", sub: "Beitritte, Austritte und Hinweise der bestehenden Clanverwaltung", lead: "alert", chevron: true, onClick: () => ctx.navigate("clan-tools", "verwaltung"), key: "act-open" })])) : list(ctx.source.actions.map(a => row({ title: a.title, sub: a.detail, lead: a.level === "warn" ? "alert" : "info", chevron: true, onClick: () => ctx.navigate("clan-tools", "verwaltung"), key: "act:" + a.id }))))),
+      h("div", { class: "pl-stack" }, surface({ title: isUnwired(ctx.source, "actions") ? "Mitglieder" : "Handlungsbedarf", flush: true }, isUnwired(ctx.source, "actions") ? (list([row({ title: "Beitritte und Austritte prüfen", sub: "Ob etwas offen ist, zeigt die Clanverwaltung.", lead: "info", chevron: true, onClick: () => ctx.navigate("clan-tools", "verwaltung"), key: "act-open" })])) : list(ctx.source.actions.map(a => row({ title: a.title, sub: a.detail, lead: a.level === "warn" ? "alert" : "info", chevron: true, onClick: () => ctx.navigate("clan-tools", "verwaltung"), key: "act:" + a.id }))))),
       h("div", { class: "pl-stack" }, surface({ title: "Werkzeuge", flush: true }, list(CLAN_TOOL_ENTRIES.map(e => {
         const locked = !can(state.role, e.capability);
         return row({ title: e.title, sub: locked ? lockReason(state.role, e.capability) : e.hint, lead: e.icon, chevron: !locked, locked, onClick: locked ? null : () => ctx.navigate("clan-tools", e.id), key: "tool:" + e.id });

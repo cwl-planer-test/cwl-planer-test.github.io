@@ -1,6 +1,6 @@
 // Permission-scoped read model for member planning only. No global registry,
 // no writes or grants. All reads use the existing signed-in RLS client.
-import {reconcileClashPerkApiHistory} from "./cwl-stats-source-reconciliation.mjs?v=1.22.1";
+import {reconcileClashPerkApiHistory} from "./cwl-stats-source-reconciliation.mjs?v=1.74.0";
 const validTag=t=>typeof t==="string"&&/^#[0289PYLQGRJCUV]{3,15}$/.test(t);
 const norm=t=>String(t||"").trim().toUpperCase();
 const groups=(xs,n)=>Array.from({length:Math.ceil(xs.length/n)},(_,i)=>xs.slice(i*n,i*n+n));

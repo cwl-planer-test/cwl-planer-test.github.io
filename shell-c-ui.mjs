@@ -115,6 +115,6 @@ export function enableSpotlight(root) {
 
 /** A source part that is not connected yet. Honest instead of "empty"/"0": says so and points to the existing app. */
 export const isUnwired = (source, part) => Array.isArray(source?.unwired) && source.unwired.includes(part);
-export const unwiredNote = (what, href) => h("div", { class: "pl-stack", style: "padding:14px", role: "note", "data-key": "unwired" },
+export const unwiredNote = (what, href) => h("div", { class: "pl-stack pl-inset", role: "note", "data-key": "unwired" },
   h("p", { class: "pl-muted", text: `${what} ist in der neuen Oberfläche noch nicht angebunden. Die Werte sind nicht leer, sie werden hier nur noch nicht angezeigt.` }),
   h("div", { class: "pl-actions" }, h("a", { class: "pl-btn", href, "data-key": "unwired-open" }, icon("link"), h("span", { text: "In der bestehenden App öffnen" }))));

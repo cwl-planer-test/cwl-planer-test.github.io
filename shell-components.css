@@ -148,6 +148,7 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-state{display:grid;justify-items:center;text-align:center;gap:10px;padding:34px 18px}
 .pl-state .pl-icon{width:30px;height:30px;color:var(--pl-gold)}
 .pl-state.err .pl-icon{color:var(--pl-bad)}
+.pl-state h2,.pl-state p{margin:0}
 .pl-state h2{font-size:18px}
 .pl-state p{max-width:46ch;color:var(--pl-muted)}
 .pl-skel{background:linear-gradient(90deg,var(--pl-raised),var(--pl-hover),var(--pl-raised));background-size:200% 100%;animation:pl-shimmer 1.4s linear infinite;border-radius:8px}
@@ -191,7 +192,9 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-spark circle{fill:var(--pl-gold)}
 .pl-spark text{fill:var(--pl-faint);font-size:10px}
 .pl-helplayout{display:grid;gap:var(--pl-gap)}
-@media (min-width:900px){.pl-helplayout{grid-template-columns:260px minmax(0,1fr);align-items:start}}
+@media (min-width:900px){.pl-helplayout{grid-template-columns:260px minmax(0,1fr);align-items:start}
+  /* #46: the chosen article stays in view while the long topic list scrolls. */
+  .pl-helplayout>[data-key="help-content"]{position:sticky;top:96px;max-height:calc(100vh - 112px);overflow:auto}}
 .pl-steps{counter-reset:s;display:grid;gap:8px;padding:0;margin:0;list-style:none}
 .pl-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
 .pl-steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--pl-gold-soft);border:1px solid var(--pl-gold-line);color:var(--pl-gold-text);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
@@ -221,7 +224,10 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-seg button{min-height:var(--pl-touch)}
 .pl-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--pl-nav-h) + 20px + env(safe-area-inset-bottom));display:none;z-index:70;max-width:min(420px,calc(100vw - 24px));padding:12px 16px;background:var(--pl-panel);border:1px solid var(--pl-line-strong);border-radius:12px;box-shadow:0 16px 50px #0007;font-size:13px}
 @media (min-width:900px){.pl-toast{bottom:24px}}
-.pl-brand{min-height:var(--pl-touch);min-width:var(--pl-touch);padding:5px 0}
+.pl-brand{min-height:var(--pl-touch);min-width:var(--pl-touch);padding:5px 0;flex:none}
+/* #46: the brand never overlaps the clan switch; where the top navigation needs the room, only the mark stays. */
+@media (min-width:900px){.pl-header-in{gap:8px}.pl-header-in .pl-navbtn{padding:8px 10px;gap:6px}}
+@media (min-width:900px) and (max-width:1279px){.pl-brand small,.pl-brand span:nth-child(2){display:none}.pl-header-in{gap:6px}}
 .pl-sync{min-width:var(--pl-touch);justify-content:center}
 /* Seven day buttons stay >=44px wide: on very narrow phones the bar scrolls instead of shrinking the targets. */
 .pl-daybar{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(var(--pl-touch),1fr);overflow-x:auto;scrollbar-width:none;padding:2px}
@@ -1154,3 +1160,41 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-strat-issues{margin:0;padding-left:20px}
 .pl-strat [aria-pressed=true]{border-color:var(--pl-gold-line);background:var(--pl-gold-soft)}
 .pl-strat [hidden],.pl-strat[hidden]{display:none!important}
+/* Real app: the existing page styles stay loaded for its dialogs, so the shell states its own page background and link/focus styles once it is mounted. */
+html[data-shell="on"] body{background:radial-gradient(ellipse at 68% -12%,var(--pl-bg-glow),transparent 38%),var(--pl-bg);color:var(--pl-text)}
+html[data-shell="on"] #app-shell-root a.pl-brand{color:inherit;text-decoration:none}
+html[data-shell="on"] #app-shell-root a.pl-btn{color:var(--pl-text);text-decoration:none}
+html[data-shell="on"] #app-shell-root a.pl-btn.primary{color:var(--pl-gold-ink)}
+html[data-shell="on"] #app-shell-root :focus-visible{outline:2px solid var(--pl-gold);outline-offset:3px;border-radius:6px}
+html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none}
+/* Long confirmations (import preview): readable blocks, folded file list, actions stay reachable. */
+.pl-msg{display:grid;gap:12px}
+.pl-msg ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.pl-msg ul.pl-msg-block{padding:10px 12px;border:1px solid var(--pl-line);border-radius:12px;background:var(--pl-panel-2,transparent)}
+.pl-msg b{color:var(--pl-text)}
+.pl-msg-files{border:1px solid var(--pl-line);border-radius:12px;padding:6px 12px}
+.pl-msg-files summary{min-height:var(--pl-touch);display:flex;align-items:center;cursor:pointer}
+.pl-msg-files li{overflow-wrap:anywhere;padding:4px 0;border-top:1px solid var(--pl-line)}
+.pl-ask-actions{position:sticky;bottom:0;padding:10px 0;background:var(--pl-panel)}
+
+/* #46: quiet hover feedback on things that can be pressed (never on static cards); duration follows reduced motion. */
+@media (hover:hover){
+  button.pl-row{transition:color var(--pl-fast),background-color var(--pl-fast)}
+  button.pl-row:hover{background:var(--pl-hover)}
+  .pl-day{transition:background-color var(--pl-fast),border-color var(--pl-fast)}
+  .pl-day:hover:not([aria-pressed=true]){background:var(--pl-hover);border-color:var(--pl-line-strong)}
+}
+/* One failure message is enough: the emergency line already says that the Clash comparison failed. */
+.pl-app [data-key="roster-panel"]:has([data-key="roster-emergency-status"]:not([hidden])) [data-key="roster-auto-status"]{display:none}
+/* #46: on small phones the clan name gets the room of the decorative swap icon. */
+@media (max-width:479px){.pl-header-in [data-key=hdr-account]{display:none}}
+@media (max-width:419px){.pl-header-in .pl-clanchip{padding:6px 8px}.pl-header-in .pl-clanchip:has(span:not(:empty)) svg{display:none}}
+/* Text in edge-to-edge list cards lines up with the card heading and the rows. */
+.pl-surface.pl-flush .pl-inset,.pl-inset{padding:12px var(--pl-pad)}
+.pl-surface.pl-flush>.pl-inset:last-child{padding-bottom:var(--pl-pad)}
+/* Desktop: form controls in wide cards stay readable instead of stretching across the page. */
+@media (min-width:900px){.pl-surface .pl-lp :is(select,input[type=text],input[type=email]){max-width:34rem}}
+/* Phones: the back button keeps its name for screen readers but shows the arrow only, so the page text is not squeezed. */
+@media (max-width:519px){.pl-app .pl-pagehead [data-key=tools-back]{font-size:0;gap:0;min-width:var(--pl-touch);padding:0;justify-content:center}}
+.pl-app .pl-rk-filters{margin-top:12px}
+.pl-app .pl-rk-filters>:first-child{grid-column:1/-1}

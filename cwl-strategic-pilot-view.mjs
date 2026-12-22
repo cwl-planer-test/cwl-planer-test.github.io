@@ -1,6 +1,6 @@
 // One entry in existing Plan. No storage, network, profile mutation or apply.
-import {createStrategicController} from "./cwl-strategic-pilot-controller.mjs";
-import {ANSWER_OPTIONS,FILTER_OPTIONS,decisionModel,dailyModel,rosterModel,rosterScenario} from "./cwl-strategic-pilot-model.mjs";
+import {createStrategicController} from "./cwl-strategic-pilot-controller.mjs?v=1.74.0";
+import {ANSWER_OPTIONS,FILTER_OPTIONS,decisionModel,dailyModel,rosterModel,rosterScenario} from "./cwl-strategic-pilot-model.mjs?v=1.74.0";
 export function createStrategicPilotView({anchor,getContext,load,setMode,publish,showMember}){
  const doc=anchor.ownerDocument,el=(tag,text="")=>{const n=doc.createElement(tag);n.textContent=text;return n};
  const root=el("details");root.id="planStrategicPilot";root.hidden=true;root.className="strategic-pilot";root.style.cssText="border-block:1px solid var(--line);margin:10px 0;padding:0 4px;min-width:0;overflow-wrap:anywhere";
