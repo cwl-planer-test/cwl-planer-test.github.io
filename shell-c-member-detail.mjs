@@ -55,7 +55,7 @@ export function openMemberDetail(ctx, id) {
     const f = detailFields(d), ro = d.readOnly;
     const edit = async (field, value) => { if (busy) return; busy = true; try { await ctx.editMember(id, field, value); } finally { busy = false; paint(); } };
     const root = h("div", { class: "pl-stack", "data-key": "member-detail" });
-    root.append(h("div", {}, h("b", { text: d.name }), d.former ? chip("Ausgetreten", "warn") : null, d.fixed ? chip("Fix", "gold") : null, h("span", { class: "pl-muted", text: d.participating ? " · Dabei" : " · Pause" })));
+    root.append(h("div", {}, h("b", { text: d.name }), d.former ? chip("Ausgetreten", "warn") : null, d.fixed ? chip("Fix", "gold") : null, h("span", { class: "pl-muted", text: [d.participating ? " · Dabei" : " · Pause", ctx.state.members.find(m => m.id === id)?.playerTag].filter(Boolean).join(" · ") })));
     if (ro) root.append(banner({ title: "Nur lesen", text: d.former ? "Ausgetretene Spieler lassen sich nicht ändern." : "Den Kader ändern Vize und Eigentümer.", tone: "info", iconName: "lock" }));
     const row = (spec, mk) => spec.editable ? mk() : h("p", { class: "pl-muted", text: spec.text });
     if (f.townHall.editable || f.townHall.text) root.append(row(f.townHall, () => choiceRow({ id: "md-th", label: "Rathaus", value: f.townHall.value, options: f.townHall.options, key: "md-th", onPick: v => edit("townHall", v), title: "Rathaus auswählen" })));
@@ -87,7 +87,7 @@ export function openMemberDetail(ctx, id) {
     return root;
   };
   const paint = () => { const body = dlg.querySelector(".pl-dialog-body"); const next = render(); if (next) body.replaceChildren(next); };
-  dlg = openDialog({ title: "Spielerdetails", body: h("div", {}), wide: false });
+  dlg = openDialog({ title: "Spielerdetails", body: h("div", {}), side: true });
   paint();
   return dlg;
 }

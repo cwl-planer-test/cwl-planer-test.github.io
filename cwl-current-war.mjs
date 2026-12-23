@@ -20,6 +20,12 @@ const dateText=value=>{
  return Number.isFinite(time)?new Date(time).toLocaleString("de-AT",{
   day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"Noch unbekannt";
 };
+// Abrufzeitpunkt: der Kriegsstand kommt immer direkt von Clash, nie aus gespeicherten Statistikdaten. Nach einem fehlgeschlagenen Abruf bleibt die alte Zeit stehen.
+const fetchedText=ms=>{
+ if(!Number.isFinite(ms))return "";
+ const d=new Date(ms),time=d.toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"});
+ return "Von Clash abgerufen: "+(d.toDateString()===new Date().toDateString()?"":d.toLocaleDateString("de-AT",{day:"2-digit",month:"2-digit"})+", ")+time;
+};
 const states={preparation:"Vorbereitung",inWar:"Kampftag läuft",warEnded:"Krieg beendet"};
 const validAttack=a=>a&&Number.isInteger(a.stars)&&a.stars>=0&&a.stars<=3&&
  typeof a.destructionPercentage==="number"&&Number.isFinite(a.destructionPercentage)&&
@@ -74,7 +80,7 @@ export function summarizeCurrentWar(war) {
 const attackModel=a=>({stars:a.stars,text:esc0(a.attacker)+" → "+esc0(a.defender)+" · "+
  percentage(a.destructionPercentage)+(durationText(a.duration)?" · "+durationText(a.duration):"")});
 function esc0(v){return String(v??"")}
-export function currentWarModel(war,{priorNormalWar=false,clanId=""}={}){
+export function currentWarModel(war,{priorNormalWar=false,clanId="",fetchedAt=null}={}){
  const summary=summarizeCurrentWar(war);
  if(!summary)return null;
  const prep=war.state==="preparation",battle=war.state==="inWar"||war.state==="warEnded";
@@ -111,6 +117,7 @@ export function currentWarModel(war,{priorNormalWar=false,clanId=""}={}){
   placement:battle||(prep&&priorNormalWar===true)?"top":"bottom",
   title:war.state==="inWar"?"Clankrieg live":prep?"Nächster Clankrieg":"Letzter Clankrieg",
   status:states[war.state]+" · "+(prep?"Start ":"Ende ")+dateText(prep?war.startTime:war.endTime),
+  fetched:fetchedText(fetchedAt),
   head:{
    clan:{name:summary.clan.name||"Unser Clan",badgeUrl:safeBadgeUrl(summary.clan.badgeUrl)||null},
    opponent:{name:summary.opponent.name||"Gegner",badgeUrl:safeBadgeUrl(summary.opponent.badgeUrl)||null},
@@ -201,7 +208,7 @@ export function createCurrentWarOverview({context,refresh,onChange}){
  if(!host||!content)return {update(data,options={}){
    const ctx=context(),war=data?.currentWar;
    publish(ctx.active&&ctx.clanId&&ctx.hasClanTag&&war?
-    currentWarModel(war,{...options,clanId:ctx.clanId}):null);
+    currentWarModel(war,{...options,clanId:ctx.clanId,fetchedAt:Date.now()}):null);
   },reset(){publish(null)},model:()=>model,refresh:()=>{if(context().active)refresh?.()}};
  let lastMarkup=null;
  function positionForWar(battle){
@@ -223,7 +230,7 @@ export function createCurrentWarOverview({context,refresh,onChange}){
   const ctx=context(),war=payload?.currentWar;
   if(!ctx.active||!ctx.clanId||!ctx.hasClanTag||!war||
      !["preparation","inWar","warEnded"].includes(war.state)){reset();return}
-  const next=currentWarModel(war,{priorNormalWar,clanId:ctx.clanId});
+  const next=currentWarModel(war,{priorNormalWar,clanId:ctx.clanId,fetchedAt:Date.now()});
   if(!next){reset();return}
   positionForWar(next.placement==="top");
   const title=host.querySelector(".section-title h3");

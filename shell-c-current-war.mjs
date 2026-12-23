@@ -37,7 +37,7 @@ export function currentWarSection(ctx) {
   }) : h("p", { class: "pl-muted", text: t.empty }));
   return surface({ title: m.title, actions: refresh, cls: "pl-cw" },
     h("div", { "data-key": "cw-now", "data-state": m.state },
-      h("p", { class: "pl-muted pl-cw-status", text: m.status }),
+      h("p", { class: "pl-muted pl-cw-status" }, h("span", { text: m.status }), m.fetched ? h("span", { class: "pl-cw-fetched", text: m.fetched }) : null),
       h("div", { class: "pl-cw-head" },
         h("div", { class: "pl-cw-clan" }, badge(head.clan), h("b", { text: head.clan.name })),
         h("div", { class: "pl-cw-score", role: "img", "aria-label": head.scoreLabel }, h("span", { text: head.clanStars }), h("i", { text: ":" }), h("span", { text: head.opponentStars }), h("small", { text: "★ Sterne" })),

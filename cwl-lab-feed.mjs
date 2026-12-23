@@ -13,7 +13,7 @@ export function describe(s,sim=false){
  if(s.lastError)return{mark:last,note:NOTE+`Der letzte Clash-Abruf war nicht vollständig. Zu sehen ist der bisherige Stand (${last}).`};
  return{mark:last,note:null}}
 export function createFeed({sb,app,win=window,doc=document,now=Date.now}){
- const denied=new Set(),touched=new Map(),seen=new Map();let shown=null,busy=false;
+ const denied=new Set(),touched=new Map(),seen=new Map();let shown=null,busy=false,user=null,practice=null;
  const id=()=>app()?.active&&app().getActiveClanId?.()||null;
  const isSim=()=>/^#2PP[0289PYLQGRJCUV]$/.test(String(app()?.getActiveClanTag?.()||""));
  function show(s,sim){const d=describe(s,sim),key=JSON.stringify(d);if(key===shown)return;shown=key;
@@ -22,8 +22,15 @@ export function createFeed({sb,app,win=window,doc=document,now=Date.now}){
  // Neue Daten über den normalen Statistikweg laden, nie mitten in einer Eingabe.
  async function apply(s,clan){const at=s.lastOkAt||null,fresh=seen.has(clan)&&seen.get(clan)!==at;if(!seen.has(clan))seen.set(clan,at);
   if(clan!==id())return;show(s);if(fresh){seen.set(clan,at);await win.CWLCloudStats?.load?.(true)}}
- async function status(clan){const{data,error}=await sb.rpc("cwl_lab_feed_status",{p_clan:clan});
-  if(error){if(error.code==="42501"){denied.add(clan);if(clan===id())show(null)}return null}return data}
+ // Nur das Praxiskonto hat einen Clash-Abruf. Andere Konten fragen einmal nach ihrer Rolle und danach nichts mehr ab.
+ async function allowed(){
+  const uid=(await sb.auth.getSession()).data?.session?.user?.id||null;
+  if(uid!==user){if(user){denied.clear();touched.clear()}user=uid;practice=null}   // Kontowechsel ohne Neuladen
+  if(uid&&practice===null){const{data,error}=await sb.rpc("cwl_lab_whoami");if(!error&&uid===user)practice=data?.scope==="practice"}
+  return practice===true}
+ async function status(clan){if(!await allowed()){if(practice===false)denied.add(clan);if(clan===id())show(null);return null}
+  const{data,error}=await sb.rpc("cwl_lab_feed_status",{p_clan:clan});
+  if(error){if(/^(42501|P0001)$/.test(error.code)){denied.add(clan);if(clan===id())show(null)}return null}return data}
  // Der Spiegel schaltete den Mitgliederabgleich früher ab, weil TEST keinen Clash-Zugang hatte: einmalig zurück auf den Normalfall.
  function rosterDefault(clan){try{const k="cwl_auto_roster_"+clan,m="cwl_lab_roster_default_"+clan;if(win.localStorage.getItem(m))return;
   win.localStorage.setItem(m,"1");if(win.localStorage.getItem(k)==="off")win.localStorage.removeItem(k)}catch{}}
@@ -37,7 +44,8 @@ export function createFeed({sb,app,win=window,doc=document,now=Date.now}){
    const before=await status(clan);if(!before)return;
    if(before.mirroredFrom)rosterDefault(clan);
    await apply(before,clan);if(before.paused)return;
-   const{data}=await sb.functions.invoke("coc-lab-feed",{body:{clanId:clan}});
+   const{data,error}=await sb.functions.invoke("coc-lab-feed",{body:{clanId:clan}});
+   if(error)return void await apply({...before,lastError:before.lastError||"Abruf nicht gestartet"},clan);
    if(data?.ran||!data){const after=await status(clan);if(after)await apply(after,clan)}else if(data.status)await apply(data.status,clan);
   }catch{/* Anzeige bleibt beim bekannten Stand; der nächste Versuch folgt bei Benutzung. */}finally{busy=false}}
  async function look(){const clan=id();if(!clan||busy||doc.hidden||isSim()||denied.has(clan))return;

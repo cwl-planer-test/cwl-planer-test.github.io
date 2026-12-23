@@ -214,7 +214,7 @@ export function currentWarFromLegacy(m) {
   const attack = a => ({ stars: star(a?.stars), text: t(a?.text) });
   const side = x => ({ name: t(x?.name), badgeUrl: badge(x?.badgeUrl) });
   const hl = m.highlights;
-  return { key: t(m.key), state: m.state, placement: m.placement === "top" ? "top" : "bottom", title: t(m.title), status: t(m.status),
+  return { key: t(m.key), state: m.state, placement: m.placement === "top" ? "top" : "bottom", title: t(m.title), status: t(m.status), fetched: t(m.fetched),
     head: { clan: side(m.head?.clan), opponent: side(m.head?.opponent), clanStars: t(m.head?.clanStars), opponentStars: t(m.head?.opponentStars), scoreLabel: t(m.head?.scoreLabel) },
     kpis: arr(m.kpis).map(kpi),
     highlights: hl && typeof hl === "object" ? { kpis: arr(hl.kpis).map(kpi), topLabel: t(hl.topLabel), top: hl.top ? attack(hl.top) : null, topEmpty: t(hl.topEmpty) } : null,

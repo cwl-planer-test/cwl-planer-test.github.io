@@ -3,7 +3,6 @@
 // The existing page's functions do the work (cloud-sync.mjs: safeRosterRefresh, applyRoster, enableRosterEmergency, onAutoRosterChange); while this
 // panel is registered (source.rosterSync.embed) they write their status, the difference list and the decisions to THESE nodes. Same ids, same texts, same rules.
 import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, button } from "./shell-c-ui.mjs?v=1.74.0";
 
 /** Texts of the existing page (drift-tested against cloud-app.html). */
 export const ROSTER_COPY = {
@@ -21,16 +20,16 @@ let slot = null;
 function build() {
   const el = {};
   const n = (id, node) => { el[id] = node; node.dataset.rosterId = id; return node; };
-  const sync = n("cloudMembersSyncBtn", h("button", { type: "button", class: "pl-btn primary", text: "↻ Jetzt abgleichen", "data-key": "roster-sync" }));
+  const sync = n("cloudMembersSyncBtn", h("button", { type: "button", class: "pl-btn", text: "↻ Jetzt abgleichen", "data-key": "roster-sync" }));
   const autoCheck = h("input", { type: "checkbox", checked: true, "data-key": "roster-auto" });
-  const root = n("cloudMembersTools", surface({ title: "Mit Clash abgleichen" }, h("div", { class: "pl-stack", "data-key": "roster-panel" },
+  const root = n("cloudMembersTools", h("section", { class: "pl-rosterbar", "aria-label": "Mit Clash abgleichen" }, h("div", { class: "pl-rosterbar-in", "data-key": "roster-panel" },
     sync,
-    n("cloudAutoRosterInfo", h("div", { class: "pl-stack", hidden: true },
+    n("cloudAutoRosterInfo", h("div", { class: "pl-rosterbar-info", hidden: true },
       n("autoRosterStatus", h("p", { class: "pl-hint", role: "status", "aria-live": "polite", "data-key": "roster-auto-status", text: "Noch kein Abgleich in dieser Sitzung." })),
       n("resumeAutoRosterLabel", h("label", { class: "pl-check", hidden: true }, n("settingsAutoRoster", autoCheck), h("span", { text: ROSTER_COPY.autoResume }))))),
     n("cloudEmergencyStatus", h("p", { class: "pl-hint", role: "status", "aria-live": "polite", "data-key": "roster-emergency-status", hidden: true })),
     n("cloudEmergencyEnable", h("button", { type: "button", class: "pl-btn", text: ROSTER_COPY.emergency, "data-key": "roster-emergency", hidden: true })),
-    n("cloudRosterBox", h("section", { class: "pl-stack", "data-key": "roster-compare", "aria-label": ROSTER_COPY.compareTitle, hidden: true },
+    n("cloudRosterBox", h("section", { class: "pl-surface pl-stack", "data-key": "roster-compare", "aria-label": ROSTER_COPY.compareTitle, hidden: true },
       h("h3", { text: ROSTER_COPY.compareTitle }), h("p", { class: "pl-muted", text: ROSTER_COPY.compareIntro }),
       n("cloudRosterStatus", h("p", { class: "pl-hint", role: "status", "aria-live": "polite", "data-key": "roster-status" })),
       n("cloudFetchRoster", h("button", { type: "button", class: "pl-btn", text: ROSTER_COPY.recheck, "data-key": "roster-recheck" })),

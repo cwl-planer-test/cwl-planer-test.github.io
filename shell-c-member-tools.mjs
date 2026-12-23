@@ -121,7 +121,7 @@ export function bulkBar(ctx, shown, filtered) {
   const deleteHint = "Plan freigegeben – Spieler nicht löschen, stattdessen Teilnahme ändern.";
   const th = [{ value: "none", label: MEMBER_COPY.townHallNone }, ...(view?.bulk.townHall || []).map(v => ({ value: String(v), label: `RH ${v}` }))];
   const filterOn = s.kader.query.trim() !== "" || s.kader.filter !== "all";
-  return surface({ title: MEMBER_COPY.bulkTitle, actions: button(MEMBER_COPY.bulkDone, { variant: "quiet", key: "bulk-done", onClick: () => ctx.set(st => ({ kader: { ...st.kader, selecting: false, selected: [] } })) }) },
+  return surface({ cls: "pl-bulk", title: MEMBER_COPY.bulkTitle, actions: button(MEMBER_COPY.bulkDone, { variant: "quiet", key: "bulk-done", onClick: () => ctx.set(st => ({ kader: { ...st.kader, selecting: false, selected: [] } })) }) },
     h("div", { class: "pl-stack", "data-key": "bulkbar" },
       h("p", { class: "pl-muted", role: "status", "aria-live": "polite", "data-key": "bulk-count", text: `${n} ${n === 1 ? "Mitglied" : "Mitglieder"} ausgewählt` }),
       off ? h("p", { class: "pl-hint", text: MEMBER_COPY.bulkGuide }) : null,
@@ -155,7 +155,8 @@ export function sortControls(ctx) {
     view.cloud && view.metricOptions.length ? pick(MEMBER_COPY.metricLabel, "m-metric", view.metricOptions, view.metric, v => ctx.source.members.setMetric(v)) : null);
 }
 
-const TONES = { good: "good", medium: "", low: "warn", unknown: "" };
+// Same three levels as the existing list (green, amber, red); no value stays neutral.
+const TONES = { good: "good", medium: "warn", low: "bad", unknown: "none" };
 /** Row chip with the same number and texts as the performance column of the existing list. */
 export function performanceChip(view, id) {
   const p = view?.perf?.[id]; if (!p) return null;
@@ -164,7 +165,8 @@ export function performanceChip(view, id) {
   c.setAttribute("data-key", "perf:" + id);
   c.title = `${p.title} · ${[p.source, p.basisDetail].filter(Boolean).join(" · ")}`;
   c.setAttribute("aria-label", `${p.title} ${p.score} ${p.unitText}${p.qualityNote ? " · " + p.qualityNote : ""}`);
-  return c;
+  if (!p.qualityNote) return c;
+  return h("span", { class: "pl-m-quality" }, c, h("small", { text: p.qualityNote }));
 }
 
 export const selectBox = (ctx, m, on) => check("", on, v => ctx.set(st => ({ kader: { ...st.kader, selected: v ? [...new Set([...st.kader.selected, m.id])] : st.kader.selected.filter(i => i !== m.id) } })), { key: "sel:" + m.id, ariaLabel: `${m.name}: auswählen` });

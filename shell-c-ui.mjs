@@ -86,10 +86,11 @@ export const lockedPanel = ({ title, reason, cta = null }) => h("div", { class: 
 
 export const banner = ({ title, text, tone = "", iconName = "info", actions = null }) => h("div", { class: "pl-banner " + tone, role: "note" }, icon(iconName), h("div", { style: "flex:1;min-width:0" }, h("b", { text: title }), text ? h("span", { text }) : null, actions ? h("div", { class: "pl-actions", style: "margin-top:10px" }, actions) : null));
 
-/* ----- Dialog: native <dialog>, focus trap and Escape by the platform, restores focus on close ----- */
-export function openDialog({ title, body, wide = false, onClose = null, labelledBy = "pl-dialog-title" }) {
+/* ----- Dialog: native <dialog>, focus trap and Escape by the platform, restores focus on close.
+   side: next to the list on wide screens (the list stays visible), a normal dialog on phones ----- */
+export function openDialog({ title, body, wide = false, side = false, onClose = null, labelledBy = "pl-dialog-title" }) {
   const returnFocus = document.activeElement;
-  const dlg = h("dialog", { class: "pl-dialog" + (wide ? " pl-wide" : ""), "aria-labelledby": labelledBy });
+  const dlg = h("dialog", { class: "pl-dialog" + (wide ? " pl-wide" : "") + (side ? " pl-side" : ""), "aria-labelledby": labelledBy });
   const closeBtn = iconButton("close", "Schließen", { onClick: () => dlg.close() });
   dlg.append(h("div", { class: "pl-dialog-head" }, h("h2", { id: labelledBy, text: title }), closeBtn), h("div", { class: "pl-dialog-body" }, body));
   dlg.addEventListener("close", () => { dlg.remove(); onClose?.(); if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); });
