@@ -80,6 +80,10 @@
   {
    "name": "0020_lab_feed_schedule.sql",
    "sha256": "7b6824276743f0c14d7ef792ebbf9ad17a37f5bf527e191f5c41584755354bba"
+  },
+  {
+   "name": "0021_lab_feed_begin.sql",
+   "sha256": "addc53c96d688dabd765978a088e9173cf009cac8f74836d99aec72b15742e9c"
   }
  ]
 }
