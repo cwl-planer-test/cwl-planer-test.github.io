@@ -23,7 +23,7 @@ const css=`#cwl-lab-panel{position:fixed;inset:0;z-index:2147483000;overflow:aut
 .cwl-lab .lab-meta{color:var(--lab-muted);font-size:13px;margin:.4em 0}
 .cwl-lab button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-raised);color:inherit;font:inherit}
 .cwl-lab button.primary{background:#25405c;border-color:var(--lab-accent);font-weight:700}
-.cwl-lab button.danger{background:var(--lab-bad);border-color:#b91c1c}.cwl-lab button[disabled]{opacity:.45}
+.cwl-lab button.danger{background:#3a1515;border-color:#b91c1c;color:#ffd0d0}.cwl-lab button[disabled]{opacity:.45}
 .cwl-lab a{color:var(--lab-accent);min-height:44px;display:inline-flex;align-items:center}.cwl-lab textarea{width:100%;min-width:0}
 .cwl-lab input[type=email],.cwl-lab input[type=text]{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--lab-line2);background:var(--lab-panel);color:inherit;padding:0 10px;font:inherit}
 .cwl-lab label{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;padding:8px 0;min-width:0}
@@ -50,7 +50,21 @@ async function reload(){state.clans=await rpc("cwl_lab_list_clans");
  state.sync=state.selected?await rpc("cwl_lab_sync_status",{p_clan:state.selected}):{};
  const sc=state.clans.find(c=>c.kind==="sim");state.simState=sc?await rpc("cwl_lab_sim_state",{p_clan:sc.id}):null;
  // LIVE-Spiegel: fehlt die Einrichtung (Migration 0013), sagt der Reiter das.
- if(state.who?.scope==="practice")try{state.mirrors=await rpc("cwl_lab_mirror_status")}catch{state.mirrors=null}}
+ if(state.who?.scope==="practice")try{state.mirrors=await rpc("cwl_lab_mirror_status")}catch{state.mirrors=null}
+ state.feed={};
+ if(state.who?.scope==="practice")for(const id of[...(state.mirrors||[]).map(m=>m.clanId),state.selected].filter(Boolean))try{state.feed[id]=await rpc("cwl_lab_feed_status",{p_clan:id})}catch{}}
+// Clash-Daten beim Benutzen (cwl-lab-feed.mjs): Zustand, Schalter und kontrolliertes Zurücksetzen je Clan.
+function feedCard(id,name){
+ const f=state.feed?.[id];if(!f)return null;
+ const act=(label,cls,fn)=>el("button",{class:cls,"data-feed":label,onclick:()=>run(async()=>{await fn();await reload()})},label);
+ return el("div",{"data-feed-card":id},
+  el("p",{class:"lab-see"},f.paused?"Clash-Abruf ausgeschaltet.":f.activeUntil?`Holt neue Clash-Daten bis ${fmt(f.activeUntil)}. Jede Benutzung verlängert auf 72 Stunden.`:"Pausiert. Sobald du den Clan öffnest, werden wieder Daten geholt."),
+  el("p",{class:"lab-meta"},`Letzter vollständiger Abruf: ${fmt(f.lastOkAt)}${f.lastError?` · Letzter Fehler: ${f.lastError}`:""}`),
+  el("div",{class:"row"},f.paused?act("Abruf einschalten","primary",async()=>{await rpc("cwl_lab_feed_switch",{p_clan:id,p_on:true});state.msg="Clash-Abruf eingeschaltet.";state.err=false})
+   :act("Abruf ausschalten","",async()=>{await rpc("cwl_lab_feed_switch",{p_clan:id,p_on:false});state.msg="Clash-Abruf ausgeschaltet. Vorhandene Daten bleiben.";state.err=false}),
+   act("Gesammeltes entfernen","danger",async()=>{
+    if(!confirm(`In „${name}“ alles entfernen, was die Testseite seit dem Start selbst aus Clash geholt hat? Kopierte Daten, Importe und Planung bleiben. Der Abruf ist danach ausgeschaltet.`))return;
+    const r=await rpc("cwl_lab_feed_reset",{p_clan:id,p_confirm_name:name});state.msg=`${r.removed} gesammelte Einträge entfernt. Der Abruf ist ausgeschaltet.`;state.err=false})))}
 const sel=()=>state.clans.find(c=>c.id===state.selected&&c.kind==="practice");
 const simClan=()=>state.clans.find(c=>c.kind==="sim");
 const isPractice=()=>state.who?.scope==="practice";
@@ -170,7 +184,7 @@ const areaRows=tables=>AREAS.map(([label,keys])=>[label,Object.entries(tables).r
 const omittedRows=tag=>{const c=state.mirrorPayload?.clans?.find(c=>String(c.tag).toUpperCase()===tag);
  return Object.entries(c?.sourceRows||{}).reduce((n,[k,v])=>n+Math.max(0,v-(c.tables?.[k]?.length||0)),0)};
 function mirrorTab(root){
- root.append(el("h3",{},"LIVE-Stand als private Kopie"),el("p",{},"Kopiert deinen Live-Clan einmalig in einen privaten Testclan. Nur in eine Richtung: Nichts gelangt zurück zu Live, und hier wird nichts weiter gesammelt."));
+ root.append(el("h3",{},"LIVE-Stand als private Kopie"),el("p",{},"Kopiert deinen Live-Clan einmalig in einen privaten Testclan. Danach holt die Testseite neue Daten selbst aus Clash, solange du sie benutzt. Nichts gelangt zurück zu Live."));
  if(state.mirrors===null){root.append(el("p",{class:"lab-meta"},"Der Spiegel ist in der Test-Datenbank noch nicht eingerichtet (Migration 0013)."));return}
  if(state.mirrorSql===undefined){state.mirrorSql=null;fetch("./live-export.sql",{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(Error())).then(t=>{state.mirrorSql=t}).catch(()=>{state.mirrorSql=undefined})}
  root.append(el("div",{class:"lab-scn"},el("b",{},"1 · Abfrage kopieren"),
@@ -200,13 +214,11 @@ function mirrorTab(root){
   root.append(el("div",{class:"row"},el("button",{class:"primary","data-mirror":"apply",disabled:blocked||changed&&!state.mirrorDiscard?"":null,onclick:()=>run(async()=>{
    const r=await rpc("cwl_lab_mirror_upload_apply",{p_upload:state.mirrorUpload,p_confirm:"SPIEGELN",p_discard_changes:!!state.mirrorDiscard});
    state.mirrorPreview=state.mirrorPayload=null;
-   // Kein automatischer Clash-Abgleich im Spiegel: TEST sammelt nichts nach.
-   for(const c of r.clans)try{localStorage.setItem("cwl_auto_roster_"+c.clanId,"off")}catch{}
    state.msg=`Spiegel geladen (${r.clans.map(c=>c.rows.toLocaleString("de-DE")+" Zeilen").join(", ")}). Nach dem Neuladen steht er im Clanwechsel.`;state.err=false;await reload()})},"Spiegel laden")));}
  root.append(el("h3",{},"Vorhandene Spiegel"));
  if(!state.mirrors?.length)root.append(el("p",{class:"lab-meta"},"Noch keiner."));
  for(const m of state.mirrors||[])root.append(el("div",{class:"lab-scn"},el("b",{},m.name,m.changed?el("span",{class:"lab-chip"},"in TEST geändert"):null),
-  el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(m.sourceCreatedAt)}, geladen am ${fmt(m.importedAt)}`),
+  el("p",{class:"lab-meta"},`Live-Stand vom ${fmt(m.sourceCreatedAt)}, geladen am ${fmt(m.importedAt)}`),feedCard(m.clanId,m.name),
   el("div",{class:"row"},el("button",{class:"danger",onclick:()=>{if(!confirm(`„${m.name}“ aus TEST entfernen?`))return;run(async()=>{await rpc("cwl_lab_mirror_delete",{p_clan:m.clanId,p_confirm_name:m.name});state.msg="Spiegel entfernt.";state.err=false;await reload()})}},"Entfernen"))));
  if(state.mirrors?.length)root.append(el("div",{class:"row"},el("button",{onclick:()=>location.reload()},"Seite neu laden")))}
 const TABS=[["start","Übersicht"],["spiegel","LIVE-Spiegel"],["praxis","Echter Clan"],["sim","Simulation"],["daten","Zurücksetzen & Wiederherstellen"]];
@@ -247,8 +259,8 @@ function praxisTab(root,c){
   await rpc("cwl_lab_create_practice_clan",{p_name:name.value,p_tag:tag.value});state.msg="Clan verbunden. Du findest ihn im normalen Clanwechsel.";state.err=false;await reload()})},"Verbinden"))));
  if(!c)return;
  const st=state.sync||{};
- root.append(el("h3",{},"2 · Daten von Clash abrufen"),
-  el("p",{class:"lab-meta"},"Es wird nur gelesen. Abrufbar: Mitglieder und der laufende Krieg. Noch nicht abrufbar: CWL-Gruppe, Raid, Ranked und Kriegslog."),
+ root.append(el("h3",{},"2 · Daten von Clash abrufen"),feedCard(c.id,c.name)||"",
+  el("p",{class:"lab-meta"},"Beim Benutzen kommen Mitglieder, laufender Krieg, CWL und Ranked von selbst. Der Knopf prüft nur die Verbindung zu Clash."),
   el("p",{class:"lab-meta"},st.runs?`Zuletzt erfolgreich: ${fmt(st.lastOkAt)}${st.summary?` · ${st.summary.members??"?"} Mitglieder · Krieg: ${WAR[st.summary.currentWar]||st.summary.currentWar||"unbekannt"}`:""}${st.lastError?` · Letzter Fehler: ${st.lastError}`:""}`:"Noch nicht abgerufen."),
   el("div",{class:"row"},el("button",{onclick:()=>run(async()=>{
    const {data,error}=await sb.functions.invoke("coc-lab-sync",{body:{clanId:c.id}});

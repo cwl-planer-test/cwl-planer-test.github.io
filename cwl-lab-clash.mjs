@@ -1,5 +1,5 @@
 // Simulierte Clash-Antworten für den Simulationsclan – NUR im TEST-Bundle (scripts/staging/build.cjs), nie auf LIVE.
-// TEST hat weder die CWL-Dienste noch einen Clash-Schlüssel. Hier entstehen aus der gespeicherten Simulation
+// Den Simulationsclan gibt es bei Clash nicht. Hier entstehen aus der gespeicherten Simulation
 // (Gruppen- und Aufstellungsarchiv, Planerprofil) Antworten im Format der Clash-API; ausgewertet werden sie mit der
 // unveränderten Statuslogik des Servers (cwl-lab-cwl-status.mjs ist beim Build aus coc-cwl-status kopiert). So laufen
 // Plan, Live-Ansicht, Angriffsstatus und strategischer Planer über ihre regulären Wege. Kein echter Abruf, kein Schreiben.
