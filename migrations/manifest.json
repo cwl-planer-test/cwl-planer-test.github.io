@@ -68,6 +68,18 @@
   {
    "name": "0017_live_mirror_chunks.sql",
    "sha256": "482d357a1b5b342df431a5e921494c80bf3616d130bb0f9f2b1aace8077092bf"
+  },
+  {
+   "name": "0018_collector_cron_hmac.sql",
+   "sha256": "8cf975f922d0101c4853def10419c9ab1464b635ae735748ef622af89395c6cb"
+  },
+  {
+   "name": "0019_lab_feed.sql",
+   "sha256": "f7ecd8c98c58dcf88bb0badc771bb69316e9842b24b5f2c4588fe798f3d738e2"
+  },
+  {
+   "name": "0020_lab_feed_schedule.sql",
+   "sha256": "7b6824276743f0c14d7ef792ebbf9ad17a37f5bf527e191f5c41584755354bba"
   }
  ]
 }
