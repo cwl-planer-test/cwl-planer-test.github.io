@@ -56,8 +56,8 @@ export function reviewPanel(ctx) {
     s.status === "pending" ? h("div", { class: "pl-actions" }, owner
       ? [button("Übernehmen", { variant: "primary", key: "sug-accept:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "accept") }), button("Ablehnen", { key: "sug-reject:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "reject") })]
       : [button("Zurückziehen", { key: "sug-withdraw:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "withdraw") })]) : null));
-  return surface({ title: "Planfreigabe", actions: h("span", {}, owner && pending ? chip(`${pending} ${pending === 1 ? "Vorschlag" : "Vorschläge"} offen`, "warn") : null, chip(locked ? "Freigegeben" : "Offen", locked ? "good" : "gold")) },
+  return surface({ title: "Planfreigabe", cls: "pl-release", actions: h("span", {}, owner && pending ? chip(`${pending} ${pending === 1 ? "Vorschlag" : "Vorschläge"} offen`, "warn") : null, chip(locked ? "Freigegeben" : "Offen", locked ? "good" : "gold")) },
     h("p", { class: "pl-muted", "data-key": "review-hint", text: hint }),
-    owner ? h("div", { class: "pl-actions", style: "margin-top:10px" }, button(locked ? "Plan wieder öffnen" : "Plan freigeben", { variant: locked ? "" : "primary", key: "release-toggle", disabled: !locked && !r.planningOk, title: !locked && !r.planningOk ? "Zuerst Konflikte bei Einsatzzielen und Tagesregeln beheben." : null, onClick: ctx.toggleRelease })) : null,
+    owner ? h("div", { class: "pl-actions" }, button(locked ? "Plan wieder öffnen" : "Plan freigeben", { variant: locked ? "" : "primary", key: "release-toggle", disabled: !locked && !r.planningOk, title: !locked && !r.planningOk ? "Zuerst Konflikte bei Einsatzzielen und Tagesregeln beheben." : null, onClick: ctx.toggleRelease })) : null,
     items.length ? h("div", { class: "pl-stack", style: "margin-top:12px" }, items) : (!owner && locked ? h("p", { class: "pl-muted", style: "margin-top:10px", text: "Noch keine Vorschläge eingereicht. Deine Änderungen werden erst nach dem Einreichen verschickt." }) : null));
 }

@@ -171,11 +171,7 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-day-next{color:var(--pl-gold-text)}
 .pl-day[aria-pressed=true]{border-color:var(--pl-gold-line);background:var(--pl-gold-soft);color:var(--pl-gold-text)}
 .pl-day[aria-pressed=true] b{color:var(--pl-gold-text)}
-.pl-lineup{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 14px}
-.pl-lineup li{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--pl-line);min-width:0}
-.pl-lineup .pl-row-title{flex:1;min-width:0;font-weight:560}
 .pl-fixmark{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--pl-gold-text);flex:none}
-.pl-lineup .pl-row-title{font-size:13px}
 .pl-th-icon{width:20px;height:20px;object-fit:contain;flex:none}
 .pl-th{display:inline-flex;align-items:center;gap:4px;color:var(--pl-faint);font-size:11px;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
 .pl-swap{display:grid;grid-template-columns:1fr 1fr;gap:var(--pl-gap)}
@@ -184,8 +180,6 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-swap .in h3{color:var(--pl-good)}.pl-swap .out h3{color:var(--pl-bad)}
 .pl-searchbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 @media (max-width:520px){.pl-searchbar{grid-template-columns:1fr}}
-.pl-fair{display:grid;gap:6px;padding:10px var(--pl-pad)}
-.pl-fair-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .pl-grid2{display:grid;gap:var(--pl-gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .pl-spark{width:100%;height:120px;display:block}
 .pl-spark path.line{fill:none;stroke:var(--pl-gold);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -235,8 +229,6 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 @media (min-width:1280px) and (max-width:1799px){.pl-brand small{display:none}}
 .pl-sync{min-width:var(--pl-touch);justify-content:center}
 /* Seven day buttons stay >=44px wide: on very narrow phones the bar scrolls instead of shrinking the targets. */
-.pl-daybar{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(var(--pl-touch),1fr);overflow-x:auto;scrollbar-width:none;padding:2px}
-.pl-daybar::-webkit-scrollbar{display:none}
 .pl-day{min-width:var(--pl-touch)}
 .pl-iconbtn{flex:none}
 
@@ -293,14 +285,11 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-dialog .pl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Einsätze-Details (nativ) */
 .pl-sumlist .pl-list{list-style:none;margin:0;padding:0}
-.pl-sumrow{display:grid;gap:8px;padding:12px var(--pl-pad);border-top:1px solid var(--pl-line)}
-.pl-sumlist .pl-list>div:first-child .pl-sumrow,.pl-sumrow:first-child{border-top:0}
 .pl-sum-toggle{display:grid;gap:2px;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;min-height:var(--pl-touch);cursor:pointer;border-radius:var(--pl-radius-ctl)}
 .pl-sum-toggle:focus-visible{outline:2px solid var(--pl-gold);outline-offset:2px}
 .pl-sum-numbers{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13px;color:var(--pl-muted)}
 .pl-sum-total{color:var(--pl-text)}.pl-sum-dev{margin-left:auto;font-weight:650}
 .pl-sum-played{color:var(--pl-good)}.pl-sum-planned{color:var(--pl-gold-text)}
-.pl-sum-bar{display:flex;align-items:center;gap:10px}.pl-sum-bar .pl-meter{flex:1}.pl-sum-bar small{color:var(--pl-muted);font-size:12px}
 .pl-sum-insights{display:grid;gap:3px;font-size:12px;color:var(--pl-muted)}
 .pl-sum-goal.reached{color:var(--pl-good)}.pl-sum-goal.warning{color:var(--pl-warn)}
 .pl-sum-reserve{color:var(--pl-gold-text)}
@@ -836,10 +825,8 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-order{display:inline-flex;gap:2px}.pl-order .pl-btn{min-width:32px;padding-inline:8px}
 
 /* Plan tools: performance lines per player, collapse toggle, explanation dialog, rotation backup */
-.pl-lineup li{flex-wrap:wrap}
 .pl-perf{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:1px 10px;font-size:11px;line-height:1.35;color:var(--pl-muted);min-width:0}
 .pl-perf-line{min-width:0;overflow-wrap:anywhere}
-.pl-collapse{align-self:flex-start;margin:0 0 8px;min-height:36px;font-size:12px}
 .pl-why{min-width:36px;min-height:36px;border:0;background:transparent;color:var(--pl-muted);font-size:18px;cursor:pointer;border-radius:10px}
 .pl-why:hover{color:var(--pl-text)}
 .pl-why-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--pl-line);min-width:0}
@@ -862,6 +849,14 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 
 /* Live CWL day: scoreboard, enemy halls, Clash comparison, day views */
 .pl-app .pl-live-day{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--pl-line);min-width:0}
+.pl-app .pl-live-info,.pl-app .pl-live-work{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pl-app .pl-live-score [data-lead=ahead]{color:var(--pl-good)}.pl-app .pl-live-score [data-lead=behind]{color:var(--pl-bad)}
+@media (min-width:1000px){
+ .pl-app .pl-live-day:has(>.pl-live-work){display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:10px 32px;align-items:start}
+ .pl-app .pl-live-attention:has(>.pl-btn){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px}
+ .pl-app .pl-live-attention:has(>.pl-btn)>:not(.pl-btn){grid-column:1}
+ .pl-app .pl-live-attention>.pl-btn{grid-column:2;grid-row:1/span 3;align-self:center}
+}
 .pl-app .pl-live-wait{flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
 .pl-app .pl-live-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pl-app .pl-live-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
@@ -886,8 +881,7 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-app .pl-live-note{margin:0}
 .pl-app .pl-live-team-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 6px}
 .pl-app .pl-live-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.pl-app .pl-live-attack,.pl-app .pl-live-roster{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--pl-line);min-width:0;flex-wrap:wrap}
-.pl-app .pl-live-attack:first-child,.pl-app .pl-live-roster:first-child{border-top:0}
+.pl-app .pl-live-attack,.pl-app .pl-live-roster{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pl-app .pl-live-result{display:flex;flex-direction:column;align-items:center;min-width:64px}
 .pl-app .pl-live-stars{color:var(--pl-gold-text,var(--pl-gold));letter-spacing:1px;font-size:14px}
 .pl-app .pl-live-stars.none,.pl-app .pl-live-percent.none{color:var(--pl-faint)}
@@ -911,6 +905,7 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 /* Live CWL overview: notices, missed-attack review */
 .pl-app .pl-live-overview{gap:10px}
 .pl-app .pl-live-ov-status{margin:0}
+.pl-app .pl-live-ov-line{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 .pl-app .pl-live-jumps{flex-wrap:wrap}
 .pl-app .pl-live-attention{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--pl-line);align-items:flex-start}
 .pl-app .pl-live-attention[data-kind="open"]{border-left:3px solid var(--pl-warn);padding-left:10px}
@@ -1002,6 +997,7 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-app .pl-cw-clan{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0;overflow-wrap:anywhere;font-size:13px}
 .pl-app .pl-cw-badge,.pl-app .pl-cw-shield{width:44px;height:44px;object-fit:contain;display:flex;align-items:center;justify-content:center;font-size:30px}
 .pl-app .pl-cw-score{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 8px;font-size:clamp(26px,6vw,38px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.pl-app .pl-cw-score [data-lead=ahead]{color:var(--pl-good)}.pl-app .pl-cw-score [data-lead=behind]{color:var(--pl-bad)}
 .pl-app .pl-cw-score i{font-style:normal;color:var(--pl-muted)}
 .pl-app .pl-cw-score small{width:100%;text-align:center;font-size:10px;color:var(--pl-muted);font-weight:500;letter-spacing:0}
 .pl-app .pl-cw-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 0;border-top:1px solid var(--pl-line);border-bottom:1px solid var(--pl-line)}
@@ -1021,7 +1017,7 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-app .pl-cw-det>summary::after{content:"▾";color:var(--pl-muted);font-size:12px;flex:none}
 .pl-app .pl-cw-det[open]>summary::after{content:"▴"}
 .pl-app .pl-cw-det[open]>summary{margin-bottom:4px}
-.pl-app .pl-cw-player{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--pl-line);font-size:13px;line-height:1.6}
+.pl-app .pl-cw-player{display:flex;align-items:flex-start;font-size:13px;line-height:1.6}
 .pl-app .pl-cw-pname{flex:1 1 40%;min-width:0;overflow-wrap:anywhere}
 .pl-app .pl-cw-pdata{flex:1 1 55%;min-width:0;text-align:right}
 .pl-app .pl-cw-player small{color:var(--pl-muted)}
@@ -1236,7 +1232,7 @@ html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none
 .pl-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px var(--pl-pad)}
 .pl-toolbar .pl-field>label,.pl-toolbar .pl-sortbar .pl-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pl-app .pl-toolbar .pl-sortbar{margin:0;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.pl-toolbar-acts{display:flex;gap:8px}.pl-toolbar-acts .pl-btn{flex:1 1 auto;padding-inline:8px;font-size:13px;white-space:nowrap}
+.pl-toolbar-acts{display:flex;flex-wrap:wrap;gap:8px}.pl-toolbar-acts .pl-btn{flex:1 1 auto;padding-inline:8px;font-size:13px;white-space:nowrap}
 .pl-toolbar .pl-select{font-size:14px;padding-inline:8px;text-overflow:ellipsis}
 .pl-kader.pl-flush{overflow:clip}
 .pl-kader>.pl-hint.pl-inset{padding:0 var(--pl-pad) 10px;margin:0}
@@ -1252,7 +1248,7 @@ html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none
 @media (hover:hover){.pl-member .pl-btn.quiet:hover:not(:disabled){border-color:var(--pl-line);color:var(--pl-gold-text)}}
 .pl-member .pl-chip{border-color:transparent;padding:2px 7px}
 .pl-member .pl-chip.none{background:transparent;padding-inline:0;font-weight:500;white-space:normal}
-.pl-chip.info{background:color-mix(in srgb,var(--pl-info) 16%,transparent);border-color:transparent;color:var(--pl-info)}
+.pl-chip.info{background:color-mix(in srgb,var(--pl-info) 16%,transparent);border-color:transparent;color:color-mix(in srgb,var(--pl-info) 82%,var(--pl-text))}
 .pl-m-quality{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 6px}.pl-m-quality small{color:var(--pl-muted);font-size:11px;line-height:1.2}
 .pl-m-info{grid-area:info;display:flex;align-items:center;gap:8px;min-width:0;color:var(--pl-muted);font-size:12px}
 .pl-m-rules{color:var(--pl-gold-text);flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1275,8 +1271,12 @@ html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none
 @media (max-width:999px){
   .pl-kader:not(.pl-ordering) .pl-m-act .pl-order{display:none}
   .pl-kader.pl-ordering :is(.pl-m-in,.pl-m-fix,.pl-m-act>.pl-btn){display:none}
-  .pl-m-act .pl-order .pl-btn{min-width:var(--pl-touch)}
+  .pl-m-act .pl-order .pl-btn,.pl-m-act>.pl-btn{min-width:var(--pl-touch)}
+  .pl-m-name .pl-check{min-width:var(--pl-touch);min-height:var(--pl-touch);margin:-6px 0 -6px -10px;justify-content:center}
+  .pl-kader-selecting .pl-m-name{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 4px}
+  .pl-m-info{flex-wrap:wrap;gap:0 8px}.pl-m-info .pl-m-note{flex:1 1 140px}
 }
+@media (max-width:359px){.pl-app .pl-toolbar>.pl-seg button{padding-inline:4px;font-size:12px}}
 @media (min-width:600px) and (max-width:999px){.pl-toolbar{grid-template-columns:minmax(0,1fr) auto}.pl-member{grid-template-areas:"name in fix act" "meta in fix act" "info in fix act"}}
 @media (min-width:1000px){
   .pl-toolbar{display:flex;align-items:center;padding:10px var(--pl-pad)}
@@ -1306,6 +1306,128 @@ html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none
   .pl-kader-list{columns:2;column-gap:0;column-rule:1px solid var(--pl-line)}
   .pl-kader-list>li{break-inside:avoid}
   .pl-kader-list .pl-chip.none{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+}
+/* ---------- Plan: facts in one line, one bar for days and tools, lineup over the full width. ---------- */
+.pl-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--pl-muted);font-size:13px}
+.pl-facts b{color:var(--pl-text);font-size:16px;font-variant-numeric:tabular-nums}
+.pl-planbar.pl-surface{padding:12px;display:grid;gap:10px}
+.pl-day-no{white-space:nowrap}
+.pl-day>span:last-child{font-size:11px}
+.pl-plan-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pl-plan-tools .pl-field{flex:1 1 130px;min-width:0}
+.pl-plan-tools .pl-field>:is(label,.pl-label){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pl-plan-tools .pl-seg{padding:2px}.pl-plan-tools .pl-seg button{padding-inline:10px}
+.pl-plan-tools>.pl-actions{flex:1 1 auto}.pl-plan-tools>.pl-actions .pl-btn{flex:1 1 auto;font-size:13px;padding-inline:10px}
+.pl-daycard>.pl-sechead{margin-bottom:0}
+.pl-app .pl-dayinfo{margin:0 0 8px}.pl-app .pl-daycard>.pl-hint[data-key^="perf-common"]{margin:0 0 10px}
+.pl-collapse{font-size:12px}
+.pl-release>.pl-actions{margin-top:10px}
+@media (max-width:599px){
+  .pl-facts{gap:2px 11px;font-size:12px}.pl-facts b{font-size:14px}
+  .pl-app .pl-plan-tools .pl-seg button{padding-inline:5px;font-size:12px}.pl-app .pl-plan-tools .pl-select{padding-inline:6px 0}.pl-app .pl-plan-tools{gap:6px}
+  .pl-daybar{gap:4px}.pl-day{border-radius:10px;gap:0}
+  .pl-day-no{display:grid;justify-items:center}
+  .pl-plan-tools [data-key=live-refresh]{min-width:var(--pl-touch)}.pl-plan-tools [data-key=live-refresh]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .pl-plan-tools .pl-field{flex:1 1 100px}.pl-plan-tools .pl-field+.pl-field{flex:0 0 auto}.pl-plan-tools>.pl-actions{flex:0 0 auto}
+  .pl-release.pl-surface{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px var(--pl-pad)}
+  .pl-release>.pl-sechead{margin:0;justify-content:flex-start;gap:10px}.pl-release>.pl-actions{margin:0;grid-area:1/2}
+  .pl-release>:is(p,.pl-stack){grid-column:1/-1;margin:0;font-size:13px}
+  .pl-day-next,.pl-day-planned{font-size:0!important}.pl-day-next::before{content:"●";font-size:10px}.pl-day-planned::before{content:"·";font-size:10px}
+}
+@media (max-width:359px){.pl-daybar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1000px){
+  .pl-page>.pl-banner,.pl-page>.pl-stack>.pl-banner{padding-block:9px}
+  .pl-page>.pl-banner>div:not(.pl-actions),.pl-page>.pl-stack>.pl-banner>div:not(.pl-actions){display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+  .pl-planbar.pl-surface{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px var(--pl-pad)}
+  .pl-plan-tools{flex-wrap:nowrap}.pl-plan-tools .pl-field{flex:0 0 auto}.pl-plan-tools .pl-field .pl-select{width:150px}
+  .pl-daybar .pl-day{padding:4px 2px}
+  .pl-release.pl-surface{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding-block:10px}
+  .pl-release>.pl-sechead{margin:0;gap:10px}
+  .pl-release>p{flex:1 1 300px;margin:0;font-size:13px}
+  .pl-release>.pl-actions{margin:0}.pl-release>.pl-stack{flex:1 1 100%}
+}
+/* Running clan war on wide screens: score beside the figures, both teams side by side. */
+@media (min-width:1000px){
+  .pl-app .pl-cw>[data-key="cw-now"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;align-items:start}
+  .pl-cw>[data-key="cw-now"]>:is(.pl-cw-status,[data-key="cw-det:events"],[data-key="cw-det:info"]){grid-column:1/-1}
+  .pl-app .pl-cw-head{grid-row:span 2;align-self:center}
+  .pl-app .pl-cw-kpi{padding-block:6px}
+  .pl-app .pl-cw>[data-key="cw-now"]:not(:has(.pl-cw-highlights)) .pl-cw-head{grid-row:auto}
+  .pl-app .pl-cw-events{columns:2;column-gap:44px}.pl-app .pl-cw-events li{break-inside:avoid}
+}
+/* ---------- Einsätze: one card; phones: three short lines per player, from 1000px: one aligned line, from 1800px two columns. ---------- */
+.pl-ein-lead{display:flex;align-items:flex-start;gap:10px;padding:12px var(--pl-pad) 4px;font-size:13px}
+.pl-ein-rotation{min-width:0;flex:1;line-height:1.7}
+.pl-ein-goal{padding:4px var(--pl-pad);font-size:13px;color:var(--pl-muted)}
+.pl-app .pl-ein-legend{margin:0;padding:0 var(--pl-pad) 8px}.pl-ein-legend .pl-medal-hint{margin:0}.pl-ein-legend .pl-medal-hint:not([open]){display:inline-block;margin-left:10px}
+@media (max-width:599px){.pl-ein-tools{grid-template-columns:minmax(0,1fr) auto}.pl-ein-tools>.pl-sortbar{grid-column:1/-1}}
+.pl-ein-legend b{color:var(--pl-text)}
+.pl-ein-legend summary,.pl-ein-rotation summary{position:relative}.pl-ein-legend summary::after,.pl-ein-rotation summary::after{content:"";position:absolute;inset:-12px 0} /* finger-sized hit area */
+.pl-ein-tools:not(.open)>.pl-sortbar{display:none}
+@media (min-width:600px) and (max-width:999px){.pl-ein-tools>.pl-sortbar{grid-column:1/-1}}
+@media (min-width:1000px){
+  .pl-ein-tools>.pl-toolbar-acts{order:3}.pl-ein-tools [data-key=ein-filters]{display:none}
+  .pl-app .pl-ein-tools>.pl-sortbar,.pl-app .pl-ein-tools:not(.open)>.pl-sortbar{display:flex}
+}
+/* ---------- Player tile: one frame per player, shared by plan lineup, Einsätze, clan war and running CWL. ---------- */
+.pl-app .pl-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--pl-tile,212px)),1fr));gap:10px}
+.pl-app .pl-tiles[hidden]{display:none}
+.pl-app .pl-tile{min-width:0;margin:0;padding:11px 12px 12px;background:var(--pl-raised);border:1px solid var(--pl-line-strong);border-radius:12px;box-shadow:inset 0 1px 0 var(--pl-glass-line)}
+@media (hover:hover){.pl-app .pl-tile:hover{border-color:var(--pl-gold-line)}}
+.pl-app .pl-tile .pl-row-title{font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.pl-tile-label{color:var(--pl-muted)}
+.pl-pill{display:inline-block;padding:2px 8px;border-radius:7px;background:var(--pl-hover);color:var(--pl-muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-pill[data-tone=good]{background:var(--pl-good-soft);color:var(--pl-good)}.pl-pill[data-tone=gold]{background:var(--pl-gold-soft);color:var(--pl-gold-text)}
+.pl-pill[data-tone=warn]{background:var(--pl-warn-soft);color:var(--pl-warn)}.pl-pill[data-tone=bad]{background:var(--pl-bad-soft);color:var(--pl-bad)}
+.pl-meter{flex:1 0 100%;height:4px;border-radius:3px;background:var(--pl-hover);overflow:hidden}.pl-meter i{display:block;height:100%;border-radius:3px;background:var(--pl-good)}
+.pl-tile .pl-meter i{animation:none}
+[data-tone=medium]>.pl-meter i{background:var(--pl-warn)}[data-tone=low]>.pl-meter i{background:var(--pl-bad)}
+/* plan lineup: name with town hall on the right, then label left and value right in every line */
+.pl-app .pl-lineup{--pl-tile:226px}
+.pl-app .pl-lineup .pl-tile{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;align-content:start;gap:3px 8px}
+.pl-lineup .pl-tile>*{grid-column:1/-1}
+.pl-lineup .pl-tile>.pl-row-title{grid-area:1/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-app .pl-lineup .pl-row-title.long{font-size:14px;letter-spacing:-.02em}.pl-lineup .pl-fixmark{grid-area:1/2;padding:1px 6px;border:1px solid var(--pl-gold-line);border-radius:6px}
+.pl-lineup .pl-tile>.pl-th{grid-area:1/3;justify-self:end;font-size:12px;color:var(--pl-muted)}
+.pl-lineup .pl-perf{display:grid;gap:6px;margin-top:5px;font-size:12px}
+.pl-perf-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:18px}
+.pl-perf-line:not([data-line=cwl-performance-schedule]){justify-content:space-between}
+.pl-perf-line>b{color:var(--pl-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-tile-gap,.pl-perf-line>b.pl-tile-gap{font-weight:600;color:var(--pl-muted)}
+/* small "i" with an explanation; the touch area is larger than the mark */
+.pl-info{position:relative;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--pl-gold-text);cursor:pointer;vertical-align:middle}
+.pl-info::after{content:"";position:absolute;inset:-12px}.pl-info svg{width:17px;height:17px}.pl-info:hover{background:var(--pl-gold-soft)}
+.pl-info-body{display:grid;gap:8px;padding:8px;font-size:13px;line-height:1.45}.pl-info-body>p{color:var(--pl-muted)}.pl-info-body>.pl-btn{justify-self:start}
+.pl-perf-line[data-line=cwl-performance-recent]>b{font-size:15px}
+.pl-lineup .pl-live-state{flex:1 0 100%;margin:4px 0 0;font-weight:600}
+.pl-app .pl-tile.pl-live-exit{border-color:color-mix(in srgb,var(--pl-bad) 45%,var(--pl-line))}
+/* clan war and running CWL */
+.pl-app .pl-cw-det>.pl-tiles{--pl-tile:250px;padding-bottom:12px}
+.pl-app .pl-cw-player{flex-wrap:wrap;gap:6px 10px}.pl-app .pl-cw-pname b{font-size:15px;font-weight:700}
+.pl-app .pl-cw-pname{flex:1 1 100%}.pl-app .pl-cw-pdata{flex:1 1 100%;text-align:left}
+.pl-app .pl-live-list.pl-tiles{--pl-tile:230px}
+.pl-app .pl-tile.pl-live-attack{flex-wrap:nowrap;padding:10px 13px;gap:12px}
+.pl-app .pl-tile .pl-live-vs,.pl-app .pl-tile .pl-live-rh{flex:none;white-space:nowrap}
+.pl-app .pl-tile .pl-live-player b,.pl-app .pl-tile .pl-live-name{font-size:15px;font-weight:700}
+.pl-app .pl-tile .pl-live-percent{font-weight:650;color:var(--pl-text)}.pl-app .pl-tile .pl-live-percent.none{color:var(--pl-faint)}
+.pl-app .pl-tile.pl-live-attack.pending{border-color:color-mix(in srgb,var(--pl-warn) 40%,var(--pl-line))}
+/* Einsätze */
+.pl-app .pl-sum-rows{--pl-tile:296px;padding:2px var(--pl-pad) var(--pl-pad)}
+.pl-sumrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-content:start;align-items:center}
+.pl-sumrow>:not(.pl-sum-dev,.pl-sum-numbers){grid-column:1/-1}
+.pl-sumrow>.pl-sum-toggle{grid-row:1;min-width:0;padding:0;gap:1px}.pl-sumrow:has(>.pl-sum-dev:not(.pl-sr)) .pl-row-title{padding-right:44px}.pl-sumrow>.pl-sum-dev{grid-area:1/2;align-self:start;pointer-events:none;padding:1px 6px;border:1px solid var(--pl-gold-line);border-radius:6px;color:var(--pl-gold-text,var(--pl-gold));font-size:11px;font-weight:700}
+.pl-sum-toggle>.pl-row-title::after{content:"▾";margin-left:6px;color:var(--pl-faint);font-size:11px}.pl-sum-toggle[aria-expanded=true]>.pl-row-title::after{content:"▴"}
+.pl-sumrow>.pl-sum-numbers{order:0;gap:6px}.pl-sumrow>.pl-sum-bar{order:1}.pl-sumrow .pl-sum-daysof{order:0}.pl-sumrow .pl-split-bar{order:1;grid-column:1/-1}.pl-sumrow>.pl-sum-insights{order:3}.pl-sumrow>.pl-sum-days{order:2}
+.pl-sum-cwl{display:flex;flex-wrap:wrap;gap:0 6px;letter-spacing:-.02em}.pl-sum-cwl>*{white-space:nowrap}.pl-sum-cwl>b{font-weight:600;color:var(--pl-text)}.pl-sum-cwl>b.bad{color:var(--pl-bad)}
+.pl-sumrow .pl-sum-total{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)} /* "3 von 7 Tagen" beside it says the same */
+.pl-sum-bar{display:contents}.pl-sum-bar small{color:var(--pl-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.pl-sum-bar small{display:none}.pl-sum-daysof{justify-self:end;color:var(--pl-muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.pl-sum-daysof>b{color:var(--pl-text);font-size:14px}.pl-dup{color:var(--pl-warn)}
+.pl-split-bar{height:6px;border-radius:4px;overflow:hidden;background:var(--pl-hover);display:flex}
+.pl-split-bar i{display:block;height:100%;background:var(--pl-gold)}.pl-split-bar i.done{background:var(--pl-good)}
+.pl-sumrow .pl-sum-insights{border-top:1px solid var(--pl-line);padding-top:7px}
+.pl-sum-days .pl-sum-chip{background:var(--pl-panel)}
+@media (max-width:599px){
+  .pl-app .pl-live-tabs{display:flex;align-self:stretch}.pl-app .pl-live-tabs button{flex:1 1 auto;padding-inline:7px;white-space:nowrap}
+  .pl-app .pl-tiles{--pl-tile:140px;gap:8px}.pl-app .pl-tile{padding:10px 11px 11px}
 }
 /* Selection mode: one compact bar; the buttons name their effect, so the group names are for screen readers only. */
 .pl-bulk.pl-surface{padding:12px var(--pl-pad)}
@@ -1346,3 +1468,59 @@ html[data-shell="on"] #app-shell-root [tabindex="-1"]:focus-visible{outline:none
 @media (min-width:1400px){:root{--pl-content-max:1320px}}
 @media (min-width:1800px){:root{--pl-content-max:1720px}}
 @media (min-width:2500px){:root{--pl-content-max:2040px}}
+
+/* ---------- Phone overview: every player on one page. Four fixed rows per tile, so nothing shifts between neighbours; a tap opens the full tile. ---------- */
+@media (max-width:599px){
+  .pl-app .pl-lineup.pl-tiles{--pl-tile:120px;gap:7px 6px;grid-auto-flow:row dense;margin-inline:-7px}
+  .pl-app .pl-sum-rows.pl-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 6px;grid-auto-flow:row dense;padding-inline:9px}
+  .pl-tap-hint{color:var(--pl-muted);font-weight:400;margin-left:8px;white-space:nowrap}
+  .pl-app .pl-tile-fold{position:relative;container-type:inline-size}
+  .pl-app .pl-tile-fold.open{grid-column:1/-1;border-color:var(--pl-gold-line)}
+  .pl-app .pl-tile-toggle{appearance:none;position:absolute;inset:0;width:100%;border:0;border-radius:inherit;background:none;cursor:pointer}
+  .pl-app .pl-tile-fold .pl-sum-toggle::before{content:"";position:absolute;inset:0;border-radius:inherit}
+  .pl-app .pl-tile-fold .pl-info{z-index:1}
+  .pl-app .pl-tile-fold:not(.open){display:grid;grid-template:19px 18px 14px minmax(20px,auto)/auto auto minmax(0,1fr);gap:2px 5px;align-items:center;padding:7px 8px 9px}
+  .pl-app .pl-tile-fold:not(.open)>.pl-sum-facts{grid-area:5/1/6/4;display:flex;flex-wrap:wrap;gap:0 8px;font-size:11px;line-height:16px;color:var(--pl-muted);font-weight:600;font-variant-numeric:tabular-nums}
+  .pl-sum-facts>*{white-space:nowrap}.pl-sum-facts .goal{margin-left:auto;color:var(--pl-text)}.pl-sum-facts .goal.reached{color:var(--pl-good)}.pl-sum-facts .bad{color:var(--pl-bad)}.pl-sum-facts .warn{color:var(--pl-warn)}
+  .pl-app .pl-tile-fold:not(.open) .pl-row-title{display:block;font-size:15px;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl-app .pl-tile-fold:not(.open) .pl-pill{padding:0 6px;font-size:11px;line-height:20px}
+  /* plan: name / town hall, FIX, value / bar or "Keine Form" / done and open */
+  .pl-app .pl-lineup .pl-tile-fold:not(.open)>.pl-row-title{grid-area:1/1/2/4}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open)>.pl-th{grid-area:2/1;white-space:nowrap}.pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-th-icon{display:none}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open)>.pl-fixmark{grid-area:2/2;padding:0 4px;font-size:9px;line-height:13px}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open)>.pl-perf{display:contents}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-perf-line{grid-area:4/1/5/4;flex-wrap:wrap;gap:4px}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) [data-line=cwl-performance-recent]{display:contents}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) [data-line=cwl-performance-recent]>b{grid-area:2/3;justify-self:end;font-size:15px;line-height:18px;white-space:nowrap}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) [data-line=cwl-performance-recent]>.pl-meter{grid-area:3/1/4/4}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) [data-line=cwl-performance-recent]:has(>.pl-tile-gap){display:flex;grid-area:3/1/4/4;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:5px;font-size:12px;line-height:14px;white-space:nowrap}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-tile-gap~.pl-meter{display:none}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-info{width:16px;height:16px}.pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-info svg{width:15px;height:15px}
+  .pl-app .pl-lineup .pl-tile-fold:not(.open) :is(.pl-perf-line:not([data-line=cwl-performance-recent],[data-line=cwl-performance-schedule]),[data-line=cwl-performance-recent]>.pl-tile-label,.pl-gap-kind,.pl-tile-extra){display:none}
+  /* Einsaetze: name / town hall, mark, days / bar / done and open */
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open)>.pl-sum-toggle{grid-area:1/1/3/4;display:grid;grid-template-rows:19px 18px;gap:2px;margin:-7px -8px 0;padding:7px 8px 0;border-radius:0}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-row-sub{font-size:12px;line-height:18px;white-space:nowrap}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open) :is(.pl-sum-meta,.pl-sum-insights,.pl-sum-total,.pl-row-title::after){display:none}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-row-title{padding-right:0}.pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-row-title::after{display:none}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open)>.pl-sum-dev:not(.pl-sr){grid-area:2/1/3/3;align-self:center;margin-left:38px;padding:0 4px;font-size:9px;line-height:13px}
+  /* "PAUSE" is too wide for the line with the days: it stands behind the name */
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open)>.pl-sum-dev.paused{grid-area:1/3;justify-self:end;margin-left:0}.pl-app .pl-sumrow.pl-tile-fold:not(.open):has(>.paused) .pl-row-title{padding-right:44px}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-sum-daysof{grid-area:2/3;font-size:12px;line-height:18px}.pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-sum-daysof>b{font-size:15px;line-height:0}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open) .pl-split-bar{grid-area:3/1/4/4;height:5px}
+  .pl-app .pl-sumrow.pl-tile-fold:not(.open)>.pl-sum-numbers{grid-area:4/1/5/4;flex-wrap:nowrap;gap:4px}
+  /* clan war and running CWL: name, result and target below each other, so two fit side by side */
+  .pl-app :is(.pl-cw-det>.pl-tiles,.pl-live-list.pl-tiles){--pl-tile:140px;gap:7px 6px}
+  .pl-app .pl-tile:is(.pl-cw-player,.pl-live-attack,.pl-live-roster){padding:8px 10px 9px}
+  .pl-app .pl-tile.pl-cw-player{align-content:flex-start;gap:4px}.pl-cw-player .pl-cw-res{white-space:nowrap}.pl-cw-player .pl-cw-target{display:block;overflow-wrap:anywhere}
+  .pl-app .pl-tile.pl-live-attack{display:grid;gap:3px;align-content:start}
+  .pl-app .pl-tile.pl-live-attack>.pl-live-fight{display:contents}
+  .pl-app .pl-tile.pl-live-attack .pl-live-player{order:-1}
+  .pl-app .pl-tile.pl-live-attack .pl-live-result{display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0;width:auto;text-align:left}
+}
+/* Three tiles side by side: a tick instead of the word, slightly smaller type */
+@container (max-width:124px){
+  .pl-app .pl-tiles .pl-tile-fold:not(.open) .pl-row-title{font-size:13px}.pl-app .pl-lineup .pl-tile-fold:not(.open) .pl-row-title.long{font-size:12px;letter-spacing:-.025em}
+  .pl-app .pl-tile-fold .pl-done::before{content:"✓ ";content:"✓ " / ""}
+  .pl-app .pl-tile-fold .pl-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .pl-app .pl-lineup .pl-tile-fold>.pl-th{font-size:11px}.pl-sum-daysof{letter-spacing:-.02em}
+}

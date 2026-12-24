@@ -30,7 +30,10 @@ export function createFeed({sb,app,win=window,doc=document,now=Date.now}){
   return practice===true}
  async function status(clan){if(!await allowed()){if(practice===false)denied.add(clan);if(clan===id())show(null);return null}
   const{data,error}=await sb.rpc("cwl_lab_feed_status",{p_clan:clan});
-  if(error){if(/^(42501|P0001)$/.test(error.code)){denied.add(clan);if(clan===id())show(null)}return null}return data}
+  if(error){if(/^(42501|P0001)$/.test(error.code)){denied.add(clan);if(clan===id())show(null)}return null}
+  // Der Lauf gilt für alle Clans mit Frist. Welcher Stand zu DIESEM Clan gehört, führt der Sammler je Clan; ohne Angabe gilt weiter die Kopie.
+  const own=await sb.from("cwl_stat_collector_status").select("last_success_at").eq("clan_id",clan).maybeSingle();
+  return{...data,lastOkAt:own.data?.last_success_at||null}}
  // Der Spiegel schaltete den Mitgliederabgleich früher ab, weil TEST keinen Clash-Zugang hatte: einmalig zurück auf den Normalfall.
  function rosterDefault(clan){try{const k="cwl_auto_roster_"+clan,m="cwl_lab_roster_default_"+clan;if(win.localStorage.getItem(m))return;
   win.localStorage.setItem(m,"1");if(win.localStorage.getItem(k)==="off")win.localStorage.removeItem(k)}catch{}}
@@ -44,9 +47,9 @@ export function createFeed({sb,app,win=window,doc=document,now=Date.now}){
    const before=await status(clan);if(!before)return;
    if(before.mirroredFrom)rosterDefault(clan);
    await apply(before,clan);if(before.paused)return;
-   const{data,error}=await sb.functions.invoke("coc-lab-feed",{body:{clanId:clan}});
+   const{error}=await sb.functions.invoke("coc-lab-feed",{body:{clanId:clan}});
    if(error)return void await apply({...before,lastError:before.lastError||"Abruf nicht gestartet"},clan);
-   if(data?.ran||!data){const after=await status(clan);if(after)await apply(after,clan)}else if(data.status)await apply(data.status,clan);
+   const after=await status(clan);if(after)await apply(after,clan);
   }catch{/* Anzeige bleibt beim bekannten Stand; der nächste Versuch folgt bei Benutzung. */}finally{busy=false}}
  async function look(){const clan=id();if(!clan||busy||doc.hidden||isSim()||denied.has(clan))return;
   try{const s=await status(clan);if(s)await apply(s,clan)}catch{}}

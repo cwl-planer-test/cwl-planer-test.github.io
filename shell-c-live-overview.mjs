@@ -16,8 +16,8 @@ export function liveOverview(ctx) {
   if (!o) return null;
   const api = ctx.source.live, body = h("div", { class: "pl-stack pl-live-overview", "data-key": "live-overview" });
   const jumps = o.jumps.filter(j => j.visible);
-  put(body, h("p", { class: "pl-muted pl-live-ov-status", text: o.status }),
-    jumps.length ? h("div", { class: "pl-actions pl-live-jumps" }, jumps.map(j => button(j.label, { key: "live-jump:" + j.phase, onClick: () => ctx.set({ selectedDay: j.day }) }))) : null);
+  put(body, h("div", { class: "pl-live-ov-line" }, h("p", { class: "pl-muted pl-live-ov-status", text: o.status }),
+    jumps.length ? h("div", { class: "pl-actions pl-live-jumps" }, jumps.map(j => button(j.label, { key: "live-jump:" + j.phase, onClick: () => ctx.set({ selectedDay: j.day }) }))) : null));
   const a = o.attention;
   if (a) put(body, h("div", { class: "pl-live-attention", "data-kind": a.kind, "data-acknowledged": a.acknowledged ? "true" : null, role: "status" },
     h("b", { text: a.headline }), a.names ? h("span", { class: "pl-live-attention-names", text: a.names }) : null, h("span", { class: "pl-hint", text: a.note }),

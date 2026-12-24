@@ -11,7 +11,8 @@ import { liveOverview } from "./shell-c-live-overview.mjs?v=1.74.0";
 import { recapSection } from "./shell-c-season-views.mjs?v=1.74.0";
 import { currentWarSection } from "./shell-c-current-war.mjs?v=1.74.0";
 import { strategicPanel } from "./shell-c-strategic-panel.mjs?v=1.74.0";
-import { planToolsModel, planToolsPanel, planPerformance, sharedGaps, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
+import { displayName } from "./shell-c-lineup-picker.mjs?v=1.74.0";
+import { planToolsModel, planToolsPanel, planPerformance, sharedGaps, sharedGapsNote, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
 
 // The same day conflict for several war days reads once, with its days ("Tag 1–7: …").
 export function condenseDays(messages) {
@@ -102,7 +103,7 @@ function planPage(ctx) {
     const played = state.playedDays.includes(i), fixed = !played && plan.days.find(p => p.day === i)?.locked === true, next = !played && !fixed && i === prefix + 1;
     daybar.append(h("button", { class: "pl-day", type: "button", "aria-pressed": String(allDays ? false : i === day), "data-key": "day:" + i,
       onClick: () => { ctx.set({ selectedDay: i }); if (allDays) ctx.source.planTools.setDayView("single"); }, "aria-label": `Tag ${i}${played ? ", gespielt" : fixed ? ", Team steht fest" : next ? ", nächster Krieg" : ""}` },
-      h("span", { text: "Tag" }), h("b", { text: String(i) }), played ? icon("check", "pl-lockmark") : fixed ? icon("lock", "pl-lockmark") : h("span", { class: next ? "pl-day-next" : null, text: next ? "●" : "·" })));
+      h("span", { class: "pl-day-no" }, "Tag ", h("b", { text: String(i) })), played ? icon("check", "pl-lockmark") : fixed ? icon("lock", "pl-lockmark") : h("span", { class: next ? "pl-day-next" : "pl-day-planned", text: next ? "Nächster" : "Geplant" })));
   }
 
   const dayCardFor = day => {
@@ -111,27 +112,32 @@ function planPage(ctx) {
     // Live CWL of the day (existing cwl-live module): while a day view other than "Aufstellung" is open, the planned lineup steps back.
     const liveSec = liveDaySection(ctx, day), liveD = state.live?.mode === "live" ? state.live.days?.[day] : null;
     const showPlan = !liveD?.available || !liveD.workspace || liveSelectedView(state, liveD) === "plan";
-    const gaps = sharedGaps(state, d.lineup);
-    const lineupItem = id => { const m = lineupPlayer(state, id, day); return { tag: m?.playerTag, li: h("li", {}, h("span", { class: "pl-row-title", text: m?.name ?? id }), m?.fixed ? h("span", { class: "pl-fixmark", text: "FIX", title: "Fix gesetzt" }) : null, thBadge(m?.townHall), planPerformance(state, id, gaps)) }; };
-    const lineup = h("ul", { class: "pl-lineup", hidden: state.planCollapsed || !showPlan }, clashLineupItems(ctx, day, d.lineup.map(lineupItem)));
-    const names = ids => ids.length ? ids.map(id => lineupPlayer(state, id, day)?.name ?? byId.get(id)?.name ?? id).join(", ") : "Keine Wechsel";
+    const gaps = sharedGaps(state, d.lineup), phone = state.compactTiles;
+    const nameKey = n => String(n ?? "").trim().toLocaleLowerCase("de"), twice = m => m && !m.playerTag && state.members.filter(x => nameKey(x.name) === nameKey(m.name)).length > 1;
+    const lineupItem = id => {
+      const m = lineupPlayer(state, id, day), key = day + ":" + id, open = phone && state.tileOpen === key, name = m ? displayName(state, m) : id;
+      const toggle = phone ? h("button", { type: "button", class: "pl-tile-toggle", "aria-expanded": String(open), "aria-label": `Alle Werte von ${name} ${open ? "ausblenden" : "anzeigen"}`, "data-key": "tile:" + key, onClick: () => ctx.set({ tileOpen: open ? null : key }) }) : null; // covers the whole tile
+      return { tag: m?.playerTag, li: h("li", { class: "pl-tile" + (phone ? " pl-tile-fold" : "") + (open ? " open" : "") }, h("span", { class: "pl-row-title" + (name.length > 12 ? " long" : ""), title: name }, name, twice(m) ? h("span", { class: "pl-dup", title: "Doppelter Name", "aria-label": "Doppelter Name", text: " !" }) : null), m?.fixed ? h("span", { class: "pl-fixmark", text: "FIX", title: "Fix gesetzt" }) : null, thBadge(m?.townHall), planPerformance(ctx, id, gaps), toggle) };
+    };
+    const lineup = h("ul", { class: "pl-lineup pl-tiles", hidden: state.planCollapsed || !showPlan }, clashLineupItems(ctx, day, d.lineup.map(lineupItem)));
+    const names = (ids, onDay) => ids.length ? ids.map(id => { const m = lineupPlayer(state, id, onDay) ?? byId.get(id); return m ? displayName(state, m) : id; }).join(", ") : "Keine Wechsel";
     const played = state.playedDays.includes(day);
     // Day whose lineup Clash already fixed (running war): not a manual lock, so it is never offered as "Manuell als gespielt bestätigen"; Clash takes it over after the war.
     const fixedFromApi = d.locked === true && !played;
     const swap = day > 1 ? h("div", { class: "pl-swap", style: "margin-top:14px" },
-      h("div", { class: "in" }, h("h3", { text: "Rein" }), h("p", { class: "pl-muted", text: names(d.rein) })),
-      h("div", { class: "out" }, h("h3", { text: "Raus" }), h("p", { class: "pl-muted", text: names(d.raus) }))) : null;
+      h("div", { class: "in" }, h("h3", { text: "Rein" }), h("p", { class: "pl-muted", text: names(d.rein, day) })),
+      h("div", { class: "out" }, h("h3", { text: "Raus" }), h("p", { class: "pl-muted", text: names(d.raus, day - 1) }))) : null;
     // Clash-linked clan: the plan rotation is only a backup view (same wording as the existing page); it does not show who is in the Clash preparation.
     const rotation = swap && tools?.apiLinked ? h("details", { class: "pl-rotation-backup", "data-key": "rotation:" + day },
       h("summary", { text: "Geplante Rotation (ohne Clash) anzeigen" }),
       h("p", { class: "pl-hint", text: "Diese Ansicht vergleicht die geplanten Teams von zwei aufeinanderfolgenden Kriegstagen. Sie zeigt nicht, welche Spieler aktuell in der Clash-Vorbereitung stehen. Dafür ausschließlich den aktuellen Clash-Abgleich verwenden. Die Aufstellung eines bereits gestarteten Kriegs bleibt als Grundlage fix." }), swap) : swap;
-    return surface({ title: `Tag ${day}`, actions: h("span", { class: "pl-actions" }, chip(played ? "Gespielt" : day === state.playedDays.length + 1 ? "Nächster" : "Geplant", played ? "good" : "gold"), whyButton(ctx, day)) },
-      h("p", { class: "pl-muted", style: "margin-bottom:8px", text: `${d.lineup.length}/${state.cwl.size} Spieler${played ? " · tatsächlich gespielt" : fixedFromApi ? " · Aufstellung in Clash fix" : " · automatisch berechnet"}` }),
+    return surface({ title: `Tag ${day}`, cls: "pl-daycard", actions: h("span", { class: "pl-actions" },
+      tools && showPlan && d.lineup.length ? h("button", { class: "pl-btn quiet pl-collapse", type: "button", "data-key": "lineup-toggle:" + day, "aria-expanded": String(!state.planCollapsed), onClick: () => ctx.set({ planCollapsed: !state.planCollapsed }) },
+        h("span", { text: state.planCollapsed ? `${d.lineup.length} Spieler anzeigen` : "Einklappen" })) : null, chip(played ? "Gespielt" : day === state.playedDays.length + 1 ? "Nächster" : "Geplant", played ? "good" : "gold"), whyButton(ctx, day)) },
+      h("p", { class: "pl-hint pl-dayinfo", text: `${d.lineup.length}/${state.cwl.size} Spieler${played ? " · tatsächlich gespielt" : fixedFromApi ? " · Aufstellung in Clash fix" : " · automatisch berechnet"}` }, phone && showPlan && !state.planCollapsed ? h("span", { class: "pl-tap-hint", text: "Antippen zeigt mehr" }) : null),
       !planError && d.warnings?.length ? banner({ title: "Hinweis", text: condenseDays(d.warnings).join(" "), tone: "info", iconName: "alert" }) : null,
       liveSec,
-      tools && showPlan && d.lineup.length ? h("button", { class: "pl-btn pl-collapse", type: "button", "data-key": "lineup-toggle:" + day, "aria-expanded": String(!state.planCollapsed), onClick: () => ctx.set({ planCollapsed: !state.planCollapsed }) },
-        h("span", { text: state.planCollapsed ? `${d.lineup.length} Spieler anzeigen` : "Aufstellung einklappen" })) : null,
-      gaps.size && showPlan && !state.planCollapsed ? h("p", { class: "pl-hint", "data-key": "perf-common:" + day, text: "Für alle Spieler dieses Tages: " + [...gaps.values()].join(" · ") }) : null,
+      gaps.size && showPlan && !state.planCollapsed ? sharedGapsNote(ctx, day, gaps) : null,
       lineup, showPlan ? rotation : null,
       h("div", { class: "pl-actions", style: "margin-top:14px" },
         fixedFromApi ? h("p", { class: "pl-hint", "data-key": "clash-fixed:" + day, text: "Aufstellung durch Clash bestätigt · Krieg läuft. Als gespielt wird der Tag erst nach Kriegsende übernommen." })
@@ -146,13 +152,21 @@ function planPage(ctx) {
   // Once someone works in the automatically opened day, a later data refresh no longer moves them to another day.
   if (!allDays && state.selectedDay == null) for (const card of dayCards) card.addEventListener("click", () => ctx.set({ selectedDay: day }, "silent"), true);
 
-  const side = surface({ title: "Überblick" },
-    h("div", { class: "pl-kpis" }, kpi(part.length, "Teilnehmer"), kpi(state.members.filter(m => m.fixed && m.participating).length, "Fixspieler"), kpi(state.cwl.size, "pro Krieg"), kpi(rotation(part.length, state.cwl.size, state.days ?? 7), "Rotation")),
-    h("p", { class: "pl-hint", style: "margin-top:6px", text: state.planSource === "app" ? "Die Teamgröße kommt aus den Einstellungen dieses Plans." : "Größe laut Clash-Saisondaten bestätigt (Vorschau: Fixture). Sie lässt sich nicht manuell ändern." }));
+  page.querySelector(".pl-pagehead").after(h("ul", { class: "pl-facts", "aria-label": "Überblick", title: state.planSource === "app" ? "Die Teamgröße kommt aus den Einstellungen dieses Plans." : "Größe laut Clash-Saisondaten bestätigt (Vorschau: Fixture). Sie lässt sich nicht manuell ändern." },
+    fact(part.length, "Teilnehmer"), fact(state.members.filter(m => m.fixed && m.participating).length, "Fixspieler"), fact(state.cwl.size, "pro Krieg"), fact(rotation(state, plan, part), "Rotation")));
 
-  page.append(h("div", { class: "pl-split" }, h("div", { class: "pl-stack" }, liveOverview(ctx), surface({}, daybar), ...dayCards), h("div", { class: "pl-stack" }, side, planToolsPanel(ctx), strategicPanel(ctx, "plan"), !state.localProfile && state.season?.state === "ready" && state.season.shortcut ? surface({ flush: true, title: "CWL aktuell" }, list([row({ title: "Gruppenstand und Runden", sub: state.season.hint, lead: "archive", chevron: true, onClick: () => ctx.navigate("plan", "saison"), key: "plan-season" })])) : null, state.role !== "guest" ? null : lockedPanel({ title: "Intelligenter Planer", reason: "Mit Konto und verbundenem Clan verfügbar." }))));
+  const season = !state.localProfile && state.season?.state === "ready" && state.season.shortcut ? surface({ flush: true, title: "CWL aktuell" }, list([row({ title: "Gruppenstand und Runden", sub: state.season.hint, lead: "archive", chevron: true, onClick: () => ctx.navigate("plan", "saison"), key: "plan-season" })])) : null;
+  page.append(h("div", { class: "pl-stack" }, liveOverview(ctx), surface({ cls: "pl-planbar" }, daybar, planToolsPanel(ctx)), ...dayCards, strategicPanel(ctx, "plan"), season,
+    state.role !== "guest" ? null : lockedPanel({ title: "Intelligenter Planer", reason: "Mit Konto und verbundenem Clan verfügbar." })));
   return page;
 }
 
 const kpi = (v, label) => h("div", { class: "pl-kpi" }, h("b", { text: typeof v === "number" ? fmtNum(v) : v }), h("span", { text: label }));
-function rotation(n, size, days = 7) { if (!size || n < size) return "–"; const per = (days * size) / n; return `${Math.floor(per)}–${Math.ceil(per)}×`; }
+const fact = (v, label) => h("li", {}, h("b", { text: typeof v === "number" ? fmtNum(v) : v }), " " + label);
+/** Fewest and most days per rotating player as actually planned (fixed players play every day and are not part of the rotation). */
+function rotation(state, plan, part) {
+  const rows = state.planSource === "app" && Array.isArray(state.summary) ? state.summary.filter(r => r.current && r.participating && !r.fixed).map(r => r.count)
+    : part.filter(m => !m.fixed).map(m => plan.days.filter(d => d.lineup.includes(m.id)).length);
+  const known = rows.filter(Number.isFinite);
+  return known.length ? `${Math.min(...known)}–${Math.max(...known)}×` : "–";
+}

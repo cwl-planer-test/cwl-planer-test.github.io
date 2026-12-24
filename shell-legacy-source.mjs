@@ -53,7 +53,7 @@ export function summaryDetailFromLegacy(v) {
     legend: t(v.legend), rotation: { badge: t(v.rotation?.badge) || "–", kind: ["ok", "warn", "err"].includes(v.rotation?.kind) ? v.rotation.kind : "ok", text: t(v.rotation?.text) },
     rows: v.rows.filter(r => r && r.id != null).map(r => ({
       id: String(r.id), name: t(r.name), townHall: n(r.townHall), fixed: r.fixed === true, rotationLabel: t(r.rotationLabel), active: r.active === true, available: n(r.available), deviation: t(r.deviation),
-      played: n(r.played), open: n(r.open), count: n(r.count), unknown: n(r.unknown) || 0, missed: n(r.missed) || 0,
+      played: n(r.played), open: n(r.open), count: n(r.count), unknown: n(r.unknown) || 0, missed: n(r.missed) || 0, unclear: r.unclear === true,
       current: r.current && typeof r.current === "object" ? { executed: n(r.current.executed) ?? 0, hitRate: n(r.current.hitRate), threes: n(r.current.threes), averageStars: n(r.current.averageStars) } : null,
       target: r.target && typeof r.target === "object" ? { exact: n(r.target.exact), status: t(r.target.status), source: t(r.target.source) } : null,
       goal: r.goal && typeof r.goal === "object" ? { status: t(r.goal.status), label: t(r.goal.label), tone: t(r.goal.tone), unknown: r.goal.unknown === true, stars: n(r.goal.stars), attackCount: n(r.goal.attackCount), futureAttacks: n(r.goal.futureAttacks) } : null,
@@ -114,10 +114,11 @@ export function planToolsFromLegacy(v) {
   const performance = {};
   for (const [id, p] of Object.entries(v.performance && typeof v.performance === "object" ? v.performance : {})) {
     if (!p || typeof p !== "object") continue;
-    performance[id] = { local: p.local === true, metric: p.metric == null ? null : t(p.metric), lines: (Array.isArray(p.lines) ? p.lines : []).filter(l => l && typeof l === "object").map(l => ({ cls: t(l.cls), label: t(l.label), title: t(l.title) })) };
+    performance[id] = { local: p.local === true, metric: p.metric == null ? null : t(p.metric), lines: (Array.isArray(p.lines) ? p.lines : []).filter(l => l && typeof l === "object").map(l => ({ cls: t(l.cls), label: t(l.label), title: t(l.title), ...(["good", "medium", "low"].includes(l.tone) ? { tone: l.tone } : {}), ...(Number.isFinite(l.value) ? { value: Math.max(0, Math.min(100, l.value)) } : {}),
+      ...(l.gap && typeof l.gap === "object" ? { gap: { text: t(l.gap.text), reason: t(l.gap.reason), hitrate: Number.isFinite(l.gap.hitrate?.rate) && l.gap.hitrate.attacks > 0 ? { rate: l.gap.hitrate.rate, attacks: l.gap.hitrate.attacks } : null } } : {}) })) };
   }
   return { status: t(v.status), manage: { visible: v.manage?.visible === true, label: t(v.manage?.label) }, apiLinked: v.apiLinked === true,
-    metric: { enabled: v.metric?.enabled === true, value: v.metric?.value === "current-cwl" ? "current-cwl" : "combined" },
+    metric: { enabled: v.metric?.enabled === true, value: ["cw", "cwl", "hitrate", "current-cwl"].includes(v.metric?.value) ? v.metric.value : "combined" },
     dayView: v.dayView === "all" ? "all" : "single", liveRefresh: v.liveRefresh === true, performance };
 }
 

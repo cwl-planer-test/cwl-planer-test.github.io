@@ -28,7 +28,7 @@ function badge(side) {
 }
 
 function attackRow(r) {
-  return h("li", { class: "pl-live-attack" + (r.attacked ? "" : " pending"), "data-attacked": String(r.attacked) },
+  return h("li", { class: "pl-tile pl-live-attack" + (r.attacked ? "" : " pending"), "data-attacked": String(r.attacked) },
     h("span", { class: "pl-live-result" },
       h("span", { class: "pl-live-stars" + (r.attacked ? "" : " none"), role: "img", "aria-label": r.starsLabel, text: r.starIcons }),
       h("span", { class: "pl-live-percent" + (r.attacked ? "" : " none"), text: r.percent })),
@@ -37,12 +37,12 @@ function attackRow(r) {
       r.attacked ? h("span", { class: "pl-live-target" }, h("span", { class: "pl-live-vs", text: "vs" }), h("span", { class: "pl-live-rh", text: r.target.rh }), h("span", { text: r.target.name }))
         : h("span", { class: "pl-live-pending-text", text: r.pendingText })));
 }
-const rosterRow = r => h("li", { class: "pl-live-roster" }, h("span", { class: "pl-live-rh", text: r.rh }), h("span", { class: "pl-live-name", text: r.name }), h("span", { class: "pl-live-tag", text: r.tag }));
+const rosterRow = r => h("li", { class: "pl-tile pl-live-roster" }, h("span", { class: "pl-live-rh", text: r.rh }), h("span", { class: "pl-live-name", text: r.name }), h("span", { class: "pl-live-tag", text: r.tag }));
 
 function teamList(team, { onlyPending = false } = {}) {
   const rows = onlyPending ? team.rows.filter(r => r.kind === "attack" && !r.attacked) : team.rows;
   if (!rows.length) return null;
-  return h("ul", { class: "pl-live-list" }, rows.map(r => (r.kind === "attack" ? attackRow(r) : rosterRow(r))));
+  return h("ul", { class: "pl-live-list pl-tiles" }, rows.map(r => (r.kind === "attack" ? attackRow(r) : rosterRow(r))));
 }
 
 function reviewBlock(ctx, d) {
@@ -58,6 +58,12 @@ function reviewBlock(ctx, d) {
     rv.copyLabel ? button(rv.copyLabel, { key: "live-copy:" + d.day, iconName: "share", onClick: () => ctx.source.live.copySwaps(d.day) }) : null);
 }
 
+/** Our score is green while we lead and red while we trail; level or unknown stays neutral. */
+export function lead(ownScore, enemyScore) {
+  const [own, foe] = [ownScore, enemyScore].map(v => (/^\d+$/.test(String(v ?? "")) ? Number(v) : NaN));
+  return own > foe ? "ahead" : own < foe ? "behind" : null;
+}
+
 /** The live part of the card of day `day`, or null when the app has nothing for it (no clan, postseason, no CWL data). */
 export function liveDaySection(ctx, day) {
   const { state } = ctx, live = state.live, d = live?.mode === "live" ? live.days?.[day] : null;
@@ -66,11 +72,14 @@ export function liveDaySection(ctx, day) {
   const sb = d.scoreboard, w = d.workspace, sel = liveSelectedView(state, d);
   const side = s => h("span", { class: "pl-live-side" }, badge(s), h("span", { class: "pl-live-side-label", text: s.label }), h("b", { class: "pl-live-clan", text: s.name }));
   const sec = h("section", { class: "pl-live-day", "data-day": String(day), "data-state": d.state, "aria-label": "CWL-Stand Tag " + day });
-  put(sec, 
+  // Two groups: the war itself and what is still to do. Side by side on wide screens, one below the other on the phone.
+  const info = h("div", { class: "pl-live-info" }), work = h("div", { class: "pl-live-work" });
+  sec.append(info);
+  put(info,
     h("div", { class: "pl-live-head" }, h("span", { class: "pl-eyebrow", text: d.title }), chip(d.stateLabel, d.stateOk ? "good" : "gold")),
     h("div", { class: "pl-live-board", role: "group", "aria-label": sb.aria },
       side(sb.own),
-      h("span", { class: "pl-live-mid" }, h("span", { class: "pl-live-score", "aria-hidden": "true" }, h("b", { text: sb.ownScore }), h("i", { text: ":" }), h("b", { text: sb.enemyScore })), h("span", { class: "pl-hint", text: sb.caption })),
+      h("span", { class: "pl-live-mid" }, h("span", { class: "pl-live-score", "aria-hidden": "true" }, h("b", { "data-lead": lead(sb.ownScore, sb.enemyScore), text: sb.ownScore }), h("i", { text: ":" }), h("b", { text: sb.enemyScore })), h("span", { class: "pl-hint", text: sb.caption })),
       side(sb.enemy)),
     sb.destruction ? h("p", { class: "pl-hint pl-live-destruction", text: "Zerstörung: " + sb.destruction.own + " : " + sb.destruction.enemy }) : null,
     h("p", { class: "pl-live-halls", "aria-label": "Rathausverteilung der gegnerischen Aufstellung" }, h("span", { class: "pl-hint", text: "Gegner-Aufstellung" }),
@@ -84,12 +93,13 @@ export function liveDaySection(ctx, day) {
   const tabs = h("div", { class: "pl-seg pl-live-tabs", role: "group", "aria-label": "Kriegstag-Ansicht" });
   for (const t of w.tabs) put(tabs, h("button", { type: "button", "aria-pressed": String(t.key === sel), "data-key": `live-tab:${day}:${t.key}`, "data-live-view": t.key,
     onClick: () => ctx.set(s => ({ liveView: { ...(s.liveView || {}), [viewKey(d)]: t.key } })), text: t.label }));
-  put(sec, w.counts ? h("p", { class: "pl-live-counts" }, w.counts.map(c => h("span", {}, c.label + " ", h("b", { text: c.value })))) : null, tabs, h("p", { class: "pl-hint pl-live-note", role: "status", text: w.notes[sel] || "" }));
+  sec.append(work);
+  put(work, w.counts ? h("p", { class: "pl-live-counts" }, w.counts.map(c => h("span", {}, c.label + " ", h("b", { text: c.value })))) : null, tabs, h("p", { class: "pl-hint pl-live-note", role: "status", text: w.notes[sel] || "" }));
   if (sel === "own" || sel === "enemy") {
     const t = sel === "own" ? d.teams.own : d.teams.enemy;
-    put(sec, h("div", { class: "pl-live-team", "data-team": sel, "aria-label": t.title }, h("p", { class: "pl-live-team-head" }, h("b", { text: t.title }), h("span", { class: "pl-hint", text: t.summary })), teamList(t) || h("p", { class: "pl-muted pl-live-empty", text: t.empty || "" })));
+    put(work, h("div", { class: "pl-live-team", "data-team": sel, "aria-label": t.title }, h("p", { class: "pl-live-team-head" }, h("b", { text: t.title }), h("span", { class: "pl-hint", text: t.summary })), teamList(t) || h("p", { class: "pl-muted pl-live-empty", text: t.empty || "" })));
   } else if (sel === "open") {
-    put(sec, teamList(d.teams.own, { onlyPending: true }) || h("p", { class: "pl-muted pl-live-empty", text: w.emptyOpen }));
+    put(work, teamList(d.teams.own, { onlyPending: true }) || h("p", { class: "pl-muted pl-live-empty", text: w.emptyOpen }));
   }
   return sec;
 }
@@ -116,7 +126,7 @@ function exitItem(ctx, day, v, c) {
   const toggle = h("button", { type: "button", class: "pl-live-exit-btn", "aria-expanded": String(open), "aria-label": v.aria, "data-key": `live-exit:${day}:${v.tag}`,
     onClick: () => ctx.set(s => ({ liveSwap: { ...(s.liveSwap || {}), [key]: !open } })) },
     h("span", { class: "pl-row-title", text: v.name }), h("span", { class: "pl-th", text: v.rh }), h("span", { class: "pl-live-state out", text: v.label }));
-  const li = h("li", { class: "pl-live-exit", "data-tag": v.tag }, toggle);
+  const li = h("li", { class: "pl-tile pl-live-exit", "data-tag": v.tag }, toggle);
   if (open) put(li, h("div", { class: "pl-live-swap-panel", role: "group", "aria-label": c.swap.heading, "data-key": `live-swap:${day}:${v.tag}` },
     h("b", { text: c.swap.heading }),
     h("ul", { class: "pl-live-list" }, c.swap.cards.map(x => h("li", { class: "pl-live-incoming" }, h("span", { class: "pl-row-title", text: x.name }), h("span", { class: "pl-th", text: x.rh }), h("span", { class: "pl-live-state in", text: x.label })))),

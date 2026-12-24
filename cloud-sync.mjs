@@ -952,7 +952,7 @@ const cloud={
   try{return localStorage.getItem("cwl-plan-metric:"+user.id+":"+clanId)}catch{return null}
  },
  setPlanMetricPreference(value){
-  if(!user?.id||!clanId||!["combined","current-cwl"].includes(value))return;
+  if(!user?.id||!clanId||!["combined","cw","cwl","hitrate","current-cwl"].includes(value))return;
   try{localStorage.setItem("cwl-plan-metric:"+user.id+":"+clanId,value)}catch{}
  },
  getActiveClanTag:()=>clans.find(c=>c.id===clanId)?.clash_tag||null,

@@ -63,7 +63,7 @@ function feedCard(id,name){
   el("div",{class:"row"},f.paused?act("Abruf einschalten","primary",async()=>{await rpc("cwl_lab_feed_switch",{p_clan:id,p_on:true});state.msg="Clash-Abruf eingeschaltet.";state.err=false})
    :act("Abruf ausschalten","",async()=>{await rpc("cwl_lab_feed_switch",{p_clan:id,p_on:false});state.msg="Clash-Abruf ausgeschaltet. Vorhandene Daten bleiben.";state.err=false}),
    act("Gesammeltes entfernen","danger",async()=>{
-    if(!confirm(`In „${name}“ alles entfernen, was die Testseite seit dem Start selbst aus Clash geholt hat? Kopierte Daten, Importe und Planung bleiben. Der Abruf ist danach ausgeschaltet.`))return;
+    if(!confirm(`In „${name}“ alles entfernen, was die Testseite seit dem Start selbst aus Clash geholt hat? Kopierte Daten, Importe und Planung bleiben. Ein kopierter Krieg, der hier weitergelaufen ist, behält seinen neuen Stand. Der Abruf ist danach ausgeschaltet.`))return;
     const r=await rpc("cwl_lab_feed_reset",{p_clan:id,p_confirm_name:name});state.msg=`${r.removed} gesammelte Einträge entfernt. Der Abruf ist ausgeschaltet.`;state.err=false})))}
 const sel=()=>state.clans.find(c=>c.id===state.selected&&c.kind==="practice");
 const simClan=()=>state.clans.find(c=>c.kind==="sim");

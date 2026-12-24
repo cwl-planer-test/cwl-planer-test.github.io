@@ -8,6 +8,12 @@ export const button = (label, { onClick, variant = "", iconName = null, disabled
 export const iconButton = (iconName, label, { onClick, key = null, expanded = null, badge = null } = {}) =>
   h("button", { class: "pl-iconbtn", type: "button", onClick, "aria-label": label, title: label, "data-key": key, "aria-expanded": expanded === null ? null : String(expanded), "aria-haspopup": expanded === null ? null : "true" }, icon(iconName), badge);
 
+/** Small mark inside a player tile. Colour only where it means something: done (good), missed (bad), unclear (warn). */
+export const pill = (text, tone = null, attrs = {}) => h("span", { ...attrs, class: "pl-pill" + (attrs.class ? " " + attrs.class : ""), "data-tone": tone }, text);
+
+/** Phones show compact player tiles: the most important values, a tap opens the rest. */
+export const compactTiles = () => globalThis.matchMedia?.("(max-width: 599px)").matches === true;
+
 /** Town hall with its picture, same source and limits as the existing page; a picture that cannot be loaded disappears and the level stays.
  * Only inside the real app: the standalone prototype never calls outside hosts. */
 export function thBadge(level) {
@@ -19,6 +25,9 @@ export function thBadge(level) {
 
 /** One line about the environment (only set on the test site), so expected failures there do not read as defects. */
 export const environmentHint = ctx => { const text = ctx.source.environmentNotice?.(); return text ? h("p", { class: "pl-hint", "data-key": "env-notice", text }) : null; };
+
+/** "1 ausgeführt" / "Ausgeführt 1" for a pill: in a very narrow tile the word gives way to a tick, for screen readers it stays. */
+export const donePill = text => { const m = /^(.*?)(\d+)(.*)$/.exec(text); return m ? h("span", { class: "pl-done" }, h("span", { class: "pl-word", text: m[1] }), m[2], h("span", { class: "pl-word", text: m[3] })) : text; };
 
 export const chip = (text, tone = "", iconName = null) => h("span", { class: "pl-chip " + tone }, iconName ? icon(iconName) : null, text);
 
@@ -101,8 +110,8 @@ export function openDialog({ title, body, wide = false, side = false, onClose = 
 }
 
 /* ----- Popover anchored under a button, closes on outside click / Escape ----- */
-export function openPopover(anchor, content, { align = "right", onClose = null } = {}) {
-  const pop = h("div", { class: "pl-pop", role: "dialog" }, content);
+export function openPopover(anchor, content, { align = "right", onClose = null, label = null, keepFocus = () => true } = {}) {
+  const pop = h("div", { class: "pl-pop", role: "dialog", "aria-label": label }, content);
   const host = anchor.closest(".pl-header-in") || document.body;
   host.style.position = "relative";
   host.append(pop);
@@ -115,13 +124,41 @@ export function openPopover(anchor, content, { align = "right", onClose = null }
     pop.style.left = left + "px";
   };
   place();
+  // No room below (phone, low on the page): above the button, if it fits there.
+  const nav = document.querySelector(".pl-bottomnav")?.getBoundingClientRect(), floor = nav?.height ? nav.top : innerHeight, ht = pop.offsetHeight;
+  if (a.bottom + 6 + ht > floor - 8 && a.top - 6 - ht > 8) pop.style.top = (a.top - hb.top - 6 - ht) + "px";
   anchor.setAttribute("aria-expanded", "true");
-  const close = () => { pop.remove(); anchor.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); onClose?.(); anchor.focus({ preventScroll: true }); };
+  const close = () => { pop.remove(); anchor.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); if (keepFocus()) anchor.focus({ preventScroll: true }); onClose?.(); };
   const outside = e => { if (!pop.contains(e.target) && !anchor.contains(e.target)) { close(); } };
   const esc = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("keydown", esc, true);
   return { close, el: pop };
+}
+
+/** Small "i": a tap opens the explanation and keeps it open, a mouse sees it while pointing at it. `content(close)` builds the text when needed. */
+export function infoButton(label, content, { key = null } = {}) {
+  let pop = null, pinned = false, timer = null;
+  const btn = h("button", { class: "pl-info", type: "button", "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": "false", "data-key": key }, icon("info"));
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
+  const leave = () => later(() => { if (!pinned) pop?.close(); }, 250);
+  const open = () => {
+    if (pop || !btn.isConnected) return;
+    pop = openPopover(btn, content(() => pop?.close()), { align: "left", label, keepFocus: () => pinned, onClose: () => { pop = null; pinned = false; } });
+    pop.el.addEventListener("pointerenter", () => clearTimeout(timer));
+    pop.el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leave(); });
+  };
+  btn.addEventListener("click", () => { clearTimeout(timer); if (pop && pinned) { pop.close(); return; } open(); pinned = true; });
+  // The explanation hangs at the end of the page: Tab goes from the i to its button and from there back to the i.
+  btn.addEventListener("keydown", e => {
+    const inner = e.key === "Tab" && !e.shiftKey && pop?.el.querySelector("button");
+    if (!inner) return;
+    e.preventDefault(); inner.focus();
+    inner.addEventListener("keydown", k => { if (k.key === "Tab") { k.preventDefault(); pop?.close(); btn.focus({ preventScroll: true }); } });
+  });
+  btn.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") later(open, 150); });
+  btn.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leave(); });
+  return btn;
 }
 
 /** Pointer spotlight for .pl-spot elements (cosmetic; skipped for touch and reduced motion). */
