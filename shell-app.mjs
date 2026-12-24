@@ -418,7 +418,7 @@ export async function mountPlanner(root, opts = {}) {
     let queued = false;
     source.subscribe(() => {
       if (queued) return; queued = true;
-      queueMicrotask(() => { queued = false; if (store.get().guest.source) return; const d = source.readWorkspace(); if (d && !d.clan) store.set({ loading: Boolean(d.loading) }); else if (d?.clan) { const cur = store.get(), other = d.scope != null && cur.scope != null && d.scope !== cur.scope; store.set({ ...d, role: ROLES.includes(d.role) ? d.role : cur.role, ...(other ? { kader: { ...cur.kader, selecting: false, selected: [] }, selectedDay: null, tileOpen: null } : {}) }); } });
+      queueMicrotask(() => { queued = false; if (store.get().guest.source) return; const d = source.readWorkspace(); if (d && !d.clan) store.set({ loading: Boolean(d.loading) }); else if (d?.clan) { const cur = store.get(), other = d.scope != null && cur.scope != null && d.scope !== cur.scope; store.set({ ...d, role: ROLES.includes(d.role) ? d.role : cur.role, ...(other ? { kader: { ...cur.kader, selecting: false, selected: [] }, selectedDay: null, tileOpen: null, liveSwap: null } : {}) }); } });
     });
   }
   source.notifications?.subscribe?.(() => store.set({ notifications: source.notifications.model() }));

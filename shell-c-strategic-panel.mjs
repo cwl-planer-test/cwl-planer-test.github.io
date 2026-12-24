@@ -1,5 +1,6 @@
 // GENERIERT aus planner-ui/components/strategic-panel.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-// Intelligenter Planer (Beta) natively in the shell: roster recommendations on the Kader page, planning mode and daily strategy on the Plan page.
+// Intelligenter Planer (Beta) natively in the shell, as the area "Planungsmodus" of the Kader page: roster recommendations before a CWL, planning mode and
+// daily strategy while it runs (24.12.2026: no longer on the Plan page).
 // Same controller and same display models as the existing view (cwl-strategic-pilot-controller.mjs / -model.mjs); context, preview, setting and publish
 // go through the existing app's functions (source.strategic), so the release lock (staging flag or server grant), roles and all guards are the old ones.
 // The panel is one persistent node (like the Clash comparison panel): inputs, open sections and the running preview survive page re-renders.
@@ -13,14 +14,15 @@ let slot = null;
 const opt = ([value, label]) => h("option", { value, text: label });
 const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
-/** Which page shows the panel for a context: roster phase on Kader, daily phase on Plan. */
-export const strategicPlace = c => (!c ? null : c.phase === "roster" ? "kader" : c.phase === "daily" ? "plan" : null);
+/** Workspace of the panel for a context: roster phase (before a CWL) or daily phase (running CWL); null when the existing app offers nothing. */
+const workspaceOf = c => (c?.phase === "roster" || c?.phase === "daily" ? c.phase : null);
+export const strategicAvailable = ctx => Boolean(ctx.source.strategic && workspaceOf(ctx.source.strategic.context()));
 
 function build(source, hooks) {
   const api = source.strategic, el = {};
   const select = (key, label, options) => { const s = h("select", { class: "pl-select", id: "strat-" + key, "data-key": "strat-" + key }, options); return [s, h("div", { class: "pl-field" }, h("label", { for: "strat-" + key, text: label }), s)]; };
-  const root = h("details", { class: "pl-surface pl-strat", "data-key": "strategic", hidden: true });
-  el.summary = h("summary", { "data-key": "strat-summary", text: "Intelligenter Planer · Beta" });
+  const root = h("section", { class: "pl-surface pl-strat", "data-key": "strategic", hidden: true });
+  el.summary = h("h2", { "data-key": "strat-summary", text: "Intelligenter Planer · Beta" });
   el.subtitle = h("p", { class: "pl-muted", "data-key": "strat-subtitle" });
   // steps (roster workspace)
   el.stepbar = h("div", { class: "pl-seg", role: "group", "aria-label": "Kaderplanung Schritte", "data-key": "strat-steps", hidden: true });
@@ -52,7 +54,7 @@ function build(source, hooks) {
   el.sharedLink.addEventListener("click", () => hooks.toMemberList());
   el.calc = h("button", { type: "button", class: "pl-btn primary", id: "strat-calc", "data-key": "strat-calc" }); el.calc.addEventListener("click", () => { void ctl.run(); });
   el.feedback = h("p", { class: "pl-hint", "data-key": "strat-feedback", hidden: true });
-  el.controls = h("div", { class: "pl-stack pl-strat-controls", "data-key": "strat-controls" }, h("h3", { text: "Planungsmodus", "data-key": "strat-live-heading" }), el.autoStatus, el.auto, modeField, el.modeNote, el.settingsStatus, el.draft, el.countPreview, el.sharedLink, el.calc, el.feedback);
+  el.controls = h("div", { class: "pl-stack pl-strat-controls", "data-key": "strat-controls" }, el.autoStatus, el.auto, modeField, el.modeNote, el.settingsStatus, el.draft, el.countPreview, el.sharedLink, el.calc, el.feedback);
   // participation pane of the roster workspace: the same details node moves between the controls and this pane
   el.partPane = h("section", { class: "pl-stack", "data-key": "strat-part-pane", hidden: true }, h("h3", { text: "Teilnahme erfassen" }));
   // result
@@ -66,7 +68,7 @@ function build(source, hooks) {
   const state = { epoch: -1, focus: 0, shown: undefined, shownInterim: false, shownCtx: null, answersKey: null };
   const ctl = createStrategicController({
     getContext: () => api.context(), load: (...a) => api.load(...a), setMode: (...a) => api.setMode(...a), publish: (...a) => api.publish(...a),
-    showMember: (id, c) => hooks.showMember(id, c), isOpen: () => root.open,
+    showMember: (id, c) => hooks.showMember(id, c), isOpen: () => root.isConnected,
   });
 
   // ------------------------------------------------------------ blocks
@@ -172,7 +174,7 @@ function build(source, hooks) {
     for (const sel of el.answers.querySelectorAll("select")) { const m = list.find(x => x.id === sel.dataset.key.slice("strat-answer:".length)); if (m && sel.value !== m.answer) sel.value = m.answer; sel.disabled = s.draft.disabled; }
   }
   function apply(s) {
-    if (s.epoch !== state.epoch) { state.epoch = s.epoch; root.open = slot?.where === "plan"; el.details.open = false; el.participation.open = false; state.answersKey = null; el.answers.replaceChildren(); el.search.value = ""; }
+    if (s.epoch !== state.epoch) { state.epoch = s.epoch; el.details.open = false; el.participation.open = false; state.answersKey = null; el.answers.replaceChildren(); el.search.value = ""; }
     root.hidden = s.hidden;
     const st = s.steps;
     el.stepbar.hidden = !st.active; el.countPreview.hidden = !st.active; el.feedback.hidden = !st.active; el.sharedLink.hidden = st.sharedLinkHidden;
@@ -189,7 +191,6 @@ function build(source, hooks) {
     el.autoStatus.hidden = s.auto.hidden; el.autoStatus.dataset.active = String(s.auto.active); setText(el.autoStatus, s.auto.status);
     el.auto.hidden = s.auto.hidden; el.auto.setAttribute("aria-checked", String(s.auto.checked)); setText(el.auto, s.auto.label); el.auto.title = s.auto.title; el.auto.disabled = s.auto.disabled;
     el.settingsStatus.hidden = s.settingsStatus.hidden; setText(el.settingsStatus, s.settingsStatus.text);
-    el.controls.querySelector('[data-key="strat-live-heading"]').hidden = st.active;
     setText(el.calc, s.button.text); el.calc.disabled = s.button.disabled; root.setAttribute("aria-busy", String(s.ariaBusy));
     setText(el.status, s.status.text); if (s.status.title) el.status.title = s.status.title; else el.status.removeAttribute("title");
     applyResult(s);
@@ -207,19 +208,20 @@ function build(source, hooks) {
     }
     if (s.focus.seq !== state.focus) {
       state.focus = s.focus.seq;
-      if (s.focus.step && root.open) { el.steps.get(s.focus.step)?.focus({ preventScroll: true }); el.stepbar.scrollIntoView?.({ block: "start", behavior: "auto" }); }
+      if (s.focus.step && root.isConnected) { el.steps.get(s.focus.step)?.focus({ preventScroll: true }); el.stepbar.scrollIntoView?.({ block: "start", behavior: "auto" }); }
     }
   }
   ctl.subscribe(c => apply(ctl.snapshot(c)));
   const off = api.subscribe?.(() => { ctl.sync(); });
-  return { source, root, ctl, el, where: null, ctx: null, destroy() { off?.(); ctl.destroy(); } };
+  return { source, root, ctl, el, ctx: null, destroy() { off?.(); ctl.destroy(); } };
 }
 
-/** The panel for the page `where` ("kader" | "plan"), or null when the existing app offers nothing there (no grant, other phase, no cloud clan, wrong role). */
-export function strategicPanel(ctx, where) {
+/** The panel, or null when the existing app offers nothing there (no grant, other phase, no cloud clan, wrong role). */
+export function strategicPanel(ctx) {
   const api = ctx.source.strategic;
   if (!api) return null;
-  if (strategicPlace(api.context()) !== where) return null;
+  const phase = workspaceOf(api.context());
+  if (!phase) return null;
   if (!slot || slot.source !== ctx.source) {
     slot?.destroy();
     slot = build(ctx.source, {
@@ -230,13 +232,12 @@ export function strategicPanel(ctx, where) {
         slot.ctx.navigate("kader");
         queueMicrotask(() => document.querySelector('[data-key="kader-q"]')?.scrollIntoView?.({ block: "center" }));
       },
-      toMemberList: () => document.querySelector('[data-key="kader-q"]')?.scrollIntoView?.({ block: "center" }),
+      toMemberList: () => { slot.ctx.navigate("kader"); queueMicrotask(() => document.querySelector('[data-key="kader-q"]')?.scrollIntoView?.({ block: "center" })); },
     });
   }
-  slot.ctx = ctx; slot.where = where;
-  slot.ctl.setWorkspace(where === "kader" ? "roster" : "daily", { silent: true });
+  slot.ctx = ctx;
+  slot.ctl.setWorkspace(phase, { silent: true });
   slot.ctl.sync();
-  if (where === "plan" && !slot.opened) { slot.opened = true; slot.root.open = true; }
   return slot.root;
 }
 

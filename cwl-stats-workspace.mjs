@@ -200,7 +200,7 @@ export function highlights(rows, day, forms = [], group) {
     seen = new Set(),
     out = [];
   const categories = [
-    ["Dreierquote", (p) => p.threes / p.attacks, (p) => p.hitRate + " % · " + p.attacks + " AG"],
+    ["Hitrate", (p) => p.threes / p.attacks, (p) => p.hitRate + " % · " + p.attacks + " AG"],
     ["Dreier", (p) => p.threes, (p) => p.threes + " von " + p.attacks],
     [
       "Dreier gegen höhere RH",
@@ -220,7 +220,7 @@ export function highlights(rows, day, forms = [], group) {
         p.row.summary.attack.tripleSamples >= 6,
     );
     categories.push([
-      "Ranked-Dreierquote · " + group.label,
+      "Ranked-Hitrate · " + group.label,
       (p) => p.row.summary.attack.tripleRate,
       (p) => pct(p.row.summary.attack.tripleRate * 100) + " · " + p.row.summary.attack.tripleSamples + " AG",
       eligible,
@@ -316,7 +316,7 @@ export function listModel(data, q, form, pageSize) {
         ["delta", "Entwicklung"],
       ]
     : [
-        ["hitRate", "Dreierquote"],
+        ["hitRate", "Hitrate"],
         ["threes", "Dreier"],
         ["attacks", "Angriffe"],
         ["averageStars", "Ø Sterne"],
@@ -329,7 +329,7 @@ export function listModel(data, q, form, pageSize) {
   const [min, good] = thresholds[q.period] || [];
   const info = form
     ? `Rang ab ${min} gleichwertigen Angriffen, gute Basis ab ${good}. Veränderung in Punkten zum vorherigen Zeitraum nur bei ausreichenden bestätigten Daten.`
-    : "AG = dokumentierte Angriffe. Unter sechs AG ist die Quote wenig belastbar. Verpasst bezieht sich auf alle Einsätze im Zeitraum, unabhängig vom Gegner-RH. ≥ kennzeichnet bestätigte Mindestwerte.";
+    : "AG = dokumentierte Angriffe. Unter sechs AG ist die Hitrate wenig belastbar. Verpasst bezieht sich auf alle Einsätze im Zeitraum, unabhängig vom Gegner-RH. ≥ kennzeichnet bestätigte Mindestwerte.";
 return { halls, rows, main, count, triples, total, criteria, page, min, good, info };
 }
 /** Hints under one player row (small sample, partial evidence); the same text in the old panel and in the app shell. */
@@ -683,7 +683,7 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
       const metric=(label,entry,format)=>`<div><dt>${label}</dt><dd>${format(entry.value)}${entry.n && entry.n!==m.rate.n ? ` <small>Basis: ${sample(entry.n)}</small>` : ""}</dd></div>`;
       return `<div class="sxRankMetric"><b>${off?"Angriff":"Verteidigung"}</b>
         <strong>${m.rate.value==null?"–":pct(m.rate.value*100)}</strong>
-        <small>Dreierquote${m.rate.n?" · "+sample(m.rate.n)+" ausgewertet":""}</small>
+        <small>${off?"Hitrate":"Dreierquote"}${m.rate.n?" · "+sample(m.rate.n)+" ausgewertet":""}</small>
         ${m.rate.value==null?"":bar(m.rate.value*100)}
         <dl>${metric("Ø Sterne",m.stars,stars)}${metric("Ø Zerstörung",m.destruction,pct)}</dl></div>`;
     };
@@ -728,8 +728,8 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
     const strict=projection.model?.groups || [];
     const selected=strict.find(g=>g.key===states.overview.groups.current) || strict[0];
     const { summaries, focus, series } = overviewModel(data, selected?.comparable ? selected : null);
-    return `<header><h3>Clan im Überblick</h3><small>Letzte 30 Tage</small></header><div class="sxPair">${summaries.map((s, i) => `<button class="sxTile" data-go="${i ? "cwl" : "normal"}"><b>${i ? "CWL" : "Clankriege"} ↗</b><strong>${pct(s.hitRate)}</strong><small>Dreierquote</small>${bar(s.hitRate)}<span>Angriffe <b>${s.attacks}</b></span><span>Ø Sterne <b>${stars(s.averageStars)}</b></span><span>${i ? "Kriegstage" : "Kriege"} <b>${s.wars}</b></span></button>`).join("")}</div>
- <div class="sxDash"><div class="sxTile"><header><b>Dreierquote je Krieg</b><button data-go="history">Verlauf ↗</button></header>${chart(series)}</div>
+    return `<header><h3>Clan im Überblick</h3><small>Letzte 30 Tage</small></header><div class="sxPair">${summaries.map((s, i) => `<button class="sxTile" data-go="${i ? "cwl" : "normal"}"><b>${i ? "CWL" : "Clankriege"} ↗</b><strong>${pct(s.hitRate)}</strong><small>Hitrate</small>${bar(s.hitRate)}<span>Angriffe <b>${s.attacks}</b></span><span>Ø Sterne <b>${stars(s.averageStars)}</b></span><span>${i ? "Kriegstage" : "Kriege"} <b>${s.wars}</b></span></button>`).join("")}</div>
+ <div class="sxDash"><div class="sxTile"><header><b>Hitrate je Krieg</b><button data-go="history">Verlauf ↗</button></header>${chart(series)}</div>
  <div class="sxTile"><header><b>Spieler im Fokus</b>${hint("Auswahl", "Beste belegte Leistung ab sechs Angriffen. Bei Gleichstand wechselt die Auswahl täglich.")}</header>
  ${focus.map(({ p, label, value }) => `<button class="sxFocus" data-entry="${p.row ? "ranked" : label.startsWith("Form") ? "form" : "overview"}" data-tag="${esc(p.tag)}"><span>${esc(p.name)}<small>${esc(label)}</small></span><b>${esc(value)} ›</b></button>`).join("") || "<small>Noch keine sechs Angriffe pro Spieler belegt.</small>"}</div></div>
  <section class="sxTile" id="sx-rank"><header><b>Ranked</b><button data-go="ranked">Zum Ranked-Tab</button></header>${rankText(projection)}</section>`;
@@ -772,7 +772,7 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
        }<button data-action="clear">Zurücksetzen</button></div>`
      : ""
  }
- <div class="sxKpi">${form ? kpi("Ø Formwert", main.length ? fmt(main.reduce((n, p) => n + p.formIndex, 0) / main.length) : "–") + kpi("Mit Rang", main.length + " / " + rows.length) + kpi("Gute Basis", main.filter((p) => p.attacks >= good).length) : kpi("Angriffe", count) + kpi("Dreierquote", count ? pct(Math.round((100 * triples) / count)) : "–") + kpi("Ø Sterne", count ? stars(total / count) : "–")}</div>
+ <div class="sxKpi">${form ? kpi("Ø Formwert", main.length ? fmt(main.reduce((n, p) => n + p.formIndex, 0) / main.length) : "–") + kpi("Mit Rang", main.length + " / " + rows.length) + kpi("Gute Basis", main.filter((p) => p.attacks >= good).length) : kpi("Angriffe", count) + kpi("Hitrate", count ? pct(Math.round((100 * triples) / count)) : "–") + kpi("Ø Sterne", count ? stars(total / count) : "–")}</div>
  <div class="sxControls sxSearch"><input type="search" aria-label="Spieler suchen" placeholder="Suche" data-field="search" value="${esc(q.search)}">${choose("sort", "Sortieren", q.sort, criteria)}<button aria-label="Sortierrichtung ändern" data-action="asc">${q.asc ? "↑" : "↓"}</button></div>
  ${pager(page, main.length)}<div class="sxList ${form ? "sxForm" : ""}"><div class="sxRow sxHead"><span>Spieler / RH</span>${form ? "<span>Relevante AG</span><span>Form</span><span>Trend</span>" : '<span>AG</span><span class="sxWide">Dreier</span><span>3★</span><span>Ø ★</span><span class="sxWide">Ø %</span><span>Verpasst</span>'}</div>
  ${
@@ -850,10 +850,10 @@ export function mountStatistics({ root, sb, readRanked, context, navigate, openR
         breakdown.set(key, b);
       }
       const page = paginate(hits, q.page, tab === "overview" ? 4 : 10);
-      content = `<div class="sxKpi sxFour">${kpi("Angriffe", fmt(p?.attacks), typeName(q.type)) + kpi("Dreierquote", pct(p?.hitRate), fmt(p?.threes) + " Dreier") + kpi("Ø Sterne", stars(p?.averageStars), pct(p?.destruction) + " Zerstörung") + kpi("Verpasst", miss(p))}</div>
+      content = `<div class="sxKpi sxFour">${kpi("Angriffe", fmt(p?.attacks), typeName(q.type)) + kpi("Hitrate", pct(p?.hitRate), fmt(p?.threes) + " Dreier") + kpi("Ø Sterne", stars(p?.averageStars), pct(p?.destruction) + " Zerstörung") + kpi("Verpasst", miss(p))}</div>
  ${p && !p.missedComplete ? "<small>Offene Slots – nur bestätigte Ausfälle zählen. Sie gelten für alle Gegner-RH.</small>" : ""}
  ${p && p.desSamples < p.attacks ? `<small>Zerstörung für ${p.desSamples} von ${p.attacks} Angriffen bekannt.</small>` : ""}
- ${p && p.attacks < 6 ? "<small>Wenige Angriffe – Quote nur bedingt aussagekräftig.</small>" : ""}
+ ${p && p.attacks < 6 ? "<small>Wenige Angriffe – Hitrate nur bedingt aussagekräftig.</small>" : ""}
  ${tab === "overview" ? `<button class="sxRank" data-key="tab" data-val="form">${f?.formProvisional ? "Vorläufige Form" : "Form"} · ${days} Tage <b>${fmt(f?.formIndex)} · Trend ${delta(f?.delta)} ›</b></button>${rankedSummary}` : `<h4>Angriffe nach Rathauslevel</h4><table><thead><tr><th>Angreifer / Gegner</th><th>Dreier / AG</th><th>Quote</th></tr></thead><tbody>${[...breakdown].map(([key, [n, t]]) => `<tr><td>${esc(key)}</td><td>${t}/${n}</td><td>${pct((100 * t) / n)}</td></tr>`).join("")}</tbody></table>`}
  ${tab === "players" ? pager(page, hits.length) : ""}
  <h4>${tab === "overview" ? "Letzte Angriffe" : "Angriffshistorie"}</h4>

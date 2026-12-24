@@ -254,7 +254,7 @@ function currentCwlTripleRate(results,tag){
   const normalized=normalizePlayerTag(tag);
   const rows=Object.values(results||{}).map(day=>day&&day[normalized]).filter(r=>r&&!r.missed&&Number.isInteger(r.stars));
   const triples=rows.filter(r=>r.stars===3).length,attacks=rows.length;
-  return {triples,attacks,label:attacks?"CWL aktuell · 3★-Quote: "+Math.round(100*triples/attacks)+" % ("+triples+"/"+attacks+" Dreier)":"CWL aktuell · 3★-Quote: noch keine belegten Angriffe"};
+  return {triples,attacks,label:attacks?"CWL aktuell · Hitrate: "+Math.round(100*triples/attacks)+" % ("+triples+"/"+attacks+" Dreier)":"CWL aktuell · Hitrate: noch keine belegten Angriffe"};
 }
 /**
  * Per member: documented attacks of the current CWL vs planned days. Tags that are not unique in the roster are not
@@ -312,7 +312,7 @@ function managementRowSummary(person,openCases){
     const missing=[];
     if(!q.timeOK)missing.push("Clanzeit");
     if(!q.countOK)missing.push("Angriffsstichprobe");
-    else if(!q.quoteOK)missing.push("3★-Quote");
+    else if(!q.quoteOK)missing.push("Hitrate");
     if(missing.length)return ["Kriterien noch nicht erreicht",missing.join(" · ")];
   }
   if(["Nachweise offen","Daten prüfen"].includes(person.promotionStatus))return ["Nachweise offen","Aktuelle Clanzeit oder Angriffsdaten nicht bestätigt"];

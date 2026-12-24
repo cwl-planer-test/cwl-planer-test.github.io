@@ -19,7 +19,7 @@ export function renderStatistik(ctx) {
     h("p", { class: "pl-sub", text: state.clan ? state.clan.name : "Kein Clan verbunden" })), h("div", { class: "pl-actions" }, ctx.refreshButton("db"), ctx.helpButton("statistik"))));
   if (!can(state.role, "statsPrivate")) {
     page.append(lockedPanel({ title: "Private Clanstatistik", reason: lockReason(state.role, "statsPrivate"), cta: button("Anmelden", { variant: "primary", onClick: ctx.openAuth, key: "stat-auth" }) }),
-      surface({ title: "Das erwartet dich" }, h("p", { class: "pl-muted", text: "Dreierquote, Spielerform, Vergleiche und Verlauf deines Clans. Fehlende Daten zeigt der Planer als „–“, nie als 0." })));
+      surface({ title: "Das erwartet dich" }, h("p", { class: "pl-muted", text: "Hitrate, Spielerform, Vergleiche und Verlauf deines Clans. Fehlende Daten zeigt der Planer als „–“, nie als 0." })));
     return page;
   }
   if (!state.clan) { page.append(emptyState({ title: "Noch kein Clan", message: "Lade oder verbinde zuerst einen Clan. Ohne Clan gibt es keine Statistik.", action: button("Clan wählen", { variant: "primary", onClick: () => ctx.navigate("plan"), key: "stat-clan" }), iconName: "statistik" })); return page; }
@@ -36,13 +36,13 @@ export function renderStatistik(ctx) {
   const tab = state.stats.tab;
   if (tab === "ueberblick") {
     page.append(h("div", { class: "pl-split" }, h("div", { class: "pl-stack" },
-      surface({ title: "Clan im Überblick", actions: chip("Alle Kriege", "") }, h("div", { class: "pl-kpis" }, kpi(fmtPct(ov.hitRate), "Dreierquote"), kpi(ov.averageStars?.toFixed(2).replace(".", ",") ?? "–", "Ø Sterne"), kpi(fmtNum(ov.attacks), "Angriffe"), kpi(fmtNum(ov.wars), "Kriege"))),
-      surface({ title: "Dreierquote je Krieg" }, spark(weeklyHitRate(data)))),
+      surface({ title: "Clan im Überblick", actions: chip("Alle Kriege", "") }, h("div", { class: "pl-kpis" }, kpi(fmtPct(ov.hitRate), "Hitrate"), kpi(ov.averageStars?.toFixed(2).replace(".", ",") ?? "–", "Ø Sterne"), kpi(fmtNum(ov.attacks), "Angriffe"), kpi(fmtNum(ov.wars), "Kriege"))),
+      surface({ title: "Hitrate je Krieg" }, spark(weeklyHitRate(data)))),
       h("div", { class: "pl-stack" }, surface({ title: "Spieler im Fokus", flush: true }, list(topRows(ov).map(r => playerRow(r)))))));
   } else if (tab === "spieler") {
     const sort = state.stats.sort;
     const rows = ov.rows.slice().sort((a, b) => sort === "name" ? a.name.localeCompare(b.name, "de") : (b[sort] ?? -1) - (a[sort] ?? -1));
-    page.append(surface({ flush: true, title: "Spielerform", actions: segmented([{ value: "hitRate", label: "Dreierquote" }, { value: "averageStars", label: "Ø Sterne" }, { value: "name", label: "Name" }], sort, v => ctx.set(s => ({ stats: { ...s.stats, sort: v } })), { label: "Sortierung", key: "stat-sort", role: "group" }) }, list(rows.map(playerRow))));
+    page.append(surface({ flush: true, title: "Spielerform", actions: segmented([{ value: "hitRate", label: "Hitrate" }, { value: "averageStars", label: "Ø Sterne" }, { value: "name", label: "Name" }], sort, v => ctx.set(s => ({ stats: { ...s.stats, sort: v } })), { label: "Sortierung", key: "stat-sort", role: "group" }) }, list(rows.map(playerRow))));
   } else if (tab === "vergleich") {
     const tags = ov.rows.map(r => r.tag);
     const [a, b] = [state.stats.duelA || tags[0], state.stats.duelB || tags[1]];
@@ -51,7 +51,7 @@ export function renderStatistik(ctx) {
     const res = a !== b ? duel(data, a, b) : null;
     const pa = res?.players?.find(p => p.tag === a), pb = res?.players?.find(p => p.tag === b);
     page.append(surface({ title: "Spielerduell" }, h("div", { class: "pl-grid2" }, opt(a)("duel-a", "Spieler 1"), opt(b)("duel-b", "Spieler 2")),
-      pa && pb ? h("div", { style: "margin-top:14px;display:grid;gap:12px" }, ...[["Dreierquote", pa.hitRate, pb.hitRate, "%"], ["Ø Sterne", pa.averageStars, pb.averageStars, ""], ["Angriffe", pa.attacks, pb.attacks, ""]].map(([l, x, y, u]) => versus(l, x, y, u))) :
+      pa && pb ? h("div", { style: "margin-top:14px;display:grid;gap:12px" }, ...[["Hitrate", pa.hitRate, pb.hitRate, "%"], ["Ø Sterne", pa.averageStars, pb.averageStars, ""], ["Angriffe", pa.attacks, pb.attacks, ""]].map(([l, x, y, u]) => versus(l, x, y, u))) :
         h("p", { class: "pl-muted", style: "margin-top:12px", text: "Wähle zwei verschiedene Spieler." })));
   } else {
     page.append(surface({ title: "Verlauf" }, spark(weeklyHitRate(data), 160), h("p", { class: "pl-hint", text: "Zeitraumbeginn in UTC. Lücken in den Daten bleiben als Lücken sichtbar." })),
@@ -73,7 +73,7 @@ function spark(series, height = 120) {
   const w = 600, pad = 14;
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${w} ${height}`); svg.setAttribute("class", "pl-spark"); svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", known.length ? `Dreierquote, letzter Wert ${known.at(-1).rate} Prozent${known.length < series.length ? ", mit Lücken" : ""}` : "Keine Daten");
+  svg.setAttribute("aria-label", known.length ? `Hitrate, letzter Wert ${known.at(-1).rate} Prozent${known.length < series.length ? ", mit Lücken" : ""}` : "Keine Daten");
   svg.setAttribute("preserveAspectRatio", "none");
   const y = v => pad + (height - 2 * pad) * (1 - v / 100);
   svg.innerHTML = `<defs><linearGradient id="plSparkFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--pl-gold)" stop-opacity=".28"/><stop offset="1" stop-color="var(--pl-gold)" stop-opacity="0"/></linearGradient></defs>` +
@@ -125,9 +125,9 @@ async function liveStatistik(ctx, page) {
   const L = live;
   page.append(
     surface({ title: "Clan im Überblick", actions: chip("Letzte 30 Tage", "") }, h("div", { class: "pl-pair", "data-key": "stats-tiles" }, view.tiles.map(t =>
-      h("button", { type: "button", class: "pl-stattile pl-stattile-btn", "data-key": "stats-tile:" + (t.label === "CWL" ? "cwl" : "normal"), "aria-label": t.label + " – Spielerwerte ansehen", onClick: () => toList(t.label === "CWL" ? "cwl" : "normal") }, h("b", { text: t.label }), h("strong", { text: pct(t.hitRate) }), h("span", { class: "pl-muted", text: "Dreierquote" }), meter((t.hitRate ?? 0) / 100),
+      h("button", { type: "button", class: "pl-stattile pl-stattile-btn", "data-key": "stats-tile:" + (t.label === "CWL" ? "cwl" : "normal"), "aria-label": t.label + " – Spielerwerte ansehen", onClick: () => toList(t.label === "CWL" ? "cwl" : "normal") }, h("b", { text: t.label }), h("strong", { text: pct(t.hitRate) }), h("span", { class: "pl-muted", text: "Hitrate" }), meter((t.hitRate ?? 0) / 100),
         tileRow("Angriffe", t.attacks), tileRow("Ø Sterne", stars(t.averageStars)), tileRow(t.unit, t.wars))))),
-    surface({ title: "Dreierquote je Krieg", actions: stats.loadReport ? button("Verlauf ↗", { variant: "quiet", key: "stats-to-history", onClick: () => ctx.navigate("statistik", "verlauf") }) : null }, statChart(view.series)),
+    surface({ title: "Hitrate je Krieg", actions: stats.loadReport ? button("Verlauf ↗", { variant: "quiet", key: "stats-to-history", onClick: () => ctx.navigate("statistik", "verlauf") }) : null }, statChart(view.series)),
     surface({ title: "Spieler im Fokus", flush: true }, view.focus.length ? [list(view.focus.map(f => row({ title: f.name, sub: f.label, trail: h("b", { class: "pl-num", text: f.value }), key: "focus:" + f.tag, chevron: true,
       onClick: () => L.openProfileDialog(ctx, { tag: f.tag, tab: f.entry, query: { ...L.playerQueries().players, page: 1 } }) }))), h("p", { class: "pl-hint pl-inset", text: "Beste belegte Leistung ab sechs Angriffen. Bei Gleichstand wechselt die Auswahl täglich." })] : h("p", { class: "pl-muted pl-inset", text: "Noch keine sechs Angriffe pro Spieler belegt." })),
     rankedOverview(ctx),

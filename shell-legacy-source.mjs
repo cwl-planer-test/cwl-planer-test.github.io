@@ -117,7 +117,7 @@ export function planToolsFromLegacy(v) {
     performance[id] = { local: p.local === true, metric: p.metric == null ? null : t(p.metric), lines: (Array.isArray(p.lines) ? p.lines : []).filter(l => l && typeof l === "object").map(l => ({ cls: t(l.cls), label: t(l.label), title: t(l.title), ...(["good", "medium", "low"].includes(l.tone) ? { tone: l.tone } : {}), ...(Number.isFinite(l.value) ? { value: Math.max(0, Math.min(100, l.value)) } : {}),
       ...(l.gap && typeof l.gap === "object" ? { gap: { text: t(l.gap.text), reason: t(l.gap.reason), hitrate: Number.isFinite(l.gap.hitrate?.rate) && l.gap.hitrate.attacks > 0 ? { rate: l.gap.hitrate.rate, attacks: l.gap.hitrate.attacks } : null } } : {}) })) };
   }
-  return { status: t(v.status), manage: { visible: v.manage?.visible === true, label: t(v.manage?.label) }, apiLinked: v.apiLinked === true,
+  return { status: t(v.status), planning: v.planning?.text ? { stale: v.planning.state === "stale", text: t(v.planning.text) } : null, manage: { visible: v.manage?.visible === true, label: t(v.manage?.label) }, apiLinked: v.apiLinked === true,
     metric: { enabled: v.metric?.enabled === true, value: ["cw", "cwl", "hitrate", "current-cwl"].includes(v.metric?.value) ? v.metric.value : "combined" },
     dayView: v.dayView === "all" ? "all" : "single", liveRefresh: v.liveRefresh === true, performance };
 }

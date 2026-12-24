@@ -8,6 +8,9 @@ import { button, surface, banner } from "./shell-c-ui.mjs?v=1.74.0";
 /** Append children; null/undefined/false are skipped (native Element.append would write the text "null"). */
 const put = (el, ...kids) => append(el, kids);
 
+/** A jump leads to the war day itself: the day bar moves to the top, its card follows directly below (on phones it would otherwise start out of view). */
+const showDay = () => requestAnimationFrame(() => document.querySelector(".pl-app .pl-planbar")?.scrollIntoView({ block: "start" }));
+
 /** The overview card at the top of the plan page, or null when there is nothing to show (no live CWL, postseason). */
 export function liveOverview(ctx) {
   const { state } = ctx, live = state.live;
@@ -17,7 +20,7 @@ export function liveOverview(ctx) {
   const api = ctx.source.live, body = h("div", { class: "pl-stack pl-live-overview", "data-key": "live-overview" });
   const jumps = o.jumps.filter(j => j.visible);
   put(body, h("div", { class: "pl-live-ov-line" }, h("p", { class: "pl-muted pl-live-ov-status", text: o.status }),
-    jumps.length ? h("div", { class: "pl-actions pl-live-jumps" }, jumps.map(j => button(j.label, { key: "live-jump:" + j.phase, onClick: () => ctx.set({ selectedDay: j.day }) }))) : null));
+    jumps.length ? h("div", { class: "pl-actions pl-live-jumps" }, jumps.map(j => button(j.label, { key: "live-jump:" + j.phase, onClick: () => { ctx.set({ selectedDay: j.day }); showDay(); } }))) : null));
   const a = o.attention;
   if (a) put(body, h("div", { class: "pl-live-attention", "data-kind": a.kind, "data-acknowledged": a.acknowledged ? "true" : null, role: "status" },
     h("b", { text: a.headline }), a.names ? h("span", { class: "pl-live-attention-names", text: a.names }) : null, h("span", { class: "pl-hint", text: a.note }),

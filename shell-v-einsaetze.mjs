@@ -10,7 +10,7 @@ import { participants } from "./shell-plan-adapter.mjs?v=1.74.0";
 const num = v => (v == null ? "–" : v);
 const FILTERS = [["all", "Alle Spieler"], ["zero", "Ohne geplanten Einsatz"], ["played", "Bereits gespielt"], ["future", "Noch geplant"]];
 const SORTS = [["default", "Sortieren: Einsätze ↑"], ["open-desc", "Offene Einsätze ↓"], ["open-asc", "Offene Einsätze ↑"], ["stars-asc", "Abstand zu 8★ ↑"], ["stars-desc", "Abstand zu 8★ ↓"],
-  ["hit-desc", "3★-Quote ↓"], ["avg-desc", "Ø Sterne ↓"], ["attacks-desc", "Ausgeführte Angriffe ↓"], ["name", "Name A–Z"]];
+  ["hit-desc", "Hitrate ↓"], ["avg-desc", "Ø Sterne ↓"], ["attacks-desc", "Ausgeführte Angriffe ↓"], ["name", "Name A–Z"]];
 const GROUPS = [["all", "Alle Spieler"], ["rotation", "Rotierende Spieler"]];
 const PROGRESS = [["all", "Alle Ziele"], ["target-open", "Ziel offen"], ["target-met", "Ziel erreicht"]];
 const MEDALS = [["all", "Alle 8★"], ["open", "8 Sterne offen"], ["reached", "8 Sterne erreicht"]];
@@ -43,12 +43,12 @@ const splitBar = (r, days, label) => {
   const width = v => `width:${Math.max(0, Math.min(1, (v ?? 0) / (days || 1))) * 100}%`;
   return h("div", { class: "pl-sum-bar" }, h("span", { class: "pl-split-bar", role: "img", "aria-label": label }, h("i", { class: "done", style: width(r.played) }), h("i", { style: width(r.open) })), h("small", { "aria-hidden": "true", text: `${num(r.count)}/${num(days)}` }), h("span", { class: "pl-sum-daysof", "aria-hidden": "true" }, h("b", { text: num(r.count) }), ` von ${num(days)}`, h("span", { class: "pl-word", text: " Tagen" })));
 };
-const cwlLine = r => (r.current?.executed ? `CWL bisher · 3★-Quote: ${r.current.hitRate} % (${r.current.threes}/${r.current.executed} AG) · Ø ${dec2(r.current.averageStars)} ★` : "CWL bisher · noch keine Angriffe belegt")
+const cwlLine = r => (r.current?.executed ? `CWL bisher · Hitrate: ${r.current.hitRate} % (${r.current.threes}/${r.current.executed} AG) · Ø ${dec2(r.current.averageStars)} ★` : "CWL bisher · noch keine Angriffe belegt")
   + (r.unknown ? ` · ${r.unknown} beendete Tage ohne Angriffsbeleg` : "") + (r.missed ? ` · ${r.missed} bestätigte Ausfälle` : "");
 
 /** What an open tile says in full about this CWL, in short for the compact phone tile. null = nothing known yet for this player. */
 function shortFacts(r) {
-  const facts = [r.current?.executed ? h("span", { title: "3★-Quote in dieser CWL", text: `3★ ${r.current.hitRate} %` }) : null,
+  const facts = [r.current?.executed ? h("span", { title: "Hitrate in dieser CWL", text: `3★ ${r.current.hitRate} %` }) : null,
     r.missed ? h("span", { class: "bad", text: `${r.missed} ${r.missed === 1 ? "Ausfall" : "Ausfälle"}` }) : null, r.unknown ? h("span", { class: "warn", text: `${r.unknown} ungeklärt` }) : null,
     r.goal ? h("span", { class: "goal " + (r.goal.tone || ""), title: r.goal.label, text: `${r.goal.unknown ? "mind. " : ""}${num(r.goal.stars)}/8 ★` }) : null].filter(Boolean);
   return facts.length ? facts : null;

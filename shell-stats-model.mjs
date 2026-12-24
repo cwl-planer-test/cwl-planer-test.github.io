@@ -46,7 +46,7 @@ export function playersView(evidence, q, form, pageSize) {
   const m = listModel(evidence, q, form, pageSize);
   const kpis = form
     ? [["Ø Formwert", m.main.length ? fmt(m.main.reduce((n, p) => n + p.formIndex, 0) / m.main.length) : "–"], ["Mit Rang", m.main.length + " / " + m.rows.length], ["Gute Basis", String(m.main.filter((p) => p.attacks >= m.good).length)]]
-    : [["Angriffe", String(m.count)], ["Dreierquote", m.count ? pct(Math.round((100 * m.triples) / m.count)) : "–"], ["Ø Sterne", m.count ? stars(m.total / m.count) : "–"]];
+    : [["Angriffe", String(m.count)], ["Hitrate", m.count ? pct(Math.round((100 * m.triples) / m.count)) : "–"], ["Ø Sterne", m.count ? stars(m.total / m.count) : "–"]];
   const rows = m.page.rows.map((p, i) => {
     const thin = form ? !p.qualified : p.attacks > 0 && p.attacks < 6;
     const hist = !form && p.th && !evidence.current.get(p.tag)?.townHall;
@@ -105,8 +105,8 @@ export function profileView(evidence, tag, tab, query = {}, ranked = { row: null
     out.foot = `${fmt(f?.performed)} ausgeführt · ${fmt(f?.missedKnown)} bestätigt verpasst · ${fmt(f?.excludedUnknownRH)} ohne RH-Zuordnung`;
     return out;
   }
-  out.kpis = [["Angriffe", fmt(p?.attacks), typeName(q.type)], ["Dreierquote", pct(p?.hitRate), fmt(p?.threes) + " Dreier"], ["Ø Sterne", stars(p?.averageStars), pct(p?.destruction) + " Zerstörung"], ["Verpasst", String(miss(p)), ""]];
-  out.notes = [p && !p.missedComplete ? "Offene Slots – nur bestätigte Ausfälle zählen. Sie gelten für alle Gegner-RH." : "", p && p.desSamples < p.attacks ? `Zerstörung für ${p.desSamples} von ${p.attacks} Angriffen bekannt.` : "", p && p.attacks < 6 ? "Wenige Angriffe – Quote nur bedingt aussagekräftig." : ""].filter(Boolean);
+  out.kpis = [["Angriffe", fmt(p?.attacks), typeName(q.type)], ["Hitrate", pct(p?.hitRate), fmt(p?.threes) + " Dreier"], ["Ø Sterne", stars(p?.averageStars), pct(p?.destruction) + " Zerstörung"], ["Verpasst", String(miss(p)), ""]];
+  out.notes = [p && !p.missedComplete ? "Offene Slots – nur bestätigte Ausfälle zählen. Sie gelten für alle Gegner-RH." : "", p && p.desSamples < p.attacks ? `Zerstörung für ${p.desSamples} von ${p.attacks} Angriffen bekannt.` : "", p && p.attacks < 6 ? "Wenige Angriffe – Hitrate nur bedingt aussagekräftig." : ""].filter(Boolean);
   if (tab === "overview") { out.form = { label: (f?.formProvisional ? "Vorläufige Form" : "Form") + " · " + days + " Tage", value: fmt(f?.formIndex) + " · Trend " + delta(f?.delta) }; out.ranked = rankedSummaryModel(ranked.row, ranked.loading); }
   else {
     const breakdown = new Map();

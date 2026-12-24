@@ -1,11 +1,11 @@
 // GENERIERT aus planner-ui/views/kader.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, chip, check, segmented, field, banner, emptyState, button, thBadge, environmentHint } from "./shell-c-ui.mjs?v=1.74.0";
+import { surface, list, chip, check, segmented, field, banner, emptyState, button, thBadge, environmentHint, lockedPanel } from "./shell-c-ui.mjs?v=1.74.0";
 import { can } from "./shell-permissions.mjs?v=1.74.0";
 import { participants } from "./shell-plan-adapter.mjs?v=1.74.0";
-import { draftBanner } from "./shell-c-save-status.mjs?v=1.74.0";
+import { draftBanner, reviewPanel, reviewToggle } from "./shell-c-save-status.mjs?v=1.74.0";
 import { rosterPanel, ROSTER_COPY } from "./shell-c-roster-panel.mjs?v=1.74.0";
-import { strategicPanel } from "./shell-c-strategic-panel.mjs?v=1.74.0";
+import { strategicPanel, strategicAvailable } from "./shell-c-strategic-panel.mjs?v=1.74.0";
 import { manageSurface, bulkBar, sortControls, performanceChip, selectBox, orderButtons, MEMBER_COPY } from "./shell-c-member-tools.mjs?v=1.74.0";
 
 // Cloud profiles mark left players; the existing app locks their switches, so does the shell.
@@ -45,16 +45,22 @@ export function renderKader(ctx) {
     (state.kader.filter === "all" || (state.kader.filter === "in" ? m.participating : state.kader.filter === "fixed" ? m.fixed : !m.participating)));
   const selecting = selectionTools && state.kader.selecting, selected = new Set(state.kader.selected);
   page.append(h("div", { class: "pl-pagehead" }, h("div", {}, h("h1", { text: "Kader" }),
-    h("p", { class: "pl-sub", text: state.members.length ? [`${participants(state.members).length} von ${state.members.length} im Plan`, ...(view?.cloud ? [count(state.members.filter(m => m.cocSyncState === "new").length, "neu"), count(state.members.filter(former).length, "ausgetreten")] : [])].filter(Boolean).join(" · ") : "Noch keine Spieler im Kader" })), h("div", { class: "pl-actions" }, ctx.helpButton("kader"))));
-  page.append(...[environmentHint(ctx), draftBanner(ctx)].filter(Boolean));
+    h("p", { class: "pl-sub", text: state.members.length ? [`${participants(state.members).length} von ${state.members.length} im Plan`, ...(view?.cloud ? [count(state.members.filter(m => m.cocSyncState === "new").length, "neu"), count(state.members.filter(former).length, "ausgetreten")] : [])].filter(Boolean).join(" · ") : "Noch keine Spieler im Kader" })), h("div", { class: "pl-actions" }, reviewToggle(ctx), ctx.helpButton("kader"))));
+  page.append(...[environmentHint(ctx), draftBanner(ctx), reviewPanel(ctx)].filter(Boolean));
+  // Two areas as on the members page of the existing app; the second one exists only with the existing app's release lock and phase.
+  // Whoever is already there keeps the area with a reason while it is briefly unavailable, instead of being thrown back to the list.
+  const planning = state.sub === "planung" && Boolean(ctx.source.strategic);
+  if (planning || strategicAvailable(ctx)) {
+    const areas = segmented([{ value: "list", label: "Mitgliederliste" }, { value: "planung", label: "Planungsmodus" }], planning ? "planung" : "list", v => ctx.navigate("kader", v === "planung" ? v : null), { label: "Bereich", key: "kader-area", role: "group" });
+    areas.classList.add("pl-kader-areas"); page.append(areas);
+    if (planning) { page.append(strategicPanel(ctx) || lockedPanel({ title: "Planungsmodus", reason: "Die Einstellungen stehen momentan nicht zur Verfügung. Prüfe deinen Zugriff oder warte auf bestätigte CWL-Daten. Der gespeicherte Plan bleibt unverändert." })); return page; }
+  }
   if (!editable) page.append(banner({ title: "Nur lesen", text: "Den Kader ändern Vize und Eigentümer.", tone: "info", iconName: "lock" }));
   const names = new Map(); for (const m of state.members) { const k = m.name.trim().toLocaleLowerCase("de"); names.set(k, (names.get(k) || 0) + 1); }
   const manual = Boolean(tools?.move) && editable && view.sort === "manual", ordering = manual && state.kader.ordering === true;
   const items = rows.map(m => memberRow(ctx, m, { view, editable, selecting, selected, sameName: names.get(m.name.trim().toLocaleLowerCase("de")) > 1 }));
   const sync = rosterPanel(ctx);
   if (sync) page.append(sync);
-  const strategic = strategicPanel(ctx, "kader"); // Intelligenter Planer (Beta): roster recommendations, only with the existing app's release lock
-  if (strategic) page.append(strategic);
   if (canAdd) page.append(manageSurface(ctx));
   if (selecting) page.append(bulkBar(ctx, rows.map(m => m.id)));
   const set = patch => ctx.set(s => ({ kader: { ...s.kader, ...patch } }));

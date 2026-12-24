@@ -1,7 +1,7 @@
 import { cleanTag, computeStatsTimeline } from "./cwl-stats-core.mjs?v=1.74.0";
 const day = 86400000;
 export const metrics = [
-  ["hitRate", "Dreierquote"],
+  ["hitRate", "Hitrate"],
   ["averageStars", "Ø Sterne"],
   ["attacks", "Angriffe"],
 ];
@@ -297,7 +297,7 @@ export function compareModels(ui) {
           title: k === "attack" ? "Offensive" : "Defensive · weniger erhalten ist besser",
           mirrors: [
             mirror(k === "attack" ? "AG" : "DEF", l.count, r.count),
-            mirror("Dreierquote", l.tripleRate == null ? null : l.tripleRate * 100, r.tripleRate == null ? null : r.tripleRate * 100, 100, pct),
+            mirror(k === "attack" ? "Hitrate" : "Dreierquote", l.tripleRate == null ? null : l.tripleRate * 100, r.tripleRate == null ? null : r.tripleRate * 100, 100, pct),
             mirror("Ø Sterne", l.averageStars, r.averageStars, 3, stars),
             mirror("Ø Zerstörung", l.averageDestruction, r.averageDestruction, 100, pct),
           ],
@@ -314,7 +314,7 @@ export function compareModels(ui) {
       return out;
     }
     const mirrors = [
-      mirror("Dreierquote", a.hitRate, b.hitRate, 100, pct),
+      mirror("Hitrate", a.hitRate, b.hitRate, 100, pct),
       mirror("Ø Sterne", a.averageStars, b.averageStars, 3, stars),
       mirror("Ø Zerstörung", a.destruction, b.destruction, 100, pct),
       mirror("Dreier", a.threes, b.threes),

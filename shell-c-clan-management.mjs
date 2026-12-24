@@ -10,7 +10,7 @@ const SECTIONS = [["actions", "Handlungsbedarf", "Prüfungen"], ["members", "Mit
 const SOURCES = [["overview", "Übersicht", "Alle"], ["rank", "Ränge", null], ["cw", "Clankriege", "CW"], ["cwl", "CWL", null]];
 const RULE_FIELDS = [
   ["performance", "performance_min_days", "Mindestens bestätigte Clantage", 1, 365, 14, true], ["performance", "performance_min_attacks", "Mindestens belegte Angriffe", 1, 100, 10, true],
-  ["performance", "performance_three_star_percent", "3★-Quote mindestens (%)", 0, 100, 80, true], ["performance", "performance_lookback_days", "Angriffe aus den letzten Tagen", 7, 730, 14, true],
+  ["performance", "performance_three_star_percent", "Hitrate mindestens (%)", 0, 100, 80, true], ["performance", "performance_lookback_days", "Angriffe aus den letzten Tagen", 7, 730, 14, true],
   ["loyalty", "loyalty_min_days", "Mindestens bestätigte Clantage", 1, 730, 60, true], ["loyalty", "loyalty_min_donations", "Mindestens zusätzliche Spenden (belegt)", 1, 100000, 50, true],
   ["loyalty", "loyalty_min_active_days", "Mindestens Tage mit neuen Spenden", 1, 365, 3, true], ["loyalty", "loyalty_lookback_days", "Spenden der letzten Tage", 7, 365, 30, true],
   ["loyalty", "absence_reset_days", "Rückkehr prüfen ab (Tage Abwesenheit; leer = nie)", 1, 365, 10, false],
@@ -294,7 +294,7 @@ function createPanel(source) {
   function renderProgress(p) {
     const info = el("div", "", "clan-management-progress"); info.setAttribute("role", "listitem");
     const metrics = el("dl");
-    for (const [label, value] of [["Mindestens " + p.minDays + " Clantage", p.timeOK], ["Mindestens " + p.minAttacks + " API-Angriffe", p.attackCountOK], ["Angriffszahl und " + p.minQuote + " % 3★-Quote", p.attackAndQuoteOK], ["Alle Leistungskriterien erfüllt", p.allOK]]) {
+    for (const [label, value] of [["Mindestens " + p.minDays + " Clantage", p.timeOK], ["Mindestens " + p.minAttacks + " API-Angriffe", p.attackCountOK], ["Angriffszahl und " + p.minQuote + " % Hitrate", p.attackAndQuoteOK], ["Alle Leistungskriterien erfüllt", p.allOK]]) {
       const r = el("div"); r.append(el("dt", label), el("dd", p.known ? value + " / " + p.known : "–")); metrics.append(r);
     }
     const days = p.maxSeconds === null ? null : Math.floor(p.maxSeconds / 864) / 100;

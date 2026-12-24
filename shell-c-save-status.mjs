@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/components/save-status.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Honest save state of the live app: what the Cloud badge of the existing app says, plus the open draft of a Vize.
 // Nothing is shown without data from the source (no invented "saved").
-import { h } from "./shell-dom.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.74.0";
 import { banner, button, chip, surface } from "./shell-c-ui.mjs?v=1.74.0";
 
 export const saveTone = s => s.error || s.conflict || s.offline ? "warn" : /gespeichert$/.test(s.text) ? "good" : "info";
@@ -35,6 +35,7 @@ export function draftBanner(ctx) {
     actions: [button("Vorschlag einreichen", { variant: "primary", key: "draft-submit", disabled: !r.planningOk, onClick: ctx.openSubmitDraft })] });
 }
 
+const hasReview = r => Boolean(r && !r.paused && (r.isOwner || r.isEditor));
 const STATUS = { pending: "Eingereicht", accepted: "Angenommen", rejected: "Abgelehnt", stale: "Veraltet", withdrawn: "Zurückgezogen" };
 
 /**
@@ -44,7 +45,7 @@ const STATUS = { pending: "Eingereicht", accepted: "Angenommen", rejected: "Abge
  */
 export function reviewPanel(ctx) {
   const r = ctx.state.review;
-  if (!r || r.paused || !(r.isOwner || r.isEditor)) return null;
+  if (!hasReview(r) || !ctx.state.reviewOpen) return null;
   const locked = r.planReleased, owner = r.isOwner, pending = r.suggestions.filter(s => s.status === "pending").length;
   const hint = owner
     ? (locked ? "Du kannst weiterhin direkt bearbeiten. Vize senden Vorschläge, die du übernehmen oder ablehnen kannst." : "Du und deine Vize könnt den Plan gemeinsam bearbeiten. Nach der Freigabe reichen Vize Änderungen nur noch als Vorschlag ein.")
@@ -56,8 +57,24 @@ export function reviewPanel(ctx) {
     s.status === "pending" ? h("div", { class: "pl-actions" }, owner
       ? [button("Übernehmen", { variant: "primary", key: "sug-accept:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "accept") }), button("Ablehnen", { key: "sug-reject:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "reject") })]
       : [button("Zurückziehen", { key: "sug-withdraw:" + s.id, onClick: () => ctx.decideSuggestion(s.id, "withdraw") })]) : null));
-  return surface({ title: "Planfreigabe", cls: "pl-release", actions: h("span", {}, owner && pending ? chip(`${pending} ${pending === 1 ? "Vorschlag" : "Vorschläge"} offen`, "warn") : null, chip(locked ? "Freigegeben" : "Offen", locked ? "good" : "gold")) },
+  return surface({ title: "Planfreigabe", cls: "pl-release", actions: h("span", { class: "pl-release-state" }, owner && pending ? chip(`${pending} ${pending === 1 ? "Vorschlag" : "Vorschläge"} offen`, "warn") : null, chip(locked ? "Freigegeben" : "Offen", locked ? "good" : "gold")) },
     h("p", { class: "pl-muted", "data-key": "review-hint", text: hint }),
     owner ? h("div", { class: "pl-actions" }, button(locked ? "Plan wieder öffnen" : "Plan freigeben", { variant: locked ? "" : "primary", key: "release-toggle", disabled: !locked && !r.planningOk, title: !locked && !r.planningOk ? "Zuerst Konflikte bei Einsatzzielen und Tagesregeln beheben." : null, onClick: ctx.toggleRelease })) : null,
     items.length ? h("div", { class: "pl-stack", style: "margin-top:12px" }, items) : (!owner && locked ? h("p", { class: "pl-muted", style: "margin-top:10px", text: "Noch keine Vorschläge eingereicht. Deine Änderungen werden erst nach dem Einreichen verschickt." }) : null));
+}
+
+/** Button in the head of the Kader page: shows the state of the release and opens the panel. It takes no line of its own away from the member list. */
+export function reviewToggle(ctx) {
+  const r = ctx.state.review;
+  if (!hasReview(r)) return null;
+  const open = ctx.state.reviewOpen === true, pending = r.isOwner ? r.suggestions.filter(s => s.status === "pending").length : 0;
+  return h("button", { type: "button", class: "pl-btn pl-release-toggle", "data-key": "review-toggle", "aria-expanded": String(open), onClick: () => ctx.set({ reviewOpen: !open }) },
+    h("span", { text: "Planfreigabe" }), pending ? chip(`${pending} offen`, "warn") : chip(r.planReleased ? "Freigegeben" : "Offen", r.planReleased ? "good" : "gold"), icon("chevron", "pl-release-chevron"));
+}
+
+/** Plan page: the release itself is managed on the Kader page; only suggestions waiting for the owner are announced here. */
+export function pendingSuggestionsBanner(ctx) {
+  const r = ctx.state.review, n = r && !r.paused && r.isOwner ? r.suggestions.filter(s => s.status === "pending").length : 0;
+  return n ? banner({ title: `${n} ${n === 1 ? "Vorschlag" : "Vorschläge"} offen`, text: "Ein Vize hat Änderungen am freigegebenen Plan eingereicht.", tone: "info", iconName: "info",
+    actions: [button("Vorschläge ansehen", { key: "to-suggestions", onClick: () => { ctx.set({ reviewOpen: true }); ctx.navigate("kader"); } })] }) : null;
 }

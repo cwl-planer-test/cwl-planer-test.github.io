@@ -29,7 +29,7 @@ export function chartGeometry(series, { width = 600, height = 150, pad = 16, hig
 
 /** opts: {height, metric (default: percent, "form" for the form curve when every series has unit ""), title, openWar(key), relative}; a point shows its note and the wars behind it.
  *  relative (period comparison): both periods share one scale from day 1 to day 30 of the period (labels "Tag N", like the old chart). */
-export function statChart(series, { height = 150, metric = null, title = "Dreierquote je Krieg", openWar = null, relative = false } = {}) {
+export function statChart(series, { height = 150, metric = null, title = "Hitrate je Krieg", openWar = null, relative = false } = {}) {
   const kind = metric || (series.every(x => x.unit === "") ? "form" : "hitRate");
   const { high, format } = metricScale(kind, series);
   const start = relative ? series[0].start : null, domain = relative ? [start, start + 29 * series[0].step] : null;

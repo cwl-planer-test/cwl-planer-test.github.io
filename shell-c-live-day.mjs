@@ -3,7 +3,7 @@
 // and the day views (open attacks / our team / opponent / plan). Every text and number comes from the existing cwl-live module
 // (`source.live`, model `CWLCloud.live.model`); the shell only renders it and calls the same copy-swaps action as the legacy button.
 import { h, icon, append } from "./shell-dom.mjs?v=1.74.0";
-import { chip, banner, button } from "./shell-c-ui.mjs?v=1.74.0";
+import { chip, banner, button, iconButton } from "./shell-c-ui.mjs?v=1.74.0";
 /** Append children; null/undefined/false are skipped (native Element.append would write the text "null"). */
 const put = (el, ...kids) => append(el, kids);
 
@@ -104,32 +104,81 @@ export function liveDaySection(ctx, day) {
   return sec;
 }
 
-const tagKey = t => String(t || "").trim().toUpperCase().replace(/^#?/, "#");
+export const tagKey = t => String(t || "").trim().toUpperCase().replace(/^#?/, "#");
 const swapKey = (day, tag) => day + "|" + tag;
 
 /** Plan lineup of a day in Clash order with the comparison marks of the existing app (already in Clash / out with replacements).
- *  `items` = [{ tag, li }] of the planned players; without a Clash comparison the planned order stays. Incoming candidates are
+ *  `items` = [{ tag, li }] of the planned players, `tileFor(tag)` = the full tile of any other known player (same values as everywhere); without a Clash comparison the planned order stays. Incoming candidates are
  *  not shown as chips: they appear in the list of the player who leaves (as in the existing page). */
-export function clashLineupItems(ctx, day, items) {
+export function clashLineupItems(ctx, day, items, tileFor = () => null) {
   const { state } = ctx, d = state.live?.mode === "live" ? state.live.days?.[day] : null, c = d?.available ? d.clash : null;
   if (!c) return items.map(x => x.li);
   const byTag = new Map(items.map(x => [tagKey(x.tag), x.li])), out = [];
   for (const v of c.visible) {
     if (v.kind === "present") { const li = byTag.get(tagKey(v.tag)); if (li) { li.classList.add("pl-live-present"); put(li, h("span", { class: "pl-live-state", text: v.label })); out.push(li); } }
-    else out.push(exitItem(ctx, day, v, c));
+    else out.push(...exitItem(ctx, day, v, c, tileFor));
   }
   return out;
 }
 
-function exitItem(ctx, day, v, c) {
-  const key = swapKey(day, v.tag), open = ctx.state.liveSwap?.[key] === true;
-  const toggle = h("button", { type: "button", class: "pl-live-exit-btn", "aria-expanded": String(open), "aria-label": v.aria, "data-key": `live-exit:${day}:${v.tag}`,
-    onClick: () => ctx.set(s => ({ liveSwap: { ...(s.liveSwap || {}), [key]: !open } })) },
-    h("span", { class: "pl-row-title", text: v.name }), h("span", { class: "pl-th", text: v.rh }), h("span", { class: "pl-live-state out", text: v.label }));
-  const li = h("li", { class: "pl-tile pl-live-exit", "data-tag": v.tag }, toggle);
-  if (open) put(li, h("div", { class: "pl-live-swap-panel", role: "group", "aria-label": c.swap.heading, "data-key": `live-swap:${day}:${v.tag}` },
-    h("b", { text: c.swap.heading }),
-    h("ul", { class: "pl-live-list" }, c.swap.cards.map(x => h("li", { class: "pl-live-incoming" }, h("span", { class: "pl-row-title", text: x.name }), h("span", { class: "pl-th", text: x.rh }), h("span", { class: "pl-live-state in", text: x.label })))),
-    h("p", { class: "pl-hint", text: c.swap.hint })));
-  return li;
+/* The replacement list is a small window over the tiles (as in the existing page): nothing moves, one window at a time. It belongs to the state, so new Clash data keep it open. */
+let openSwap = null, swapPlace = null;
+function closeSwap(focus = false) {
+  const w = openSwap;
+  if (!w) return;
+  openSwap = swapPlace = null;
+  // Taken out directly instead of re-rendering: a tap beside the window still reaches the button it hit.
+  w.ctx.set(s => (s.liveSwap === w.key ? { liveSwap: null } : {}), "silent");
+  w.panel.remove(); w.li.classList.remove("swapping"); w.toggle.setAttribute("aria-expanded", "false");
+  if (focus) w.toggle.focus({ preventScroll: true });
+}
+let swapListening = false;
+function listenForClose() {
+  if (swapListening) return;
+  swapListening = true;
+  const gone = () => !openSwap || !openSwap.panel.isConnected;
+  // pointerup, not pointerdown: scrolling the page with a finger does not close the window
+  document.addEventListener("pointerup", e => { if (!gone() && !openSwap.panel.contains(e.target) && !openSwap.toggle.contains(e.target)) closeSwap(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !gone() && !document.querySelector("dialog[open]")) { e.preventDefault(); closeSwap(true); } }, true);
+}
+/** Below the tile, or above it where that side has more room; the choice stays while the window is open. Phones use the full width of the lineup. */
+function placeSwap(li, panel, key) {
+  const list = li.parentElement?.getBoundingClientRect(), r = li.getBoundingClientRect();
+  if (!list?.width) return;
+  const width = list.width < 560 ? list.width : Math.min(list.width, Math.max(480, r.width * 2 + 10));
+  panel.style.width = width + "px";
+  panel.style.left = Math.min(r.left - list.left, list.width - width) + "px";
+  if (swapPlace?.key !== key) {
+    const nav = document.querySelector(".pl-bottomnav")?.getBoundingClientRect(), floor = nav?.height ? nav.top : innerHeight, head = document.querySelector(".pl-header")?.getBoundingClientRect().bottom || 0;
+    const below = floor - r.bottom - 14, above = r.top - head - 14, up = panel.scrollHeight > below && above > below;
+    swapPlace = { key, up, max: Math.max(240, Math.min(520, up ? above : below)) };
+  }
+  panel.style.top = swapPlace.up ? "auto" : r.bottom - list.top + 8 + "px";
+  panel.style.bottom = swapPlace.up ? list.bottom - r.top + 8 + "px" : "auto";
+  panel.style.maxHeight = swapPlace.max + "px";
+}
+
+function exitItem(ctx, day, v, c, tileFor) {
+  const key = swapKey(day, v.tag), open = ctx.state.liveSwap === key;
+  const simple = x => h("li", { class: "pl-tile" }, h("span", { class: "pl-row-title", text: x.name }), h("span", { class: "pl-th", text: x.rh }));
+  const full = x => { const card = (x.tag && tileFor(x.tag)) || simple(x); card.classList.remove("pl-tile-fold"); return card; }; // inside the window always with all values
+  // The player keeps their own tile with all values, outlined red; the whole tile opens the list of incoming players.
+  const toggle = h("button", { type: "button", class: "pl-live-exit-btn", "aria-haspopup": "dialog", "aria-expanded": String(open), "aria-label": v.aria, "data-key": `live-exit:${day}:${v.tag}`,
+    onClick: () => { if (toggle.getAttribute("aria-expanded") === "true") closeSwap(); else ctx.set({ liveSwap: key }); } });
+  const li = tileFor(v.tag) || simple(v);
+  li.classList.add("pl-live-exit"); li.classList.toggle("swapping", open); li.dataset.tag = v.tag;
+  put(li, h("span", { class: "pl-live-state out", text: v.label }), toggle);
+  if (!open) return [li];
+  const leaving = full(v); // phone: the small tile shows only the most important values, the window all of them for comparison
+  leaving.classList.add("pl-live-leaving"); leaving.querySelector(".pl-row-title").prepend(h("span", { class: "pl-live-out", text: "↓ Raus: " }));
+  // its own entry of the list (taken out of the flow), so the rules of the small phone tile do not reach the cards in it
+  const panel = h("li", { class: "pl-live-swap-panel", role: "dialog", "aria-label": c.swap.heading, "data-key": `live-swap:${day}:${v.tag}` },
+    h("ul", { class: "pl-tiles pl-live-leaving-list" }, leaving),
+    h("div", { class: "pl-live-swap-head" }, h("b", { text: c.swap.heading }), iconButton("close", "Wechselanzeige schließen", { onClick: () => closeSwap(true) })),
+    h("ul", { class: "pl-tiles" }, c.swap.cards.map(x => { const card = full(x); card.classList.add("pl-live-incoming"); put(card, h("span", { class: "pl-live-state in", text: x.label })); return card; })),
+    h("p", { class: "pl-hint", text: c.swap.hint }));
+  openSwap = { ctx, key, li, panel, toggle };
+  listenForClose();
+  new ResizeObserver(() => placeSwap(li, panel, key)).observe(li);
+  return [li, panel];
 }
