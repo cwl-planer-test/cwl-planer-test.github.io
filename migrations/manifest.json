@@ -84,6 +84,10 @@
   {
    "name": "0021_lab_feed_begin.sql",
    "sha256": "addc53c96d688dabd765978a088e9173cf009cac8f74836d99aec72b15742e9c"
+  },
+  {
+   "name": "0022_lab_feed_ranked.sql",
+   "sha256": "692b4df94faa3cae2c44aee7bdd5087238ed16da5500489c9504846c4a5944b3"
   }
  ]
 }
