@@ -1,14 +1,14 @@
 // GENERIERT aus planner-ui/shell.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // App shell: header, navigation (variant A/B), data-status popover, gear quick menu, dialogs, route outlet.
 // Knows nothing about planning or statistics; views are lazy modules that receive a context.
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { iconButton, openDialog, openPopover, button, chip, list, row, segmented, surface, banner, lockedPanel } from "./shell-c-ui.mjs?v=1.74.0";
-import { buildNavigation, activePrimary } from "./shell-nav-config.mjs?v=1.74.0";
-import { describeFreshness, worstLevel, manualRefreshPolicy } from "./shell-data-status.mjs?v=1.74.0";
-import { THEME_OPTIONS } from "./shell-v-einstellungen.mjs?v=1.74.0";
-import { ROLE_LABEL } from "./shell-permissions.mjs?v=1.74.0";
-import { extensionsSurface } from "./shell-c-extension-list.mjs?v=1.74.0";
-import { saveStatusLine, storageIssueBanner } from "./shell-c-save-status.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { iconButton, openDialog, openPopover, button, chip, list, row, segmented, surface, banner, lockedPanel } from "./shell-c-ui.mjs?v=1.76.0";
+import { buildNavigation, activePrimary } from "./shell-nav-config.mjs?v=1.76.0";
+import { describeFreshness, worstLevel, manualRefreshPolicy } from "./shell-data-status.mjs?v=1.76.0";
+import { THEME_OPTIONS } from "./shell-v-einstellungen.mjs?v=1.76.0";
+import { ROLE_LABEL } from "./shell-permissions.mjs?v=1.76.0";
+import { extensionsSurface } from "./shell-c-extension-list.mjs?v=1.76.0";
+import { saveStatusLine, storageIssueBanner } from "./shell-c-save-status.mjs?v=1.76.0";
 
 const LEVEL_TEXT = { fresh: "Aktuell", aging: "Etwas älter", stale: "Veraltet", error: "Fehler beim Abruf", unknown: "Stand unbekannt" };
 

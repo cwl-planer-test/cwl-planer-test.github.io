@@ -3,7 +3,7 @@
 // Contract (docs/APP_SHELL_EXTENSIONS.md): an extension registers itself, the shell never imports it by name.
 //   window.CWLShellExtensions.register({ id, label, group:"more", icon?, badge?, roles?, mount(container, ctx) })
 // mount may return a cleanup function (or a promise of one). Without registrations nothing is shown.
-import { iconNames } from "./shell-dom.mjs?v=1.74.0";
+import { iconNames } from "./shell-dom.mjs?v=1.76.0";
 const ID = /^[a-z][a-z0-9-]{1,40}$/;
 export const EXTENSION_ROLES = Object.freeze(["owner", "editor", "viewer", "guest"]);
 export const DEFAULT_EXTENSION_ROLES = Object.freeze(["owner", "editor", "viewer"]);

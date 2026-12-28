@@ -2,8 +2,8 @@
 // CWL season views, natively in the shell: group table / opponents, rounds, players, the recap of the last CWL on the plan page and the
 // CWL pause. Texts and values come from the models of the existing app (cwl-season-view.mjs, cwl-live.mjs; `source.season`,
 // `state.live.recap`); the shell only draws them. The old page draws the same models as HTML.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, segmented } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, segmented } from "./shell-c-ui.mjs?v=1.76.0";
 
 const safeUrl = u => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
 

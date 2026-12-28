@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/views/clan-konto-live.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Clan & Konto (native) for the live app: the read model and every command come from the existing account module
 // (CWLCloud.account, same functions as its account page, confirmations as shell dialogs). The shell decides nothing about rights.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, button, field, banner, emptyState } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, chip, button, field, banner, emptyState } from "./shell-c-ui.mjs?v=1.76.0";
 
 const ROLE_TXT = { owner: "Besitzer", editor: "Vize", viewer: "Beobachter" };
 const roleTone = r => (r === "owner" ? "gold" : r === "editor" ? "good" : "");

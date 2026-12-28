@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/stats-model.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Statistics for the app shell: the model comes from the existing statistics module (window.CWLCloudStats.getModel, same reconciled and
 // authorized rows as the old panels); every number below is computed by the SAME functions as the old panels (createEvidence, overviewModel).
-import { createEvidence, overviewModel, statFormat, listModel, rowNote, periodOptions, baseQuery, historyQuery, thresholds, paginate, archiveFor, compareFor, applyQueryChange, compareActions, switchCompareMode, timelineModel, rankedSummaryModel, selectHistoryMode } from "./cwl-stats-workspace.mjs?v=1.74.0";
+import { createEvidence, overviewModel, statFormat, listModel, rowNote, periodOptions, baseQuery, historyQuery, thresholds, paginate, archiveFor, compareFor, applyQueryChange, compareActions, switchCompareMode, timelineModel, rankedSummaryModel, selectHistoryMode } from "./cwl-stats-workspace.mjs?v=1.76.0";
 
 export const { fmt, pct, stars, date, miss, delta, typeName } = statFormat;
 export { baseQuery, historyQuery, periodOptions, selectHistoryMode, compareActions, switchCompareMode };

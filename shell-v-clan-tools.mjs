@@ -1,11 +1,11 @@
 // GENERIERT aus planner-ui/views/clan-tools.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, button, segmented, lockedPanel, banner, isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.74.0";
-import { can, lockReason } from "./shell-permissions.mjs?v=1.74.0";
-import { CLAN_TOOL_ENTRIES, EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
-import { managementPanel } from "./shell-c-clan-management.mjs?v=1.74.0";
-import { rafflePanel, RAFFLE_COPY } from "./shell-c-raffle-panels.mjs?v=1.74.0";
-import { backupPanel } from "./shell-c-settings-panels.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, chip, button, segmented, lockedPanel, banner, isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.76.0";
+import { can, lockReason } from "./shell-permissions.mjs?v=1.76.0";
+import { CLAN_TOOL_ENTRIES, EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.76.0";
+import { managementPanel } from "./shell-c-clan-management.mjs?v=1.76.0";
+import { rafflePanel, RAFFLE_COPY } from "./shell-c-raffle-panels.mjs?v=1.76.0";
+import { backupPanel } from "./shell-c-settings-panels.mjs?v=1.76.0";
 
 const LEGACY_LINK = EXISTING_APP_URL;
 const levelTone = { warn: "warn", info: "" };

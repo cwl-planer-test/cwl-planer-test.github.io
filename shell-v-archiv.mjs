@@ -1,11 +1,11 @@
 // GENERIERT aus planner-ui/views/archiv.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // CWL-Archiv (Mehr): visible for every role, like in the existing app (viewers only lose "delete"). Native list for sources without a
 // hosted existing view; the live app shows its own full archive (group results, recap, delete) through the host.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row } from "./shell-c-ui.mjs?v=1.74.0";
-import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
-import { isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.74.0";
-import { archiveList, archiveRefresh } from "./shell-c-archive-views.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row } from "./shell-c-ui.mjs?v=1.76.0";
+import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.76.0";
+import { isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.76.0";
+import { archiveList, archiveRefresh } from "./shell-c-archive-views.mjs?v=1.76.0";
 
 /** Newest first, same order as the existing archive list. Pure. */
 export const sortArchives = items => [...(items || [])].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));

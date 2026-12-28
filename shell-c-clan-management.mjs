@@ -40,8 +40,11 @@ function createPanel(source) {
 
   const dom = { fields: {} };
   const root = el("div", "", "pl-lp"); root.dataset.key = "cm-panel";
-  const notice = el("p", "Die Clanverwaltung steht dem Clanführer eines mit Clash verknüpften Clans zur Verfügung.", "statusline"); notice.dataset.key = "cm-unavailable";
-  const scopeOf = c => c ? c.clanId + "|" + c.clanTag + "|" + c.session : null;
+  const notice = el("p", "Die Clanverwaltung steht dem Clanführer und den Vizes eines mit Clash verknüpften Clans zur Verfügung.", "statusline"); notice.dataset.key = "cm-unavailable";
+  const scopeOf = c => c ? c.clanId + "|" + c.clanTag + "|" + c.session + (c.readOnly ? "|read" : "") : null; // a changed role is a new scope: everything is loaded again
+  // Vizes see the same evidence but cannot change rules, decisions or members (as on the existing page; the server refuses it as well).
+  const ownerContext = () => { const c = api.context(); return c && !c.readOnly ? c : null; };
+  let readOnly = false;
   const L = () => api.logic();
 
   // ---- Gerüst ----
@@ -58,7 +61,8 @@ function createPanel(source) {
     const p = el("section", "", "management-workspace-panel"); p.id = uid + "-s-" + key; p.hidden = key !== "actions"; dom.sectionPanels[key] = p;
     const hd = el("h3", label); hd.id = uid + "-t-" + key; p.setAttribute("aria-labelledby", hd.id); p.append(hd);
   }
-  root.append(el("p", "Rangänderungen führst du selbst in Clash durch.", "statusline"), actions, nav, dom.sectionPanels.members, dom.sectionPanels.rules, dom.sectionPanels.actions);
+  dom.readOnlyNote = el("p", "Nur Ansicht: Regeln und Prüfentscheidungen ändert der Clanführer.", "statusline"); dom.readOnlyNote.hidden = true; dom.readOnlyNote.dataset.key = "cm-read-only";
+  root.append(el("p", "Rangänderungen führst du selbst in Clash durch.", "statusline"), dom.readOnlyNote, actions, nav, dom.sectionPanels.members, dom.sectionPanels.rules, dom.sectionPanels.actions);
 
   // ---- Mitgliedsmerkmale ----
   dom.members = el("details", "", "clan-management-criteria cm-members"); dom.members.dataset.key = "cm-members";
@@ -66,16 +70,16 @@ function createPanel(source) {
   dom.sectionPanels.members.append(dom.members);
   dom.members.addEventListener("toggle", async () => {
     if (!dom.members.open) return;
-    const c = api.context(), token = ++memberImport;
+    const c = ownerContext(), token = ++memberImport;
     if (!c) { dom.members.open = false; return; }
     memberScope = scopeOf(c);
     try {
       if (!memberView) {
         dom.membersContent.textContent = "Mitgliedsmerkmale werden geladen …";
         const mod = await api.activityMembers();
-        const now = api.context();
+        const now = ownerContext();
         if (token !== memberImport || !dom.members.open || !now || scopeOf(now) !== scopeOf(c)) return;
-        memberView = mod.create({ root: dom.membersContent, getContext: () => api.context() });
+        memberView = mod.create({ root: dom.membersContent, getContext: ownerContext });
       }
       memberView.open();
     } catch { if (token === memberImport) dom.membersContent.textContent = "Mitgliedsmerkmale konnten nicht geladen werden. Bitte erneut öffnen."; }
@@ -285,6 +289,7 @@ function createPanel(source) {
   }
   function renderReviewAction(group, person, item) {
     group.replaceChildren(el("span", item.label + ":", "review-label"), el("span", item.state === "acknowledged" ? "Geprüft" : item.state === "exception" ? "Ausgeblendet" : "Offen", "review-state"));
+    if (readOnly) return;
     const choices = item.state === "open" ? [["Als geprüft markieren", "acknowledged"], ["Vorschlag ausblenden", "exception"]] : [[item.state === "exception" ? "Wieder anzeigen" : "Prüfung wieder öffnen", "open"]];
     for (const [title, disposition] of choices) {
       const b = el("button", title, "btn small"); b.type = "button"; b.setAttribute("aria-label", item.label + " für " + person.name + ": " + title);
@@ -357,12 +362,16 @@ function createPanel(source) {
   /** Reacts to a changed account or clan like the existing page: everything of the old clan is dropped, nothing is carried over. Returns true when reset. */
   function sync() {
     const c = api.context(), next = scopeOf(c);
-    const retained = memberView?.accessChanged?.(c);
-    if (!c || (memberScope !== null && memberScope !== next) || (memberView && retained === false)) {
+    const retained = memberView?.accessChanged?.(ownerContext());
+    if (!c || c.readOnly || (memberScope !== null && memberScope !== next) || (memberView && retained === false)) {
       memberScope = null; memberImport++; dom.members.open = false; dom.membersContent.replaceChildren();
     }
     if (next === accessKey) return false;
-    accessKey = next; clear(); return true;
+    accessKey = next; readOnly = c?.readOnly === true; applyAccess(); clear(); return true;
+  }
+  function applyAccess() {
+    dom.readOnlyNote.hidden = !readOnly; dom.save.hidden = readOnly; dom.sectionButtons.members.hidden = readOnly;
+    for (const i of [...Object.values(dom.fields), dom.perfEnabled, dom.loyEnabled]) i.disabled = readOnly;
   }
   const stillCurrent = key => scopeOf(api.context()) === key;
 
@@ -397,7 +406,7 @@ function createPanel(source) {
   }
   async function saveReview(person, item, disposition, group) {
     const token = request, key = scopeOf(api.context());
-    if (!reviewsReadable || !key || key !== accessKey || !group?.isConnected) return;
+    if (readOnly || !reviewsReadable || !key || key !== accessKey || !group?.isConnected) return;
     const buttons = [...group.querySelectorAll("button")]; buttons.forEach(b => { b.disabled = true; });
     try {
       const stored = await api.saveReview(person.tag, item.kind, disposition, item.fingerprint, item.revision);
@@ -412,7 +421,7 @@ function createPanel(source) {
     }
   }
   async function saveRules() {
-    const key = scopeOf(api.context()); if (!key || !rulesLoaded) return;
+    const key = scopeOf(api.context()); if (readOnly || !key || !rulesLoaded) return;
     const token = request;
     let r;
     try { r = readRules(); } catch { setRuleStatus("Ungültiger Grenzwert – bitte zulässige Werte eintragen.", "warning"); return; }

@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/components/stats-players.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Native lists "CW & CWL" and "Spielerform" of the statistics. All numbers and hints come from playersView (the old panel's list logic).
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, segmented, button, emptyState, meter } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, segmented, button, emptyState, meter } from "./shell-c-ui.mjs?v=1.76.0";
 
 const select = (label, key, value, options, onChange) => h("label", { class: "pl-field pl-statsel" }, h("span", { text: label }),
   h("select", { class: "pl-select", "data-key": "stats-" + key, "aria-label": label, onChange: e => onChange(e.target.value) },

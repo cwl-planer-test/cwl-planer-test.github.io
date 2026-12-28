@@ -7,7 +7,7 @@ export const GUEST_SCHEMA_VERSION = 1;
 export const MAX_GUEST_BYTES = 400 * 1024;
 const SIZES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
 
-import { getRules } from "./shell-plan-adapter.mjs?v=1.74.0";
+import { getRules } from "./shell-plan-adapter.mjs?v=1.76.0";
 const str = (v, n) => String(v ?? "").slice(0, n);
 function cleanMember(m) {
   if (!m || typeof m !== "object" || !m.id) return null;

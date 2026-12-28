@@ -4,10 +4,10 @@
 // Same controller and same display models as the existing view (cwl-strategic-pilot-controller.mjs / -model.mjs); context, preview, setting and publish
 // go through the existing app's functions (source.strategic), so the release lock (staging flag or server grant), roles and all guards are the old ones.
 // The panel is one persistent node (like the Clash comparison panel): inputs, open sections and the running preview survive page re-renders.
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { banner, button } from "./shell-c-ui.mjs?v=1.74.0";
-import { createStrategicController } from "./cwl-strategic-pilot-controller.mjs?v=1.74.0";
-import { ANSWER_OPTIONS, FILTER_OPTIONS, FORMAT_SIZES, DAY_COUNTS, MODE_OPTIONS, decisionModel, dailyModel, rosterModel, rosterScenario } from "./cwl-strategic-pilot-model.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { banner, button } from "./shell-c-ui.mjs?v=1.76.0";
+import { createStrategicController } from "./cwl-strategic-pilot-controller.mjs?v=1.76.0";
+import { ANSWER_OPTIONS, FILTER_OPTIONS, FORMAT_SIZES, DAY_COUNTS, MODE_OPTIONS, decisionModel, dailyModel, rosterModel, rosterScenario } from "./cwl-strategic-pilot-model.mjs?v=1.76.0";
 
 let slot = null;
 

@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/views/updates.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Update-Verlauf (Mehr): the public release history of the existing app, one data source (cloud-release-history.mjs).
 // Loaded only when this view is opened, never at app start. Nothing is shortened: all releases and the early milestones stay.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, field, button, emptyState } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, field, button, emptyState } from "./shell-c-ui.mjs?v=1.76.0";
 
 const norm = v => String(v ?? "").toLocaleLowerCase("de");
 /** Same search as the existing history: title, description, version and date. Pure. */
@@ -20,7 +20,7 @@ const openDays = new Set();
 /** Lazy: the module is fetched on first view only; a failed load can be retried by opening the view again. */
 export function loadHistory() {
   if (cache) return Promise.resolve(cache);
-  pending ??= import("./cloud-release-history.mjs?v=1.74.0").then(m => (cache = m), e => { pending = null; throw e; });
+  pending ??= import("./cloud-release-history.mjs?v=1.76.0").then(m => (cache = m), e => { pending = null; throw e; });
   return pending;
 }
 export const resetHistoryCache = () => { cache = null; pending = null; openDays.clear(); };

@@ -3,8 +3,8 @@
 // created into persistent containers of the shell (source.raffle). Requests, rules, draw and handover logic stay in those modules and in the existing
 // cloud module; the shell supplies the frame, the access check, the confirmation dialog and the styling bridge (.pl-lp in components.css).
 // A view is created on first use and dropped as soon as the account or clan scope changes; nothing of an old clan stays visible.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.76.0";
 
 const confirmWith = async (message, { title = "Bitte bestätigen", confirmText = "Bestätigen", danger = false } = {}) =>
   (await askDialog({ title, message, buttons: [{ value: "confirm", text: confirmText, primary: !danger, danger }, { value: "cancel", text: "Abbrechen" }] })).value === "confirm";

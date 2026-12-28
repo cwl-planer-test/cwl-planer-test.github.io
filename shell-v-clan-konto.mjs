@@ -1,15 +1,15 @@
 // GENERIERT aus planner-ui/views/clan-konto.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, button, field, banner, lockedPanel, isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.74.0";
-import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
-import { can, lockReason, ROLE_LABEL } from "./shell-permissions.mjs?v=1.74.0";
-import { inspectLegacyBackup, toGuestDraft, MAX_BACKUP_BYTES } from "./shell-legacy-migration.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, chip, button, field, banner, lockedPanel, isUnwired, unwiredNote } from "./shell-c-ui.mjs?v=1.76.0";
+import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.76.0";
+import { can, lockReason, ROLE_LABEL } from "./shell-permissions.mjs?v=1.76.0";
+import { inspectLegacyBackup, toGuestDraft, MAX_BACKUP_BYTES } from "./shell-legacy-migration.mjs?v=1.76.0";
 
 const roleTone = r => r === "owner" ? "gold" : r === "editor" ? "good" : "";
 
 export async function renderClanKonto(ctx) {
   const { state } = ctx;
-  if (ctx.source.account) { const { renderAccountLive } = await import("./shell-v-clan-konto-live.mjs?v=1.74.0"); return renderAccountLive(ctx); }
+  if (ctx.source.account) { const { renderAccountLive } = await import("./shell-v-clan-konto-live.mjs?v=1.76.0"); return renderAccountLive(ctx); }
   const page = h("div", { class: "pl-page" });
   page.append(h("div", { class: "pl-pagehead" }, h("div", {}, h("span", { class: "pl-eyebrow", text: "Konto" }), h("h1", { text: "Clan & Konto" }),
     h("p", { class: "pl-sub", text: state.role === "guest" ? "Du bist als Gast unterwegs." : "Deine Clans, Zugriff und Kontoeinstellungen." })), h("div", { class: "pl-actions" }, ctx.helpButton("clan-konto"))));

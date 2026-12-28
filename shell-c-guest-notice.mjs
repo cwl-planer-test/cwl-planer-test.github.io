@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/components/guest-notice.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Honest copy for the browser-local guest draft (decision 18.12., #356). Shared by Plan, Onboarding and Clan & Konto.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { banner, button } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { banner, button } from "./shell-c-ui.mjs?v=1.76.0";
 
 export const STORAGE_NOTICE = Object.freeze({
   quota: "Der Speicher dieses Browsers ist voll. Der Entwurf geht beim Neuladen verloren.",

@@ -1,5 +1,5 @@
 // GENERIERT aus planner-ui/components/extension-list.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { surface, list, row, chip } from "./shell-c-ui.mjs?v=1.74.0";
+import { surface, list, row, chip } from "./shell-c-ui.mjs?v=1.76.0";
 
 /** List of registered extensions for the current role; null when there is none (the slot stays empty). */
 export function extensionsSurface(ctx) {

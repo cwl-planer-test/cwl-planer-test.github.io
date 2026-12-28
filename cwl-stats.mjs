@@ -1,12 +1,12 @@
-import {mountStatistics,readReport} from "./cwl-stats-workspace.mjs?v=1.74.0";
-import {validateHistoryFile,computeWarStats,computeRecentAttackStats,computeMemberFormSummary,computeMemberFormV2,compareMemberFormV2,cleanTag} from "./cwl-stats-core.mjs?v=1.74.0";
-import {loadMemberFormClans,mergeMemberFormClans} from "./cwl-member-form-history.mjs?v=1.74.0";
+import {mountStatistics,readReport} from "./cwl-stats-workspace.mjs?v=1.76.0";
+import {validateHistoryFile,computeWarStats,computeRecentAttackStats,computeMemberFormSummary,computeMemberFormV2,compareMemberFormV2,cleanTag} from "./cwl-stats-core.mjs?v=1.76.0";
+import {loadMemberFormClans,mergeMemberFormClans} from "./cwl-member-form-history.mjs?v=1.76.0";
 import {loadAccessiblePlayerHistory} from "./cwl-player-linked-history.mjs?v=1.21.0";
-import {inspectClashPerkFiles,parseClashPerkSheets,hasClashPerkAttackSheets,parseClashPerkMissedOnly} from "./cwl-clashperk-xlsx.mjs?v=1.74.0";
-import {classifyBooks,collectAutomaticEvidence,evidenceForWars,clanNamesFromBooks,exportDateBounds,validateExportDate} from "./cwl-clashperk-evidence.mjs?v=1.74.0";
-import {previewClashPerkEvidence,readAllStatWars,readStoredContext,planClashPerkMerge,commitClashPerkMerge,importOverview,verifyStoredImport,verificationText,readKnownPlayerTags} from "./cwl-clashperk-import-db.mjs?v=1.74.0";
-import {reconcileClashPerkApiHistory,classifyClashPerkApiCandidates,isPotentialClashPerkApiOverlap} from "./cwl-stats-source-reconciliation.mjs?v=1.74.0";
-import {sanitizeSnapshot} from "./cwl-live-core.mjs?v=1.74.0";
+import {inspectClashPerkFiles,parseClashPerkSheets,hasClashPerkAttackSheets,parseClashPerkMissedOnly} from "./cwl-clashperk-xlsx.mjs?v=1.76.0";
+import {classifyBooks,collectAutomaticEvidence,evidenceForWars,clanNamesFromBooks,exportDateBounds,validateExportDate} from "./cwl-clashperk-evidence.mjs?v=1.76.0";
+import {previewClashPerkEvidence,readAllStatWars,readStoredContext,planClashPerkMerge,commitClashPerkMerge,importOverview,verifyStoredImport,verificationText,readKnownPlayerTags} from "./cwl-clashperk-import-db.mjs?v=1.76.0";
+import {reconcileClashPerkApiHistory,classifyClashPerkApiCandidates,isPotentialClashPerkApiOverlap} from "./cwl-stats-source-reconciliation.mjs?v=1.76.0";
+import {sanitizeSnapshot} from "./cwl-live-core.mjs?v=1.76.0";
 import {computeComparableForm} from "./cwl-comparable-form.mjs?v=1.16.3";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -219,7 +219,7 @@ export function createCloudStats({sb,context,notify,confirmAction,askAction}) {
     const root=$("statsRanked");
     if(!root || !context().active || !context().clanId)return;
     if(rankedView){rankedView.show();return}
-    rankedImport??=import("./cwl-ranked-view.mjs?v=1.74.0").then(({createRankedView})=>{
+    rankedImport??=import("./cwl-ranked-view.mjs?v=1.76.0").then(({createRankedView})=>{
       rankedView=createRankedView({root,sb,context,readRanked,onProfile:workspace?.openRankedProfile,onSeason:workspace?.historicalRows});
       rankedView.subscribe(notifyRanked);
       if(section==="ranked"||force)rankedView.show();

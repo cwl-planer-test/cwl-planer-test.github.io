@@ -187,10 +187,47 @@ button.pl-row:hover .pl-row-title,.pl-row:hover .pl-row-title{color:var(--pl-gol
 .pl-spark .grid{stroke:var(--pl-line);stroke-width:1}
 .pl-spark circle{fill:var(--pl-gold)}
 .pl-spark text{fill:var(--pl-faint);font-size:10px}
-.pl-helplayout{display:grid;gap:var(--pl-gap)}
-@media (min-width:900px){.pl-helplayout{grid-template-columns:260px minmax(0,1fr);align-items:start}
-  /* #46: the chosen article stays in view while the long topic list scrolls. */
-  .pl-helplayout>[data-key="help-content"]{position:sticky;top:96px;max-height:calc(100vh - 112px);overflow:auto}}
+/* Hilfe: Startseite mit Bereichen und Unterseiten; Inhalte aus cloud-help-content.mjs */
+.pl-helplayout{display:grid;gap:var(--pl-gap);grid-template-columns:minmax(0,1fr)}
+.pl-help-nav{display:none}
+.pl-help-bar{position:sticky;top:calc(var(--pl-header-h) + env(safe-area-inset-top));z-index:5;margin:0 calc(-1*var(--pl-pad));padding:4px var(--pl-pad);background:var(--pl-bg);border-bottom:1px solid var(--pl-line)}
+@media (max-width:899px){.pl-help[data-detail] :is(.pl-help-side,.pl-pagehead){display:none}}
+@media (min-width:900px){.pl-helplayout{grid-template-columns:250px minmax(0,1fr);align-items:start}
+  .pl-help-side{position:sticky;top:calc(var(--pl-header-h) + 16px);display:grid;gap:12px;max-height:calc(100vh - var(--pl-header-h) - 32px);overflow:auto}
+  .pl-help-nav{display:grid;gap:2px}
+  .pl-help-nav button{min-height:36px;padding:6px 12px;border:0;border-radius:var(--pl-radius-ctl);background:none;color:var(--pl-muted);font:inherit;text-align:left;cursor:pointer}
+  .pl-help-nav button[aria-current]{background:var(--pl-gold-soft);color:var(--pl-gold-text);font-weight:600}
+  .pl-help-bar{display:none}
+  .pl-help[data-start] .pl-helplayout{grid-template-columns:minmax(0,1fr)}.pl-help[data-start] .pl-help-nav{display:none}.pl-help[data-start] .pl-help-side{position:static;max-width:460px}
+  .pl-help-article{padding:22px 26px}.pl-help-body,.pl-help-faq p{max-width:76ch}}
+.pl-help-cats{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.pl-help-cat{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border:1px solid var(--pl-line);border-radius:var(--pl-radius);background:var(--pl-panel);color:var(--pl-text);font:inherit;text-align:left;cursor:pointer}
+.pl-help-cat .pl-icon{flex:none;color:var(--pl-gold)}
+.pl-help-cat :is(b,small){display:block}.pl-help-cat small{color:var(--pl-muted);font-size:12px}
+@media (hover:hover) and (pointer:fine){.pl-help-cat:hover{border-color:var(--pl-gold-line)}.pl-help-nav button:not([aria-current]):hover{background:var(--pl-hover);color:var(--pl-text)}}
+.pl-help-who{display:inline-block;padding:1px 7px;border:1px solid var(--pl-line);border-radius:999px;color:var(--pl-muted);font-size:11px;font-weight:600;line-height:1.4;vertical-align:middle;white-space:nowrap}
+.pl-help-label{font-weight:700;color:var(--pl-text)}
+.pl-help .pl-link{display:flex;align-items:center;min-height:var(--pl-touch);color:var(--pl-gold-text)}
+.pl-help-crumb{font-size:12.5px;margin-top:-8px}
+.pl-help-article h2{margin:0 0 6px;font-size:21px}
+.pl-help-body{display:grid;gap:12px;line-height:1.55;overflow-wrap:anywhere}.pl-help-body :is(p,ul,dl,figure){margin:0}
+.pl-help-lead{color:var(--pl-muted)}
+.pl-help-sub{margin:6px 0 -4px;font-size:15px}
+ul.pl-help-list.pl-help-list{margin:0;padding-left:20px;list-style:disc;display:grid;gap:6px}.pl-help-list li::marker{color:var(--pl-gold)}
+.pl-help-note{padding:10px 14px;border-left:3px solid var(--pl-gold);background:var(--pl-panel-2);border-radius:0 10px 10px 0}
+.pl-help-terms>div{padding:9px 0;border-top:1px solid var(--pl-line)}.pl-help-terms dt{font-weight:700}.pl-help-terms dd{margin:2px 0 0;color:var(--pl-muted)}
+.pl-help-calc{padding:10px 14px;border:1px solid var(--pl-line);border-radius:var(--pl-radius);background:var(--pl-panel-2)}
+.pl-help-calc figcaption{font-weight:600;margin-bottom:4px}
+.pl-help-calc>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--pl-line)}
+.pl-help-calc strong{white-space:nowrap;font-variant-numeric:tabular-nums}.pl-help-calc>div:last-child{font-weight:700}
+.pl-help-fold>summary{display:flex;align-items:center;gap:10px;min-height:var(--pl-touch);padding:8px 0;font-weight:600;cursor:pointer;list-style:none}
+.pl-help-fold>summary::-webkit-details-marker{display:none}
+.pl-help-fold>summary::after{content:"";flex:none;margin-left:auto;margin-right:4px;width:8px;height:8px;border-right:2px solid var(--pl-muted);border-bottom:2px solid var(--pl-muted);transform:rotate(45deg);transition:transform var(--pl-fast)}
+.pl-help-fold[open]>summary::after{transform:rotate(225deg)}
+.pl-help-fold>:not(summary){margin:0 0 12px}
+.pl-help-faq .pl-help-fold{padding:0 var(--pl-pad);border-top:1px solid var(--pl-line)}.pl-help-faq .pl-help-fold:first-child{border-top:0}
+.pl-help :is(.pl-help-body,.pl-help-list)+.pl-actions{margin-top:14px}
+.pl-help-allfaq{padding:12px var(--pl-pad)}
 .pl-steps{counter-reset:s;display:grid;gap:8px;padding:0;margin:0;list-style:none}
 .pl-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
 .pl-steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--pl-gold-soft);border:1px solid var(--pl-gold-line);color:var(--pl-gold-text);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
@@ -477,13 +514,6 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-lp .season-archive-player strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .pl-lp .season-archive-player small{font-size:10px;color:var(--muted);line-height:1.3}
 @media(max-width:520px){.pl-lp .season-archive-roster{grid-template-columns:1fr;padding:8px}.pl-lp .season-archive-lineup>summary{align-items:flex-start;flex-wrap:wrap}.pl-lp .season-archive-lineup>summary small{max-width:100%;text-align:left}.pl-lp .season-archive-player{padding:8px 10px}}
-
-.pl-help-sec{padding:0}
-.pl-help-sec>summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;padding:0 var(--pl-pad);font-weight:600;color:var(--pl-text);list-style:none}
-.pl-help-sec>summary::-webkit-details-marker{display:none}
-.pl-help-sec>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--pl-muted);border-bottom:2px solid var(--pl-muted);transform:rotate(45deg);transition:transform var(--pl-fast)}
-.pl-help-sec[open]>summary::after{transform:rotate(225deg)}
-.pl-help-sec[open]>summary{border-bottom:1px solid var(--pl-line)}
 
 /* >>> Clanverwaltung (erzeugt aus den Regeln der bestehenden Seite, auf .pl-lp begrenzt) */
 .pl-lp button.primary,.pl-lp .btn.primary{background:linear-gradient(180deg,#ffd45c,var(--pl-gold));border-color:transparent;color:var(--pl-gold-ink);font-weight:700}
@@ -1161,7 +1191,6 @@ html.pl-account-native #inviteWelcome,html.pl-account-native #cloudOverlay{displ
 .pl-strat [hidden],.pl-strat[hidden]{display:none!important}
 /* Large screens: controls keep a readable width instead of stretching across the card; the help topics get room. */
 @media (min-width:900px){.pl-app .pl-surface>.pl-seg{max-width:460px}}
-@media (min-width:1400px){.pl-helplayout{grid-template-columns:340px minmax(0,1fr)}}
 /* The existing page paints every textarea navy in its dark theme; the note fields of the shell keep the shell colours. */
 html[data-shell="on"] #app-shell-root textarea,html[data-shell="on"] .pl-dialog textarea{background:var(--pl-bg);color:var(--pl-text)}
 .pl-stattile-btn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;background:transparent;border:1px solid var(--pl-line);border-radius:var(--pl-radius-ctl);padding:12px}
@@ -1419,6 +1448,8 @@ button.pl-planning-status{min-height:34px;cursor:pointer}.pl-planning-status[dat
 .pl-app .pl-lineup .pl-tile.pl-live-leaving{border-color:var(--pl-bad)}
 @media (min-width:600px){.pl-app .pl-live-leaving-list{display:none}}
 @media (max-width:599px){
+  /* the i would sit in the middle of the small tile and take the tap; the window shows the same line with its i */
+  .pl-app .pl-lineup .pl-live-exit.pl-tile-fold .pl-info{display:none}
   .pl-app .pl-lineup .pl-live-swap-panel{gap:6px;padding:9px}
   .pl-app .pl-lineup .pl-live-swap-panel>.pl-tiles{--pl-tile:140px;gap:6px;margin:0}
   .pl-app .pl-lineup .pl-live-swap-panel .pl-tile{padding:8px 9px 9px}.pl-app .pl-lineup .pl-live-swap-panel .pl-perf{margin-top:2px;gap:4px}.pl-app .pl-live-swap-panel .pl-pill{padding:0 6px;font-size:11px;line-height:20px}.pl-app .pl-live-swap-panel .pl-perf-line{gap:2px 4px}

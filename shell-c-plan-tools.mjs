@@ -3,9 +3,9 @@
 // day view (all days / single day), CWL data refresh and "Auswahl erklärt" with the what-if simulation.
 // Every number and text comes from the existing app (`source.planTools`, read models `getPlanTools` / `getWhy`); the shell only renders
 // and calls the same functions as the buttons of the plan page. Refusals come back as {ok:false, reason}.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, segmented, openDialog, chip, pill, donePill, infoButton } from "./shell-c-ui.mjs?v=1.74.0";
-import { canPlanEdit } from "./shell-permissions.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, segmented, openDialog, chip, pill, donePill, infoButton } from "./shell-c-ui.mjs?v=1.76.0";
+import { canPlanEdit } from "./shell-permissions.mjs?v=1.76.0";
 
 const SILENT = new Set(["cancelled"]);
 const say = (ctx, res) => { if (res && !res.ok && !SILENT.has(res.reason)) ctx.toast(res.message || ctx.commandMessage(res.reason)); return res; };

@@ -1,0 +1,90 @@
+/* In-App-Hilfe. Nutzt nur die vorhandenen Theme-Variablen der App. */
+#view-help .help-page{padding:clamp(12px,2.5vw,26px);overflow:visible;max-height:none}
+#view-help .help-quick{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px}
+#view-help .help-quick .btn{min-height:44px}
+#view-help .help-report-note{flex-basis:100%;margin:0;font-size:12px;color:var(--muted)}
+#view-help .help-root{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+#view-help .help-side{min-width:0}
+#view-help .help-search{width:100%;min-height:44px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+#view-help .help-nav{display:none}
+#view-help .help-content{min-width:0;max-width:820px;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+#view-help .help-content h4{font-size:15px;margin:0 0 8px}
+#view-help .help-content h4.help-heading{font-size:19px;margin:6px 0 8px;scroll-margin-top:90px}
+#view-help .help-heading:focus{outline:none}
+#view-help .help-heading:focus-visible{outline:2px solid var(--primary);outline-offset:4px}
+#view-help .help-section{margin:0 0 22px}
+#view-help .help-lead{color:var(--muted);margin:0 0 12px}
+#view-help .help-list{list-style:none;margin:0 0 10px;padding:0;border-top:1px solid var(--line)}
+#view-help .help-list li{border-bottom:1px solid var(--line)}
+#view-help .help-row{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;color:var(--text);padding:10px 4px;min-height:48px;cursor:pointer;font:inherit}
+#view-help .help-row-text{min-width:0}
+#view-help .help-row strong,#view-help .help-row small,#view-help .help-card strong,#view-help .help-card small{display:block}
+#view-help .help-row small,#view-help .help-card small{color:var(--muted);font-size:12.5px;font-weight:400}
+#view-help .help-chevron{color:var(--muted);font-size:20px;flex:none}
+/* Hervorheben nur mit echter Maus: auf Touch bleibt „hover“ sonst beim Wischen an einer Zeile hängen. */
+@media(hover:hover) and (pointer:fine){#view-help .help-row:hover,#view-help .help-card:hover,#view-help .help-nav-item:hover{background:var(--bluebg)}}
+/* Antippen: die eigene Rückmeldung (cloud-help-view.mjs) ersetzt die des Browsers, die beim Wischen und beim Seitenwechsel unzuverlässig ist. */
+#view-help button,#view-help summary{-webkit-tap-highlight-color:transparent}
+#view-help .is-tapped{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--primary) 20%,transparent)!important}
+#view-help .help-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin:0}
+#view-help .help-card{text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:11px 13px;min-height:58px;cursor:pointer;font:inherit}
+#view-help .help-badge{display:inline-block;font-size:11px;font-weight:600;line-height:1.4;padding:1px 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted);vertical-align:middle;white-space:nowrap}
+#view-help .help-label{font-weight:700}
+/* Unterseiten: die Navigationszeile bleibt beim Scrollen unter der Kopfzeile stehen und ist von Anfang an deckend. */
+#view-help .help-page:has(.help-root[data-page="topic"],.help-root[data-page="category"],.help-root[data-page="faq"]) > .section-title{display:none}
+#view-help .help-bar{position:sticky;top:var(--help-dock,0px);z-index:19;display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 12px;background:var(--help-bar-bg,var(--card));border-bottom:1px solid var(--line)}
+#view-help .help-bar .btn{min-height:44px;flex:none}
+#view-help .help-bar-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-weight:700;opacity:0;transition:opacity .2s}
+#view-help .help-bar.is-scrolled .help-bar-title{opacity:1}
+@media(prefers-reduced-motion:reduce){#view-help .help-bar-title{transition:none}}
+/* Schmal: Suche gehört zur Startseite; Unterseiten beginnen mit der Navigationszeile. */
+@media(max-width:899px){#view-help .help-root:is([data-page="topic"],[data-page="category"],[data-page="faq"]) .help-side{display:none}}
+#view-help .help-eyebrow{display:block;min-height:32px;padding:4px 0;font-size:12.5px}
+#view-help .help-crumb{background:none;border:0;padding:6px 2px;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;min-height:40px}
+#view-help .help-article p{margin:0 0 12px}
+#view-help .help-steps{display:block;counter-reset:help;list-style:none;padding:0;margin:0 0 14px}
+#view-help .help-steps li{counter-increment:help;position:relative;padding:3px 0 9px 36px}
+#view-help .help-steps li::before{content:counter(help);position:absolute;left:0;top:1px;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bluebg);color:var(--primary);font-weight:700;font-size:13px}
+#view-help .help-bullets{margin:0 0 14px;padding-left:20px}
+#view-help .help-bullets li{margin:0 0 6px}
+#view-help .help-content h5{font-size:14px;margin:18px 0 6px}
+#view-help .help-terms{margin:0 0 14px;border-top:1px solid var(--line)}
+#view-help .help-terms dt{font-weight:700;padding-top:9px}
+#view-help .help-terms dd{margin:0;padding:0 0 9px;border-bottom:1px solid var(--line);color:var(--muted)}
+#view-help .help-calc{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bluebg)}
+#view-help .help-calc figcaption{font-weight:650;margin:0 0 4px}
+#view-help .help-calc-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+#view-help .help-calc-row strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#view-help .help-calc-row:last-child{font-weight:700}
+#view-help .help-guest{border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:12px;padding:12px 14px}
+#view-help .help-guest .btn{min-height:44px}
+#view-help .help-card{display:flex;gap:10px;align-items:flex-start}
+#view-help .help-card-icon{flex:none;margin-top:1px;color:var(--primary)}
+#view-help .help-note{border-left:3px solid var(--primary);padding:2px 0 2px 12px}
+#view-help .help-details,#view-help .help-faq details{border-bottom:1px solid var(--line)}
+#view-help .help-details{border-top:1px solid var(--line);margin:0 0 14px}
+#view-help summary{cursor:pointer;font-weight:650;padding:11px 0;min-height:44px}
+#view-help .help-faq{margin:0 0 10px;border-top:1px solid var(--line)}
+#view-help .help-faq p{margin:0 0 10px}
+#view-help .help-more-link{background:none;border:0;padding:0 0 12px;color:var(--primary);text-align:left;cursor:pointer;font:inherit;text-decoration:underline}
+#view-help .help-go{min-height:44px;margin:0 0 22px}
+#view-help .help-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px}
+@media(min-width:900px){
+ #view-help .help-root{grid-template-columns:232px minmax(0,1fr);gap:28px}
+ /* Die Bereichsliste bleibt beim Lesen sichtbar. */
+ #view-help .help-side{position:sticky;top:var(--help-sticky-top,84px);max-height:calc(100dvh - var(--help-sticky-top,84px) - 16px);overflow:auto;overscroll-behavior:contain}
+ #view-help .help-nav{display:flex;flex-direction:column;margin-top:10px}
+ #view-help .help-side .help-bar{position:static;flex-wrap:wrap;margin:0 0 10px;padding:0;background:none;border:0}
+ #view-help .help-side .help-bar-title{display:none}
+ #view-help .help-nav-item{text-align:left;background:none;border:0;border-left:3px solid transparent;color:var(--text);padding:7px 10px;min-height:36px;cursor:pointer;font:inherit;font-size:13.5px}
+ #view-help .help-nav-item[aria-current]{border-left-color:var(--primary);background:var(--bluebg);font-weight:700}
+ /* Am großen Bildschirm ersetzt die Bereichsliste die Bereichskacheln. */
+ #view-help .help-root[data-page="home"] .help-categories{display:none}
+}
+/* Nur für Gäste: was die Anmeldung zusätzlich bringt. */
+.guest-hint{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:14px;background:var(--card);font-size:13px;line-height:1.45}
+.guest-hint span{flex:1 1 220px}
+.guest-hint .btn{min-height:44px}
+body.cloud-mode .guest-hint{display:none}
+.help-context-link{background:none;border:0;padding:4px 0;min-height:32px;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+@media(hover:hover) and (pointer:fine){.help-context-link:hover{color:var(--text)}}

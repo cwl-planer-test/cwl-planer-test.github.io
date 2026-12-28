@@ -3,6 +3,8 @@
 // Bei jedem neuen Cloud-App-Release eine verständliche neue Version vorn ergänzen.
 // Vor v1.0.0 waren Versionen anders benannt; ihre Einzeldaten sind nicht belegbar.
 export const releaseHistory = [
+  {"version": "v1.76.0", "releaseType": "minor", "date": "2026-12-28", "title": "Neue Hilfe mit Suche und häufigen Fragen", "description": "Anleitungen sind nach Aufgaben geordnet. Der Hilfe-Knopf zeigt passende Themen zur aktuellen Seite."},
+  {"version": "v1.75.0", "releaseType": "minor", "date": "2026-12-28", "title": "Clanverwaltung auch für Vizes", "description": "Vizes sehen unter Mehr → Clanverwaltung Vorschläge, Nachweise und Regeln. Ändern kann weiterhin nur der Clanführer."},
   {"version": "v1.74.0", "releaseType": "minor", "date": "2026-12-15", "title": "Ranked-Wochenübersicht und Statistik-Feinschliff", "description": "Statistik: Ranked zeigt laufende Leistungswerte, einen Wechsel zur abgeschlossenen Woche und den besten Spieler der letzten belegten Woche; Spielerzeilen und Profilfenster sind leichter bedienbar."},
   {"version": "v1.73.0", "releaseType": "minor", "date": "2026-12-15", "title": "Ranked-Überblick und bessere Bedienung", "description": "Ranked zeigt bestätigte Teilnehmer und bei fehlenden laufenden Kampflimits einen datierten Wochenrückblick. Turnierdetails, mobile Statistik, CWL-Pause und Goldpass-Aktualisierung sind leichter zu bedienen."},
   {"version": "v1.72.0", "releaseType": "minor", "date": "2026-12-14", "title": "Grind-Eventabschluss und Statistik", "description": "Grind: kompakter Fortschritt, belegte Namen und Eventabschluss. Statistik: Ranked je Liga, klarere Vergleiche, gemeinsame Aktualisierung und belegte Kriegsergebnisse."},

@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/views/onboarding.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { surface, field, button, banner, lockedPanel, row, list } from "./shell-c-ui.mjs?v=1.74.0";
-import { guestStorageNote } from "./shell-c-guest-notice.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { surface, field, button, banner, lockedPanel, row, list } from "./shell-c-ui.mjs?v=1.76.0";
+import { guestStorageNote } from "./shell-c-guest-notice.mjs?v=1.76.0";
 
 /** Entry for people without a connected clan: guest or freshly registered. */
 export function renderOnboarding(ctx) {

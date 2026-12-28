@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/components/choice-picker.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Grid picker ("Rathaus auswählen", "3★-Stärke auswählen"): the same choice dialog as the existing member card (options as large touch buttons, the current one marked).
 // On narrow screens (below 700 px, like the existing page) the Rathaus uses it instead of the select; the 3★ strength always does (cloud clans).
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { openDialog } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { openDialog } from "./shell-c-ui.mjs?v=1.76.0";
 
 /** options: [{value, label}] · current: value as string · onPick(value) is called after the dialog has closed. */
 export function openChoiceDialog({ title, options, current, onPick }) {

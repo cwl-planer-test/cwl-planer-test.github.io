@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/components/legacy-dialog.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Native stand-in for the confirmation / input panel of the existing app (askInlineAction). The existing functions keep their
 // rules and texts; only the panel is the shell's dialog. Answers {value, input, date} like the existing panel; closing = "cancel".
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, openDialog } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, openDialog } from "./shell-c-ui.mjs?v=1.76.0";
 
 /** Long multi-line messages of the existing app (import preview, checks) as readable blocks: facts as lines, the file list folded. Every line is kept. */
 export function messageBody(message, cls, role) {

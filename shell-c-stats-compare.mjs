@@ -1,9 +1,9 @@
 // GENERIERT aus planner-ui/components/stats-compare.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // "Vergleich" of the statistics, natively in the shell: player duel, attacks by Town Hall (matrix), Ranked duel and period comparison.
 // Every number, text and selection comes from compareView (the model of the old page, cwl-stats-analysis.mjs compareModels); this file only draws it.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, segmented, button, meter } from "./shell-c-ui.mjs?v=1.74.0";
-import { statChart } from "./shell-c-stat-chart.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, segmented, button, meter } from "./shell-c-ui.mjs?v=1.76.0";
+import { statChart } from "./shell-c-stat-chart.mjs?v=1.76.0";
 
 const select = (label, key, value, options, onChange) => h("label", { class: "pl-field pl-statsel" }, h("span", { text: label }),
   h("select", { class: "pl-select", "data-key": "cmp-" + key, "aria-label": label, onChange: e => onChange(e.target.value) },

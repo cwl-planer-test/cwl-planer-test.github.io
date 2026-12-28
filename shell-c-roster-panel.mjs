@@ -2,7 +2,7 @@
 // Clash comparison of the Kader page (Mitglieder abgleichen, Clan vergleichen, Notfallbearbeitung, automatischer Abgleich) on the shell's own nodes.
 // The existing page's functions do the work (cloud-sync.mjs: safeRosterRefresh, applyRoster, enableRosterEmergency, onAutoRosterChange); while this
 // panel is registered (source.rosterSync.embed) they write their status, the difference list and the decisions to THESE nodes. Same ids, same texts, same rules.
-import { h } from "./shell-dom.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
 
 /** Texts of the existing page (drift-tested against cloud-app.html). */
 export const ROSTER_COPY = {

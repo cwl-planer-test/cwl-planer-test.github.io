@@ -1,18 +1,18 @@
 // GENERIERT aus planner-ui/views/plan.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h, icon, fmtNum } from "./shell-dom.mjs?v=1.74.0";
-import { surface, row, list, chip, button, segmented, banner, emptyState, errorState, lockedPanel, thBadge, environmentHint } from "./shell-c-ui.mjs?v=1.74.0";
-import { computePlan, participants, planToText, lineupPlayer } from "./shell-plan-adapter.mjs?v=1.74.0";
-import { can, planEditable } from "./shell-permissions.mjs?v=1.74.0";
-import { renderOnboarding } from "./shell-v-onboarding.mjs?v=1.74.0";
-import { guestBanner } from "./shell-c-guest-notice.mjs?v=1.74.0";
-import { draftBanner, pendingSuggestionsBanner } from "./shell-c-save-status.mjs?v=1.74.0";
-import { liveDaySection, liveSelectedView, clashLineupItems, tagKey } from "./shell-c-live-day.mjs?v=1.74.0";
-import { liveOverview } from "./shell-c-live-overview.mjs?v=1.74.0";
-import { recapSection } from "./shell-c-season-views.mjs?v=1.74.0";
-import { currentWarSection } from "./shell-c-current-war.mjs?v=1.74.0";
-import { strategicAvailable } from "./shell-c-strategic-panel.mjs?v=1.74.0";
-import { displayName } from "./shell-c-lineup-picker.mjs?v=1.74.0";
-import { planToolsModel, planToolsPanel, planPerformance, sharedGaps, sharedGapsNote, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.74.0";
+import { h, icon, fmtNum } from "./shell-dom.mjs?v=1.76.0";
+import { surface, row, list, chip, button, segmented, banner, emptyState, errorState, lockedPanel, thBadge, environmentHint } from "./shell-c-ui.mjs?v=1.76.0";
+import { computePlan, participants, planToText, lineupPlayer } from "./shell-plan-adapter.mjs?v=1.76.0";
+import { can, planEditable } from "./shell-permissions.mjs?v=1.76.0";
+import { renderOnboarding } from "./shell-v-onboarding.mjs?v=1.76.0";
+import { guestBanner } from "./shell-c-guest-notice.mjs?v=1.76.0";
+import { draftBanner, pendingSuggestionsBanner } from "./shell-c-save-status.mjs?v=1.76.0";
+import { liveDaySection, liveSelectedView, clashLineupItems, tagKey } from "./shell-c-live-day.mjs?v=1.76.0";
+import { liveOverview } from "./shell-c-live-overview.mjs?v=1.76.0";
+import { recapSection } from "./shell-c-season-views.mjs?v=1.76.0";
+import { currentWarSection } from "./shell-c-current-war.mjs?v=1.76.0";
+import { strategicAvailable } from "./shell-c-strategic-panel.mjs?v=1.76.0";
+import { displayName } from "./shell-c-lineup-picker.mjs?v=1.76.0";
+import { planToolsModel, planToolsPanel, planPerformance, sharedGaps, sharedGapsNote, copyChangesButton, copyFullPlan, whyButton } from "./shell-c-plan-tools.mjs?v=1.76.0";
 
 // The same day conflict for several war days reads once, with its days ("Tag 1–7: …").
 export function condenseDays(messages) {

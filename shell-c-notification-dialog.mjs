@@ -2,8 +2,8 @@
 // Notifications of the header bell: the latest relevant clan changes (other members' changes, released plan, proposals), with the
 // filter "Handlungsbedarf", read markers per entry and "Sichtbare als gelesen". Model, texts and commands come from the existing app
 // (`source.notifications`, same module as the dialog of the existing page); the shell only renders them. Nothing is stored here.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { openDialog, button, chip, segmented } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { openDialog, button, chip, segmented } from "./shell-c-ui.mjs?v=1.76.0";
 
 const SILENT = new Set(["unavailable"]);
 const fmt = at => { const d = new Date(at); return Number.isFinite(d.getTime()) ? d.toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" }) : ""; };

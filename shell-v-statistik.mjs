@@ -1,12 +1,12 @@
 // GENERIERT aus planner-ui/views/statistik.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h, icon, fmtNum, fmtPct } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, segmented, lockedPanel, isUnwired, unwiredNote, loadingState, errorState, emptyState, button, meter, banner } from "./shell-c-ui.mjs?v=1.74.0";
-import { can, lockReason } from "./shell-permissions.mjs?v=1.74.0";
-import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.74.0";
-import { buildOverview, weeklyHitRate, duel } from "./shell-stats-adapter.mjs?v=1.74.0";
-import { statsTabs } from "./shell-c-stats-tabs.mjs?v=1.74.0";
-import { rankedPanel } from "./shell-c-ranked-views.mjs?v=1.74.0";
-import { importSurface } from "./shell-c-stats-import.mjs?v=1.74.0";
+import { h, icon, fmtNum, fmtPct } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, chip, segmented, lockedPanel, isUnwired, unwiredNote, loadingState, errorState, emptyState, button, meter, banner } from "./shell-c-ui.mjs?v=1.76.0";
+import { can, lockReason } from "./shell-permissions.mjs?v=1.76.0";
+import { EXISTING_APP_URL } from "./shell-nav-config.mjs?v=1.76.0";
+import { buildOverview, weeklyHitRate, duel } from "./shell-stats-adapter.mjs?v=1.76.0";
+import { statsTabs } from "./shell-c-stats-tabs.mjs?v=1.76.0";
+import { rankedPanel } from "./shell-c-ranked-views.mjs?v=1.76.0";
+import { importSurface } from "./shell-c-stats-import.mjs?v=1.76.0";
 
 // Statistik: 4 groups instead of 6 tabs. Every group is drawn natively (overview, players, comparison, history & war archive, Ranked);
 // the numbers come from the models of the existing statistics module (one calculation, two views).
@@ -110,7 +110,7 @@ async function liveStatistik(ctx, page) {
     return page;
   }
   if (!model.wars.length) { page.append(emptyState({ title: "Noch keine Kriegsdaten", message: "Nach dem ersten erfassten Krieg erscheinen hier die Werte. Bis dahin bleibt alles leer statt 0.", iconName: "statistik" }), ...(state.sub ? [] : [rankedOverview(ctx), importSurface(ctx)])); return page; } // the first import must be possible without any war
-  live ??= await Promise.all([import("./shell-stats-model.mjs?v=1.74.0"), import("./shell-c-stat-chart.mjs?v=1.74.0"), import("./shell-c-stats-players.mjs?v=1.74.0"), import("./shell-c-stats-profile.mjs?v=1.74.0"), import("./shell-c-stats-history.mjs?v=1.74.0"), import("./shell-c-stats-open.mjs?v=1.74.0"), import("./shell-c-stats-compare.mjs?v=1.74.0")])
+  live ??= await Promise.all([import("./shell-stats-model.mjs?v=1.76.0"), import("./shell-c-stat-chart.mjs?v=1.76.0"), import("./shell-c-stats-players.mjs?v=1.76.0"), import("./shell-c-stats-profile.mjs?v=1.76.0"), import("./shell-c-stats-history.mjs?v=1.76.0"), import("./shell-c-stats-open.mjs?v=1.76.0"), import("./shell-c-stats-compare.mjs?v=1.76.0")])
     .then(([m, c, pl, pr, hi, op, cm]) => ({ ...m, evidenceFor: m.sharedEvidence, statChart: c.statChart, playersPanel: pl.playersPanel, openStatsProfile: pr.openStatsProfile, historyPanel: hi.historyPanel, comparePanel: cm.comparePanel, ...op, queries: { clanId: null, ...m.playerQueries() } }));
   const { pct, stars, overviewView, evidenceFor, statChart } = live;
   const evidence = evidenceFor(model, ctx.now());

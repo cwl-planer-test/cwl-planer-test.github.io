@@ -2,7 +2,7 @@
 // Opens the dialogs of the statistics (player profile, war report, CWL season) from anywhere in the shell. The modules are loaded when the first
 // dialog opens (they need the statistics modules of the existing app); all dialogs read the same evidence snapshot of the statistics page.
 async function deps(ctx) {
-  const [model, profile, war] = await Promise.all([import("./shell-stats-model.mjs?v=1.74.0"), import("./shell-c-stats-profile.mjs?v=1.74.0"), import("./shell-c-stats-war.mjs?v=1.74.0")]);
+  const [model, profile, war] = await Promise.all([import("./shell-stats-model.mjs?v=1.76.0"), import("./shell-c-stats-profile.mjs?v=1.76.0"), import("./shell-c-stats-war.mjs?v=1.76.0")]);
   const stats = ctx.source.stats;
   { const m = stats.model(); if (!m.ready && !m.loading && m.active) await stats.load(false); } // opened from the Ranked tab: the war history may not be loaded yet
   const getEvidence = () => { const m = stats.model(); return m.ready && m.wars.length ? model.sharedEvidence(m, ctx.now()) : null; };

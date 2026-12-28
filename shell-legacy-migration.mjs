@@ -5,7 +5,7 @@
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 export const SUPPORTED_DATA_VERSION = 9;
 
-import { getRules } from "./shell-plan-adapter.mjs?v=1.74.0";
+import { getRules } from "./shell-plan-adapter.mjs?v=1.76.0";
 const fail = (code, message) => ({ ok: false, code, message });
 
 export function inspectLegacyBackup(text) {

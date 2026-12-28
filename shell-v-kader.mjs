@@ -1,12 +1,12 @@
 // GENERIERT aus planner-ui/views/kader.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, chip, check, segmented, field, banner, emptyState, button, thBadge, environmentHint, lockedPanel } from "./shell-c-ui.mjs?v=1.74.0";
-import { can } from "./shell-permissions.mjs?v=1.74.0";
-import { participants } from "./shell-plan-adapter.mjs?v=1.74.0";
-import { draftBanner, reviewPanel, reviewToggle } from "./shell-c-save-status.mjs?v=1.74.0";
-import { rosterPanel, ROSTER_COPY } from "./shell-c-roster-panel.mjs?v=1.74.0";
-import { strategicPanel, strategicAvailable } from "./shell-c-strategic-panel.mjs?v=1.74.0";
-import { manageSurface, bulkBar, sortControls, performanceChip, selectBox, orderButtons, MEMBER_COPY } from "./shell-c-member-tools.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, chip, check, segmented, field, banner, emptyState, button, thBadge, environmentHint, lockedPanel } from "./shell-c-ui.mjs?v=1.76.0";
+import { can } from "./shell-permissions.mjs?v=1.76.0";
+import { participants } from "./shell-plan-adapter.mjs?v=1.76.0";
+import { draftBanner, reviewPanel, reviewToggle } from "./shell-c-save-status.mjs?v=1.76.0";
+import { rosterPanel, ROSTER_COPY } from "./shell-c-roster-panel.mjs?v=1.76.0";
+import { strategicPanel, strategicAvailable } from "./shell-c-strategic-panel.mjs?v=1.76.0";
+import { manageSurface, bulkBar, sortControls, performanceChip, selectBox, orderButtons, MEMBER_COPY } from "./shell-c-member-tools.mjs?v=1.76.0";
 
 // Cloud profiles mark left players; the existing app locks their switches, so does the shell.
 const former = m => m.cocSyncState === "former";

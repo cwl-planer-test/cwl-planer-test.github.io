@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/components/save-status.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Honest save state of the live app: what the Cloud badge of the existing app says, plus the open draft of a Vize.
 // Nothing is shown without data from the source (no invented "saved").
-import { h, icon } from "./shell-dom.mjs?v=1.74.0";
-import { banner, button, chip, surface } from "./shell-c-ui.mjs?v=1.74.0";
+import { h, icon } from "./shell-dom.mjs?v=1.76.0";
+import { banner, button, chip, surface } from "./shell-c-ui.mjs?v=1.76.0";
 
 export const saveTone = s => s.error || s.conflict || s.offline ? "warn" : /gespeichert$/.test(s.text) ? "good" : "info";
 

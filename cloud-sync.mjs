@@ -1,13 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
-import {createCwlNotificationView} from "./cwl-notification-view.mjs?v=1.74.0";
-import { createCloudBackups } from "./cloud-backups.mjs?v=1.74.0";
-import { createCloudPortableBackupUI } from "./cloud-portable-backup-ui.mjs?v=1.74.0";
-import { createCwlLive } from "./cwl-live.mjs?v=1.74.0";
-import { createCloudStats } from "./cwl-stats.mjs?v=1.74.0";
-import { createCurrentWarOverview } from "./cwl-current-war.mjs?v=1.74.0";
-import { createCwlSeasonView, seasonPageModel } from "./cwl-season-view.mjs?v=1.74.0";
-import { createCwlGroupArchiveView } from "./cwl-group-archive.mjs?v=1.74.0";
-import { createArchivedCwlRecapView } from "./cwl-archive-recap.mjs?v=1.74.0";
+import {createCwlNotificationView} from "./cwl-notification-view.mjs?v=1.76.0";
+import { createCloudBackups } from "./cloud-backups.mjs?v=1.76.0";
+import { createCloudPortableBackupUI } from "./cloud-portable-backup-ui.mjs?v=1.76.0";
+import { createCwlLive } from "./cwl-live.mjs?v=1.76.0";
+import { createCloudStats } from "./cwl-stats.mjs?v=1.76.0";
+import { createCurrentWarOverview } from "./cwl-current-war.mjs?v=1.76.0";
+import { createCwlSeasonView, seasonPageModel } from "./cwl-season-view.mjs?v=1.76.0";
+import { createCwlGroupArchiveView } from "./cwl-group-archive.mjs?v=1.76.0";
+import { createArchivedCwlRecapView } from "./cwl-archive-recap.mjs?v=1.76.0";
 
 const SUPABASE_URL="https://pstthfgrkoklqstyftnx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_n8kITw3GOi6cCeOA_jQPDg_0bZa0Eok";
@@ -729,7 +729,7 @@ function strategicContext(display=false){
 function runStrategicPreviewInWorker(payload){
  return new Promise((resolve,reject)=>{
   let worker;
-  try{worker=new Worker("./cwl-strategic-preview-worker.mjs?v=1.74.0",{type:"module"})}
+  try{worker=new Worker("./cwl-strategic-preview-worker.mjs?v=1.76.0",{type:"module"})}
   catch{reject(Error("strategic_preview_worker_unavailable"));return}
   let done=false,timer=null;
   const finish=(error,result)=>{
@@ -795,7 +795,7 @@ function syncStrategicPilot(){
  const c=strategicContext(true);
  if(strategicPilot){if(c)strategicPilot.relocate(strategicAnchor(c));strategicPilot.sync();return}
  if(!c||strategicPilotLoading)return;
- strategicPilotLoading=import("./cwl-strategic-pilot-view.mjs?v=1.74.0").then(({createStrategicPilotView})=>{
+ strategicPilotLoading=import("./cwl-strategic-pilot-view.mjs?v=1.76.0").then(({createStrategicPilotView})=>{
   const current=strategicContext(),anchor=current&&strategicAnchor(current);
   if(anchor){strategicPilot=createStrategicPilotView({anchor,getContext:()=>strategicContext(true),load:loadStrategicPilot,setMode:setSharedStrategicMode,publish:publishStrategicPlan,showMember:showStrategicMember});strategicPilot.sync()}
  }).catch(()=>{}).finally(()=>{strategicPilotLoading=null});
@@ -1069,44 +1069,46 @@ const cloud={
  // NEVER mutate the current member profile, call ensureSaved or save a snapshot.
  async fetchManagementRoster(){
   const expectedClan=clanId,expectedEpoch=accountEpoch;
-  if(!this.active||!expectedClan||role!=="owner"||
+  // Leader and vice (editor) may read; every write below stays owner-only.
+  const expectedRole=role;
+  if(!this.active||!expectedClan||!this.canReadManagement()||
      !clans.find(c=>c.id===expectedClan)?.clash_tag)
-    throw Error("Nur der Clanführer des verknüpften Clans kann diese Prüfung öffnen.");
+    throw Error("Nur Clanführer und Vize des verknüpften Clans können diese Prüfung öffnen.");
   if(!navigator.onLine)throw Error("Für den aktuellen Clash-Rang ist eine Onlineverbindung nötig.");
   const {data,error:fetchError}=await sb.functions.invoke("coc-clan-members",{
    body:{clanId:expectedClan}
   });
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
   if(fetchError)throw Error("Clash-Ränge konnten nicht geladen werden. Bitte erneut versuchen.");
   const expectedTag=clans.find(c=>c.id===expectedClan)?.clash_tag;
   if(!data?.ok||!Array.isArray(data.members)||
      normalizeTag(data.clanTag)!==normalizeTag(expectedTag))
    throw Error("Die Clash-Mitgliederantwort ist unvollständig oder gehört zu einem anderen Clan.");
-  // Owner-only, RLS-enforced read: no roster import, no profile saves,
+  // RLS-enforced manager read: no roster import, no profile saves,
   // no automatic rank recommendation or editing endpoint.
   const {data:tenure,error:tenureError}=await sb.from("cwl_clan_member_tenure").select(
    "player_tag,first_observed_at,last_present_at,last_observed_at,is_present,confirmed_seconds,observed_visits,last_clash_rank,last_clash_rank_at,rank_before_leave,rank_before_leave_at,last_donations,last_donations_at,last_donation_increase_at,last_donation_increase_by"
   ).eq("clan_id",expectedClan).eq("source_clash_tag",normalizeTag(expectedTag));
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
   // Tenant-local management criteria are separate from the CWL planner
   // profile. Missing settings means defaults, NOT a guessed prior decision.
   const {data:storedRules,error:ruleError}=await sb.from("cwl_clan_management_rules")
    .select("performance_enabled,performance_min_days,performance_min_attacks,performance_three_star_percent,performance_lookback_days,loyalty_min_days,absence_reset_days,loyalty_enabled,loyalty_min_donations,loyalty_min_active_days,loyalty_lookback_days,revision")
    .eq("clan_id",expectedClan).maybeSingle();
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
   if(ruleError)throw Error("Clanregeln konnten nicht geladen werden. Bitte erneut versuchen.");
   const rules=window.CWLClanManagement.normalizeRules(storedRules||{});
-  // Owner-checked, SECURITY INVOKER RPC; only actual finalized local
+  // Manager-checked, SECURITY INVOKER RPC; only actual finalized local
   // API-source attacks, never imports or another app-clan's private data.
   const {data:evidence,error:evidenceError}=await sb.rpc("cwl_promotion_attack_evidence",{
    p_clan:expectedClan,p_lookback_days:rules.performance_lookback_days
   });
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
-  // Only an owner-scoped SECURITY INVOKER projection, never raw other clans.
+  // Only a manager-scoped SECURITY INVOKER projection, never raw other clans.
   // Failed evidence retrieval blocks loyalty suggestions, not rank viewing.
   let loyalty=null;
   if(rules.loyalty_enabled){
@@ -1114,21 +1116,21 @@ const cloud={
     p_clan:expectedClan,p_source_clash_tag:normalizeTag(expectedTag),
     p_lookback_days:rules.loyalty_lookback_days
    });
-   if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+   if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
     throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
    if(!loyaltyError&&Array.isArray(summary))loyalty=summary;
   }
-  // Clan-private, current Clash-tag-scoped owner decisions, not a shared
+  // Clan-private, current Clash-tag-scoped leader decisions, not a shared
   // player attribute. An unavailable read disables all review write controls.
   const {data:reviewDecisions,error:reviewError}=await sb.from("cwl_clan_review_decisions")
    .select("player_tag,review_kind,disposition,evidence_fingerprint,revision,updated_at")
    .eq("clan_id",expectedClan).eq("source_clash_tag",normalizeTag(expectedTag));
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Der Clan oder die Sitzung hat während des Abrufs gewechselt. Bitte neu öffnen.");
 
   // Preview only: no invented misses from absent attacks or missing war data.
   // Normal CW 2-attack coverage is not collector-proven yet, so CWL only.
-  // All reads are constrained by the logged-in owner's tenant RLS.
+  // All reads are constrained by the logged-in manager's tenant RLS.
   let missedReview=null;
   const cutoff=new Date(Date.now()-90*86400000).toISOString();
   const {data:recentWars,error:warError}=await sb.from("cwl_stat_wars")
@@ -1136,7 +1138,7 @@ const cloud={
    .eq("clan_id",expectedClan).eq("war_type","cwl").eq("source","api")
    .eq("finalized",true).eq("missed_log_complete",true)
    .gte("started_at",cutoff).order("started_at",{ascending:false}).limit(100);
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Clan oder Sitzung während der Fehlangriffsprüfung gewechselt.");
   if(!warError&&Array.isArray(recentWars)&&recentWars.length<100){
    if(recentWars.length===0)missedReview={wars:[],missed:[],decisions:[]};
@@ -1154,7 +1156,7 @@ const cloud={
      missedReview={wars:recentWars,missed:mr.data,decisions:dr.data};
    }
   }
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Clan oder Sitzung während der Fehlangriffsprüfung gewechselt.");
 
   // Normal CW: include all captured finished own-clan API wars as blockers
@@ -1166,7 +1168,7 @@ const cloud={
    .eq("clan_id",expectedClan).eq("source_clash_tag",normalizeTag(expectedTag))
    .eq("war_type","normal").eq("source","api").eq("finalized",true)
    .gte("started_at",cutoff).order("started_at",{ascending:false}).limit(100);
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Clan oder Sitzung während der CW-Prüfung gewechselt.");
   if(!normalWarsError&&Array.isArray(normalWars)&&normalWars.length<100){
    if(normalWars.length===0)normalCwReview={wars:[],missed:[],decisions:[]};
@@ -1186,7 +1188,7 @@ const cloud={
      normalCwReview={wars:normalWars,missed:misses.data,decisions:decisions.data};
    }
   }
-  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!=="owner")
+  if(expectedClan!==clanId||expectedEpoch!==accountEpoch||!this.active||role!==expectedRole)
    throw Error("Clan oder Sitzung während der CW-Prüfung gewechselt.");
   return {clanId:expectedClan,clashTag:normalizeTag(expectedTag),members:data.members,checkedAt:Date.now(),
    tenure:tenureError?null:(tenure||[]),
@@ -1320,6 +1322,7 @@ const cloud={
   catch(err){return{ok:false,reason:"failed",message:String(err?.message||err)}}
  },
  isOwner:()=>role==="owner",
+ canReadManagement:()=>role==="owner"||role==="editor",
  isViewer:()=>role==="viewer",
  openNewCycle:()=>openNewPlanCycle(),
  // Used by authorized automatic CWL rollover to persist the cleared plan
@@ -1351,8 +1354,10 @@ const cloud={
   if(startButton)startButton.hidden=this.active&&!!activeClan?.clash_tag;
   const managementAllowed=this.active&&role==="owner"&&!!activeClan?.clash_tag;
   const managementEntry=document.querySelector('[data-more-action="management"]');
-  if(managementEntry)managementEntry.hidden=!managementAllowed;
-  window.CWLClanManagementView?.accessChanged?.(managementAllowed?clanId:null);
+  // Vices read the clan management; Goldpass and member attributes stay owner-only.
+  const managementReadable=this.active&&this.canReadManagement()&&!!activeClan?.clash_tag;
+  if(managementEntry)managementEntry.hidden=!managementReadable;
+  window.CWLClanManagementView?.accessChanged?.(managementReadable?clanId:null,role==="owner");
   const goldpassEntry=document.querySelector('[data-more-action="goldpass"]');
   if(goldpassEntry)goldpassEntry.hidden=!managementAllowed;
   window.CWLActivityMembers?.accessChanged?.(managementAllowed?{owner:true,clanId,clanTag:activeClan.clash_tag,session:accountEpoch}:null);
@@ -1373,7 +1378,6 @@ const cloud={
   toggle("cloudMembersTools",!!this.active&&!!clanId);
   toggle("guestMembersTools",!this.active);
   refreshRosterEmergencyUI();
-  toggle("cloudHelpSection",this.active);
   toggle("statsNav",!!this.active&&!!clanId);
   installNameEditors();
   live.render();
@@ -1389,6 +1393,7 @@ const cloud={
   for(const el of document.querySelectorAll("#view-plan button,#view-plan input,#view-plan select,#view-members button,#view-members input,#view-members select,#view-summary button,#view-summary input,#view-summary select,#view-settings button,#view-settings input,#view-settings select,"+
     "#view-more-settings button,#view-more-settings input,#view-more-settings select")){
     if(el.closest("#cloudAccountImportSection"))continue; // dedicated backup permissions and selection state
+    if(el.dataset.openHelp)continue; // Hilfelinks ändern nichts und bleiben auch für Beobachter nutzbar
     if(el.dataset.cloudDisabled==="1"){el.disabled=false;delete el.dataset.cloudDisabled}
     const memberReadOnlyControl=el.closest("#view-members")&&el.matches(
       "#memberSearch,#memberFilter,#memberSortSelect,.member-edit-toggle,.toggle-rules,.member-config-help,.dup-warning,.close-duplicate");
@@ -1561,9 +1566,9 @@ cloud.embed={
     Contexts are the same as the existing page builds (owner of a Clash-linked clan); the shell supplies its own confirmation dialog. */
  goldpassContext(){return cloud.active&&cloud.isOwner?.()&&cloud.hasApiClan?.()?{owner:true,clanId:cloud.getActiveClanId(),clanTag:cloud.getActiveClanTag?.(),session:cloud.getGoldpassSession?.()}:null},
  activityContext(){return cloud.active&&cloud.isOwner?.()&&cloud.hasApiClan?.()?{owner:true,clanId:cloud.getActiveClanId(),clanTag:cloud.getActiveClanTag?.(),session:cloud.getActivitySession?.()}:null},
- async goldpass({root,getProfile,confirm}){const [module,{goldpassDrawConfirmation}]=await Promise.all([import("./cwl-goldpass-view.mjs?v=1.74.0"),import("./cwl-goldpass-confirms.mjs?v=1.74.0")]);
+ async goldpass({root,getProfile,confirm}){const [module,{goldpassDrawConfirmation}]=await Promise.all([import("./cwl-goldpass-view.mjs?v=1.76.0"),import("./cwl-goldpass-confirms.mjs?v=1.76.0")]);
   return module.createGoldpassPreview({root,getProfile,getContext:()=>cloud.embed.goldpassContext(),api:request=>cloud.goldpassRequest(request),listSeasons:context=>cloud.goldpassSeasons(context),confirmDraw:goldpassDrawConfirmation(confirm)})},
- async campaign({root,confirm,isActive}){const [module,{campaignConfirmations}]=await Promise.all([import("./cwl-activity-campaign-view.mjs?v=1.74.0"),import("./cwl-goldpass-confirms.mjs?v=1.74.0")]);
+ async campaign({root,confirm,isActive}){const [module,{campaignConfirmations}]=await Promise.all([import("./cwl-activity-campaign-view.mjs?v=1.76.0"),import("./cwl-goldpass-confirms.mjs?v=1.76.0")]);
   return module.createActivityCampaignView({root,getContext:()=>cloud.embed.activityContext(),api:request=>cloud.activityCampaignRequest(request),autoRefresh:true,isActive,
    loadCapabilities:context=>cloud.activityCampaignRequest({action:"capabilities",context}),publicationApi:request=>cloud.activityPublicationRequest(request),reportApi:request=>cloud.activityReportRequest(request),...campaignConfirmations(confirm)})},
  /* Backup & Import in the shell: second instances of the portable cloud backup (#178) and of the plan restore points, on the shell's own nodes
@@ -1597,7 +1602,7 @@ cloud.embed={
   const guard=async f=>{try{await f()}catch(err){error(err)}};
   return{check:()=>guard(safeRosterRefresh),apply:()=>guard(applyRoster),emergency:()=>guard(enableRosterEmergency),autoChanged:ev=>guard(()=>onAutoRosterChange(ev)),
    destroy(){for(const id of ids)if(elementOverrides.get(id)===elements[id])elementOverrides.delete(id)}}},
- async activityMembers(){const module=await import("./cwl-activity-member-view.mjs?v=1.74.0");
+ async activityMembers(){const module=await import("./cwl-activity-member-view.mjs?v=1.76.0");
   return {create:options=>module.createActivityMemberView({...options,api:request=>cloud.activityMemberRequest(request)})}}
 };
 currentWarOverview=createCurrentWarOverview({
@@ -2325,7 +2330,7 @@ async function tryMemberRuleMerge({scope,expectedRevision,snapshot,rawBase,baseS
   return {ok:false,reason:"retry_unavailable"};
  if(!isCurrent())return {ok:false,reason:"local_context_changed"};
  let module;
- try{module=await import("./cloud-member-rule-retry.mjs?v=1.74.0")}catch{return {ok:false,reason:"retry_unavailable"}}
+ try{module=await import("./cloud-member-rule-retry.mjs?v=1.76.0")}catch{return {ok:false,reason:"retry_unavailable"}}
  if(!isCurrent())return {ok:false,reason:"local_context_changed"};
  return module.retryMemberRuleConflict({scope,baseRevision:expectedRevision,rawBase,
   base:JSON.parse(baseSerial),local:JSON.parse(snapshot),isCurrent,readLatest:readMemberRuleMergeLatest,
@@ -2375,7 +2380,7 @@ async function writeCloud({knownRemoteRevision=null}={}){
       JSON.stringify(storage.getProfile())===latestDraft&&!blocked&&!hydrating&&!editingDialog()&&navigator.onLine&&
       JSON.stringify(memberRuleMergeScope())===JSON.stringify(scope);
      try{
-      const module=await import("./cloud-member-rule-retry.mjs?v=1.74.0");
+      const module=await import("./cloud-member-rule-retry.mjs?v=1.76.0");
       result=await module.continueConfirmedMemberRuleCommit({scope,confirmed:confirmedFirst,
        previousDraft:profile,nextDraft:JSON.parse(latestDraft),normalize:p=>storage.normalize(p),
        isCurrent:canHydrate,commitChecked:checkedMemberRuleCommit});

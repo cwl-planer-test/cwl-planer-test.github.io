@@ -1,9 +1,9 @@
 // GENERIERT aus planner-ui/components/member-detail.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Details of one player (the fields of the member card of the existing app): Rathaus, 3★-Stärke, Rotation, Einsatzziel, Tagesregeln, Notiz, Name.
 // Read model and every edit come from the source (`memberDetail`, `commands.editMember`): the existing app applies its own rules and limits.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { openDialog, button, chip, banner } from "./shell-c-ui.mjs?v=1.74.0";
-import { choiceField } from "./shell-c-choice-picker.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { openDialog, button, chip, banner } from "./shell-c-ui.mjs?v=1.76.0";
+import { choiceField } from "./shell-c-choice-picker.mjs?v=1.76.0";
 
 const DAY_LABEL = { auto: "AUTO", must: "MUSS", out: "RAUS" };
 const selectField = ({ id, label, value, options, onChange, disabled = false, key, hint = null }) => {

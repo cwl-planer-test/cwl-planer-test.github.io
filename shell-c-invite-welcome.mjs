@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/components/invite-welcome.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Invitation dialog (native): shows the state of the existing app's invitation flow (CWLCloud.account model.invite) and drives the same
 // functions (join, sign in / register for an invitation, discard). Closing the dialog discards the pending invitation, like the old one.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, field, openDialog, keepEmailField } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, field, openDialog, keepEmailField } from "./shell-c-ui.mjs?v=1.76.0";
 
 let dlg = null, bodyEl = null, local = { mode: null, email: "", password: "" }, closing = false;
 

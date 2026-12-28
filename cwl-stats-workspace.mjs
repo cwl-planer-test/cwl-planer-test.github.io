@@ -1,5 +1,5 @@
-import { analysis, compareModels, currentRanked, completedRanked, priorSeason, weekStart, overviewPerformance, completedHonor, rankedSampleGap, tournament, league } from "./cwl-stats-analysis.mjs?v=1.74.0";
-import { archiveModel, archiveModels, archiveViews, readReport } from "./cwl-stats-archive.mjs?v=1.74.0";
+import { analysis, compareModels, currentRanked, completedRanked, priorSeason, weekStart, overviewPerformance, completedHonor, rankedSampleGap, tournament, league } from "./cwl-stats-analysis.mjs?v=1.76.0";
+import { archiveModel, archiveModels, archiveViews, readReport } from "./cwl-stats-archive.mjs?v=1.76.0";
 import {
   sortPlayerFormRows,
   computeWarStats,
@@ -7,7 +7,7 @@ import {
   groupCwlRuns,
   selectStatWars,
   cleanTag,
-} from "./cwl-stats-core.mjs?v=1.74.0";
+} from "./cwl-stats-core.mjs?v=1.76.0";
 export const thresholds = { 30: [6, 15], 90: [12, 30], 180: [20, 50] };
 const DAY = 86400000;
 // Caller supplies only reconciled, authorized rows of one clan. One memo per evidence snapshot.
@@ -380,7 +380,7 @@ export const historyQuery = () => ({ ...baseQuery(), mode: "curve", side: "norma
 /** Archive models (list, season, war report) for the app shell; page size as passed (the old page uses the window width). */
 export const compareFor = (pageSize) => compareModels({ ...statsUI, size: pageSize });
 export const archiveFor = (pageSize) => archiveModels({ fmt, date, pct, paginate, size: pageSize });
-export { timelineModel } from "./cwl-stats-analysis.mjs?v=1.74.0";
+export { timelineModel } from "./cwl-stats-analysis.mjs?v=1.76.0";
 export { readReport };
 /** Switching between "Verlauf" and "Kriegsarchiv": the archive starts on the war kind and period of the curve (same rule for the old page and the app shell). */
 export function selectHistoryMode(q, val) {

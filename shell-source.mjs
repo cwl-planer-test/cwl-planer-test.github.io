@@ -20,8 +20,8 @@
 //   members                    optional: { add(name), addMany(text), importFile(file), template(), bulk(field,value,ids), removeSelected(ids), removeAll(), removeOne(id), setSort(v), setMetric(v) } roster tools of the Kader page; same functions as the buttons of the existing page
 //   settings                   optional: { config(), setConfig(field,value), profiles(), localProfile(action,arg), importBackup(file), backup(elements) } settings pages (CWL base data, local profiles, backup); same functions as the existing settings
 //   subscribe(cb)              optional: cb() after the data behind readWorkspace() changed; returns an unsubscribe function
-import { emptyWorkspace } from "./shell-workspace.mjs?v=1.74.0";
-import { createUnavailableRosterSource, createUnavailableRefreshSource } from "./shell-roster-source.mjs?v=1.74.0";
+import { emptyWorkspace } from "./shell-workspace.mjs?v=1.76.0";
+import { createUnavailableRosterSource, createUnavailableRefreshSource } from "./shell-roster-source.mjs?v=1.76.0";
 
 export function createEmptySource() {
   return {

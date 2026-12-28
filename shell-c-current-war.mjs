@@ -2,9 +2,9 @@
 // Current normal clan war on the plan page, natively in the shell: score, four key figures, top attack, latest attacks and both teams with
 // their attacks. Texts and values come from the model of the existing card (cwl-current-war.mjs, `source.currentWar`); the shell draws them.
 // Open/closed state of the disclosures lives in the shell state (kept across the five-minute refresh of the model, like on the old page).
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, surface } from "./shell-c-ui.mjs?v=1.74.0";
-import { lead } from "./shell-c-live-day.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, surface } from "./shell-c-ui.mjs?v=1.76.0";
+import { lead } from "./shell-c-live-day.mjs?v=1.76.0";
 
 const stars = n => "★".repeat(n) + "☆".repeat(3 - n);
 function badge(side) {

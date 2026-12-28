@@ -1,9 +1,9 @@
 // GENERIERT aus planner-ui/components/stats-history.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // "Verlauf & Kriegsarchiv" of the statistics, natively in the shell: the performance curve (CW / CWL, metric, grouping) and the war archive
 // (clan wars with filters, CWL seasons). The view models (historyView) come from the archive and analysis modules of the existing statistics.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, segmented, button } from "./shell-c-ui.mjs?v=1.74.0";
-import { statChart } from "./shell-c-stat-chart.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, segmented, button } from "./shell-c-ui.mjs?v=1.76.0";
+import { statChart } from "./shell-c-stat-chart.mjs?v=1.76.0";
 
 const select = (label, key, value, options, onChange) => h("label", { class: "pl-field pl-statsel" }, h("span", { text: label }),
   h("select", { class: "pl-select", "data-key": "hist-" + key, "aria-label": label, onChange: e => onChange(e.target.value) },

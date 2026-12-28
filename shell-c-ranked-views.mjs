@@ -2,9 +2,9 @@
 // Ranked tab of the statistics, natively in the shell: clan leaderboard (filters, sort, modes Gesamt/Angriff/Defense) and the tournament
 // detail of one player (Übersicht, Kampflog, Ligaverlauf). Texts, numbers and rules come from the model of the existing Ranked view
 // (cwl-ranked-view.mjs, `source.ranked`); the shell draws them and calls the same commands as the old page.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, surface, segmented, emptyState } from "./shell-c-ui.mjs?v=1.74.0";
-import { openProfileDialog } from "./shell-c-stats-open.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, surface, segmented, emptyState } from "./shell-c-ui.mjs?v=1.76.0";
+import { openProfileDialog } from "./shell-c-stats-open.mjs?v=1.76.0";
 
 const cmd = (ctx, name, ...args) => ctx.source.ranked.command(name, ...args);
 const seg = (items, onPick, label, key) => segmented(items.map(x => ({ value: x.id, label: x.label })), (items.find(x => x.pressed) || {}).id, onPick, { label, key, role: "group" });

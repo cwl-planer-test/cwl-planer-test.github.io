@@ -1,7 +1,7 @@
 // GENERIERT aus planner-ui/components/stat-chart.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Line chart of percentages over time, one or two series. Unknown values (y === null) stay real gaps: nothing is interpolated or drawn as 0.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { pct, date, fmt, stars } from "./shell-stats-model.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { pct, date, fmt, stars } from "./shell-stats-model.mjs?v=1.76.0";
 const NS = "http://www.w3.org/2000/svg";
 const COLORS = ["var(--pl-gold)", "var(--pl-info)"];
 

@@ -1,6 +1,6 @@
 // GENERIERT aus planner-ui/views/ext.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, button, chip } from "./shell-c-ui.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, button, chip } from "./shell-c-ui.mjs?v=1.76.0";
 
 export function renderExtension(ctx) {
   const { state } = ctx, id = state.sub, ext = id ? ctx.extensions.registry.get(id) : null;

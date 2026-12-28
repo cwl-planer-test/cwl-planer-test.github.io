@@ -3,9 +3,9 @@
 // settings of the existing app and write through the SAME functions (source.settings): war size and number of wars (`setSlots`, `changeDays`),
 // profile actions of the offline planner (the same buttons and prompts), the local backup file import (`importBackupFile`) and, for Cloud clans,
 // second instances of the portable cloud backup (#178) and of the plan restore points on the shell's own nodes (same modules, same RPCs).
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, chip, button, banner, field } from "./shell-c-ui.mjs?v=1.74.0";
-import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, chip, button, banner, field } from "./shell-c-ui.mjs?v=1.76.0";
+import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.76.0";
 
 const LOCAL_TIME = { dateStyle: "medium", timeStyle: "short" };
 const fmtDate = ms => new Date(ms).toLocaleString("de-AT", LOCAL_TIME);

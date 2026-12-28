@@ -1,8 +1,8 @@
 // GENERIERT aus planner-ui/views/einstellungen.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, list, row, segmented, button, chip, isUnwired } from "./shell-c-ui.mjs?v=1.74.0";
-import { extensionsSurface } from "./shell-c-extension-list.mjs?v=1.74.0";
-import { rulesPanel, profilesPanel, backupPanel } from "./shell-c-settings-panels.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, list, row, segmented, button, chip, isUnwired } from "./shell-c-ui.mjs?v=1.76.0";
+import { extensionsSurface } from "./shell-c-extension-list.mjs?v=1.76.0";
+import { rulesPanel, profilesPanel, backupPanel } from "./shell-c-settings-panels.mjs?v=1.76.0";
 
 const SUBPAGES = {
   regeln: { title: "CWL-Regeln & Grunddaten", hint: "Kriegsgröße, Anzahl der Tage und automatische Mitgliederpflege.", panel: rulesPanel },

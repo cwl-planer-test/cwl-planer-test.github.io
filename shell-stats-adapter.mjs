@@ -1,6 +1,6 @@
 // GENERIERT aus planner-ui/stats-adapter.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Thin adapter onto cwl-stats-core.mjs (existing, tested). Unknown stays unknown: no value is turned into 0 here.
-import { computeWarStats, computePlayerDuel } from "./cwl-stats-core.mjs?v=1.74.0";
+import { computeWarStats, computePlayerDuel } from "./cwl-stats-core.mjs?v=1.76.0";
 
 /** `asOf` (ms) is required: the caller owns the clock (fixed in tests/preview, real time in a live path). */
 export function buildOverview({ wars, attacks }, { type = "all", last = 50, asOf } = {}) {

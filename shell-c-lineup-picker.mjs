@@ -3,7 +3,7 @@
 // (also those not registered for CWL) plus archived members who left, de-duplicated, searchable, selected first, with a status.
 // Purely historical snapshot players that are already part of the chosen lineup stay visible so an edit never drops them silently.
 // The planning/solver selection is NOT affected by this list.
-import { lineupPlayer } from "./shell-plan-adapter.mjs?v=1.74.0";
+import { lineupPlayer } from "./shell-plan-adapter.mjs?v=1.76.0";
 
 export const STRENGTH_SHORT = Object.freeze({ unknown: "3★ ?", high: "3★ hoch", medium: "3★ solide", low: "3★ selten", verylow: "3★ kaum" });
 

@@ -2,9 +2,9 @@
 // ClashPerk import area of the statistics overview. The import itself (file checks, source matching, preview dialog, writes) stays in the existing
 // statistics module (cwl-stats.mjs: importSelectedFiles); the shell supplies the button, the feedback line and the guide, and forwards the chosen files.
 // Only owner and Vize may import (decided by that module); everyone with access to the clan statistics sees the coverage and the guide.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, button } from "./shell-c-ui.mjs?v=1.74.0";
-import { IMPORT_GUIDE, IMPORT_COPY } from "./shell-c-stats-import-copy.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, button } from "./shell-c-ui.mjs?v=1.76.0";
+import { IMPORT_GUIDE, IMPORT_COPY } from "./shell-c-stats-import-copy.mjs?v=1.76.0";
 
 const ACCEPT = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.json,application/json";
 // ONE file input for the whole session: a re-render while the file dialog is open must not lose the selection.

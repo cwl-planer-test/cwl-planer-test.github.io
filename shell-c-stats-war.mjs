@@ -1,9 +1,9 @@
 // GENERIERT aus planner-ui/components/stats-war.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // War report and CWL season of the statistics archive, as dialogs of the shell. The view models (reportView, seasonView) come from the archive module
 // of the existing statistics (same texts, same numbers, same data gaps); this file only draws them. The report itself is read like the old dialog does.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { openDialog, segmented, button, list, row } from "./shell-c-ui.mjs?v=1.74.0";
-import { reportView, seasonView, playerPageSize } from "./shell-stats-model.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { openDialog, segmented, button, list, row } from "./shell-c-ui.mjs?v=1.76.0";
+import { reportView, seasonView, playerPageSize } from "./shell-stats-model.mjs?v=1.76.0";
 
 const pageSize = () => playerPageSize(globalThis.innerWidth || 390);
 

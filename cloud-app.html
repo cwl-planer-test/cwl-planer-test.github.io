@@ -147,7 +147,8 @@ html.shell-boot-light .cloud-startup-splash,html[data-shell="on"][data-theme="li
  window.CWLStartup={begin,finish,fail,stage};
 })();
 </script>
-<link rel="stylesheet" href="./cwl-ranked.css?v=1.74.0">
+<link rel="stylesheet" href="./cwl-ranked.css?v=1.76.0">
+<link rel="stylesheet" href="./cloud-help.css?v=1.76.0">
 <style>
 :root{--bg:#f4f7fb;--card:#fff;--text:#132238;--muted:#66758a;--line:#dce3ec;--primary:#2563eb;--green:#15803d;--greenbg:#dcfce7;--red:#b91c1c;--redbg:#fee2e2;--amber:#a16207;--amberbg:#fef3c7;--bluebg:#dbeafe;--shadow:0 8px 24px rgba(15,23,42,.08)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);padding-bottom:92px}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{max-width:920px;margin:0 auto}
@@ -1800,20 +1801,9 @@ body.cloud-mode .navinner{grid-template-columns:repeat(5,minmax(0,1fr));}
 }
 /* More → Help: normal page navigation, not a modal or scroll-to anchor. */
 #view-help{width:min(100%,1180px);margin-inline:auto}
-#view-help .help-page{padding:clamp(16px,2.5vw,30px);overflow:visible;max-height:none}
-#view-help .section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+#view-help .section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 #view-help .section-title>div{min-width:0}
-#view-help .help-intro{margin-bottom:14px}
-#view-help .help-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#view-help .help-item{background:var(--card);color:var(--text);min-width:0}
-#view-help .helpbox{background:var(--bluebg);color:var(--text);border-color:var(--line)}
-#view-help .help-steps>div{background:var(--card)}
-#view-help .cloud-help-grid>div{background:var(--card)}
-@media(max-width:650px){
- #view-help .help-grid{grid-template-columns:1fr}
- #view-help .section-title{flex-wrap:wrap}
- #view-help #helpClose{margin-left:auto}
-}
+#view-help #helpClose{margin-left:auto}
 /* Rare actions live in More, without creating a second settings system. */
 .more-heading{max-width:650px;margin:6px 0 22px}
 .more-heading .more-eyebrow{display:block;font-size:11px;font-weight:850;letter-spacing:.18em;color:var(--primary)}
@@ -3714,7 +3704,6 @@ html[data-theme] #view-more .more-tile strong{font-size:15px}
 html[data-theme] #view-more .more-tile small{font-size:12px;line-height:1.4}
 html[data-theme] #view-more .more-tile>span:last-child{font-size:23px}
 body.cloud-mode #view-more .more-tile:is([data-more-action="updates"],[data-more-action="install"]){display:none!important}
-#helpInstallOpen{min-height:44px}
 @media(max-width:699px){html[data-theme] #view-more .more-menu{grid-template-columns:minmax(0,1fr);gap:20px}}
 
 #cloudAutoRosterInfo{min-width:0;display:grid;gap:6px}
@@ -4428,7 +4417,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CWL TEST">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="./cwl-stats-workspace.css?v=1.74.0">
+<link rel="stylesheet" href="./cwl-stats-workspace.css?v=1.76.0">
 <style id="cwl-staging-style">#cwl-staging-watermark{position:fixed;z-index:2147483647;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);height:16px;line-height:16px;white-space:nowrap;background:#7f1d1d;color:#fff;border-radius:0 0 7px 7px;font:700 10px/16px system-ui;padding:0 9px;pointer-events:none}#app-shell-root .pl-header{padding-top:calc(env(safe-area-inset-top) + 14px)}</style></head>
 <body><div id="cwl-staging-watermark" role="status">TESTUMGEBUNG · wirkt nicht auf Live</div>
 <div id="cloudStartupSplash" class="cloud-startup-splash" role="status" aria-label="Planer wird geöffnet">
@@ -4644,7 +4633,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
   </div>
 </section>
 <section id="view-summary" class="view">
-  <div class="card summary-live-card"><div class="section-title view-lead-heading"><div class="view-lead-copy"><span class="view-lead-kicker">EINSÄTZE</span><h3>Einsatzverteilung</h3><div class="statusline" id="rotationSummary">Noch keine Rotation berechnet</div></div><span class="badge ok" id="fairBadge" title="Spanne = höchste minus niedrigste Einsatzanzahl der Rotationsspieler">–</span></div><div id="summaryMedalOverview" class="summary-medal-overview" role="status" aria-live="polite" hidden></div><div class="summary-tools">
+  <div class="card summary-live-card"><div class="section-title view-lead-heading"><div class="view-lead-copy"><span class="view-lead-kicker">EINSÄTZE</span><h3>Einsatzverteilung</h3><div class="statusline" id="rotationSummary">Noch keine Rotation berechnet</div><button type="button" class="help-context-link" data-open-help="deployments">So liest du die Einsätze</button></div><span class="badge ok" id="fairBadge" title="Spanne = höchste minus niedrigste Einsatzanzahl der Rotationsspieler">–</span></div><div id="summaryMedalOverview" class="summary-medal-overview" role="status" aria-live="polite" hidden></div><div class="summary-tools">
   <input type="search" id="summarySearch" placeholder="Spieler suchen …" aria-label="Spieler in der Einsatzübersicht suchen">
   <select id="summaryFilter" aria-label="Einsätze filtern">
     <option value="all">Alle Spieler</option><option value="zero">Ohne geplanten Einsatz</option><option value="played">Bereits gespielt</option><option value="future">Noch geplant</option>
@@ -4693,10 +4682,14 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 
 <section id="view-more" class="view" aria-labelledby="moreTitle">
  <div class="more-heading"><span class="more-eyebrow">VERWALTUNG</span><h2 id="moreTitle">Mehr</h2><p>Verwalte deinen Clan, Verlosungen und gespeicherte Daten.</p></div>
+ <div class="guest-hint" id="guestHint">
+  <span><strong>Du nutzt den Planer ohne Anmeldung.</strong> Statistik, Daten aus Clash und gemeinsames Planen gibt es zusätzlich mit Anmeldung.</span>
+  <button type="button" class="btn small" data-open-help="guest-or-account">Was bringt die Anmeldung?</button>
+ </div>
  <div class="more-menu">
   <section class="more-group" aria-label="Clan & Planung"><h3 class="more-group-title">Clan & Planung</h3>
   <button type="button" class="more-tile" data-more-action="clan"><span class="more-tile-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m4 9v-2a6 6 0 0 0-4-5.7"/></svg></span><span><strong>Clan & Konto</strong><small>Clans wechseln und Zugänge verwalten</small></span><span aria-hidden="true">›</span></button>
-  <button type="button" class="more-tile" data-more-action="management" hidden><span class="more-tile-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-3 8-8 10-5-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/></svg></span><span><strong>Clanverwaltung</strong><small>Handlungsbedarf, Mitgliedsmerkmale und Regeln</small></span><span aria-hidden="true">›</span></button>
+  <button type="button" class="more-tile" data-more-action="management" hidden><span class="more-tile-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-3 8-8 10-5-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/></svg></span><span><strong>Clanverwaltung</strong><small>Handlungsbedarf und Regeln</small></span><span aria-hidden="true">›</span></button>
   <button type="button" class="more-tile" data-more-action="rules"><span class="more-tile-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 4v4m8 2v4m-5 2v4"/></svg></span><span><strong>CWL-Regeln & Grunddaten</strong><small>15/30 Spieler, Tage und Planungsvorgaben</small></span><span aria-hidden="true">›</span></button>
   <button type="button" class="more-tile" data-more-action="profiles"><span class="more-tile-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5 17v-1a4 4 0 0 1 8 0v1m3-7h3m-3 4h3"/></svg></span><span><strong>Clanprofile</strong><small>Lokale Profile verwalten und wechseln</small></span><span aria-hidden="true">›</span></button>
   </section>
@@ -4782,7 +4775,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 <section id="view-goldpass" class="view more-subview" aria-labelledby="goldpassTitle">
  <div class="more-detail-header">
   <div><span class="more-eyebrow">CWL · OPTIONALES TOOL</span><h2 id="goldpassTitle">Goldpass-Verlosung</h2>
-  <p class="statusline">Regeln je CWL-Saison einstellen, Gewinnchancen prüfen und nach bestätigten Ergebnissen einmalig offiziell ziehen.</p></div>
+  <p class="statusline">Regeln je CWL-Saison einstellen, Gewinnchancen prüfen und nach bestätigten Ergebnissen einmalig offiziell ziehen.</p><button type="button" class="help-context-link" data-open-help="goldpass-cwl">Ablauf erklärt</button></div>
   <button type="button" class="btn small more-detail-back" id="goldpassBack">Zurück zu Mehr</button>
  </div>
  <nav class="goldpass-nav" aria-label="Verlosungsart"><button type="button" class="btn" data-goldpass-tab="cwl" aria-current="page">CWL-Verlosung</button><button type="button" class="btn" data-goldpass-tab="grind">Grind-Verlosung</button></nav>
@@ -4790,7 +4783,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
  <details class="card"><summary>So werden die Chancen berechnet</summary><p class="statusline">Spieler werden anhand ihres Clash-Tags und tatsächlich belegter CWL-Einsätze berücksichtigt, nicht anhand geplanter Aufstellungen. Die empfohlene Vorlage zählt 1 Los je durchgeführtem Angriff und 3 Zusatzlose je Dreier. Mindestanzahl an Dreiern und Ausschluss bei bestätigten Fehlangriffen sind einstellbar. Bestehende Regeln bleiben gültig. Startlose gelten, wenn aktiviert, nur einmal pro Teilnehmer. Die Chance entspricht den eigenen Losen geteilt durch alle gültigen Lose. Die Testziehung ist unverbindlich und speichert nichts; die Losbahn enthüllt nur das bereits ermittelte Ergebnis. Veranstalter bitte ausdrücklich kennzeichnen; Discord-Mitgliedschaft ist nicht automatisch bekannt. Bei laufenden oder unvollständigen Runden kann sich die Vorschau ändern. Der Server bestätigt die vollständigen Rundenergebnisse und speichert die Regeln je Saison. Erst nach ausdrücklicher Bestätigung wird ein Gewinner zufällig und entsprechend den Losgewichten gezogen. Das offizielle Ergebnis bleibt unverändert. Kein automatischer Kauf oder Versand eines Goldpasses.</p></details>
 </section>
 <section id="view-activity-goldpass" class="view more-subview" aria-labelledby="activityGoldpassTitle">
- <div class="more-detail-header"><div><span class="more-eyebrow">CLAN · OPTIONALES TOOL</span><h2 id="activityGoldpassTitle">Goldpass-Verlosung</h2><p class="statusline">Zeitraum und erreichbare Ziele festlegen, Fortschritt verfolgen und nach Abschluss einen Gewinner ziehen.</p></div><button type="button" class="btn small more-detail-back" id="activityGoldpassBack">Zurück zu Mehr</button></div>
+ <div class="more-detail-header"><div><span class="more-eyebrow">CLAN · OPTIONALES TOOL</span><h2 id="activityGoldpassTitle">Goldpass-Verlosung</h2><p class="statusline">Zeitraum und erreichbare Ziele festlegen, Fortschritt verfolgen und nach Abschluss einen Gewinner ziehen.</p><button type="button" class="help-context-link" data-open-help="grind">Ziele und Wertung erklärt</button></div><button type="button" class="btn small more-detail-back" id="activityGoldpassBack">Zurück zu Mehr</button></div>
  <nav class="goldpass-nav" aria-label="Verlosungsart"><button type="button" class="btn" data-goldpass-tab="cwl">CWL-Verlosung</button><button type="button" class="btn" data-goldpass-tab="grind" aria-current="page">Grind-Verlosung</button></nav>
  <div id="activityGoldpassContent" class="card"></div>
 </section>
@@ -4832,12 +4825,13 @@ html[data-theme] #view-more .more-menu{max-width:900px}
   <p class="settings-note">Den automatischen Abgleich, seinen Status und die manuelle Prüfung findest du direkt im Mitglieder-Tab.</p>
 </div><div class="settings-subcard" id="settingsAppearanceSection"><h4>Darstellung</h4><div class="settings-row"><div class="field"><label>Farbschema</label><select id="themeSelect"><option value="arena">Arena · Gold (Standard)</option><option value="dark">🌙 Dunkel</option><option value="light">☀️ Hell</option><option value="system">🖥️ System</option><option value="cyber">⚡ Cyberpunk Dunkel</option><option value="cyberlight">🌤️ Cyberpunk Hell</option></select></div><div class="field"><label>App-Version</label><div class="actions"><span class="badge ok" id="appVersion">v1.74.0</span><button class="btn small" id="updateAppBtn" hidden>↻ App aktualisieren</button><span class="statusline" id="autoUpdateStatus">Aktualisiert sich automatisch</span></div>
     <div class="latest-changelog" id="latestChangelog" aria-label="Änderungen der aktuellen App-Version">
-      <div class="latest-changelog-head"><strong>Neu in v1.74.0</strong><span>Ranked-Wochenübersicht und Statistik-Feinschliff</span></div>
+      <div class="latest-changelog-head"><strong>Neu in v1.76.0</strong><span>Die Hilfe wurde neu aufgebaut</span></div>
       <ul>
-       <li>Ranked: kompakte Ligaverteilung und laufende Leistungswerte.</li>
-       <li>Mit Wochenpfeilen zwischen aktueller und abgeschlossener Woche wechseln.</li>
-       <li>Bester Spieler der letzten belegten Woche bleibt im Überblick sichtbar.</li>
-       <li>Einheitliche Spielerzeilen, dezente Aktionsfarben und besserer Profil-Verschiebegriff.</li>
+       <li>Anleitungen nach Aufgaben geordnet, mit Suche und häufigen Fragen.</li>
+       <li>Der Hilfe-Knopf zeigt zuerst Themen zur aktuellen Seite.</li>
+       <li>Kurze Schritte, verständliche Erklärungen zu Berechnungen und Rollen.</li>
+       <li>„Direkt dorthin“ führt von der Anleitung zur Funktion.</li>
+       <li>Statistik und Formwert verständlich erklärt, mit Rechenbeispiel.</li>
       </ul>
       <button type="button" class="btn small" id="openReleaseHistory">Alle Updates ansehen</button>
     </div></div></div></div>
@@ -4859,6 +4853,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
           <button type="button" class="btn" id="cloudPortableRestore">Backup wiederherstellen</button>
         </div>
         <input type="file" id="cloudPortableFile" accept=".json,application/json" hidden>
+        <p><button type="button" class="help-context-link" data-open-help="restore-cloud">So funktioniert die Wiederherstellung</button></p>
         <p id="cloudPortableDisclaimer" class="cloud-portable-note">17 Datenbereiche pro Clan, ohne Passwörter und Zugriffsrechte.</p>
         <p id="cloudPortableStatus" class="cloud-portable-status" role="status" aria-live="polite"></p>
         <div id="cloudPortableFileInfo" class="cloud-portable-file-info" hidden></div>
@@ -4897,7 +4892,7 @@ html[data-theme] #view-more .more-menu{max-width:900px}
 
 <section id="view-stats" class="view" aria-label="Clan-Statistik">
   <div class="card stats-header">
-    <div class="section-title view-lead-heading"><div class="view-lead-copy"><span class="view-lead-kicker">AUSWERTUNG</span><h3>Clan-Statistik</h3><div class="statusline" id="statsHeaderDescription">Angriffe, Sterne und Zuverlässigkeit – aus den Kriegen, die tatsächlich erfasst wurden.</div></div><button type="button" class="btn small" id="statsRefresh">↻ Aktualisieren</button></div>
+    <div class="section-title view-lead-heading"><div class="view-lead-copy"><span class="view-lead-kicker">AUSWERTUNG</span><h3>Clan-Statistik</h3><div class="statusline" id="statsHeaderDescription">Angriffe, Sterne und Zuverlässigkeit – aus den Kriegen, die tatsächlich erfasst wurden.</div><button type="button" class="help-context-link" data-open-help="stats-tabs">Werte und Reiter erklärt</button></div><button type="button" class="btn small" id="statsRefresh">↻ Aktualisieren</button></div>
     <p id="statsCollectorHealth" class="stats-note" role="status" aria-live="polite">Aktualität der Kriegsdaten wird geprüft …</p>
   </div>
     <p class="stats-note" id="statsNoCloud">Melde dich an und wähle einen Clan aus, um dessen Kriegsstatistiken zu sehen. Ohne Anmeldung kannst du weiterhin CWL-Aufstellungen planen.</p>
@@ -4963,92 +4958,20 @@ html[data-theme] #view-more .more-menu{max-width:900px}
   </section>
 </section>
 <section id="view-help" class="view more-subview" aria-labelledby="helpTitle"><div class="card help-page">
-  <div class="section-title"><div><h3 id="helpTitle">Hilfe zum CWL Planer</h3><div class="statusline">Deine Clan-War-League einfach planen und verwalten.</div></div><button class="btn small" id="helpClose" type="button">Zurück zu Mehr</button></div>
-  <div class="helpbox help-intro">Der Planer verteilt eure Clanmitglieder auf bis zu sieben CWL-Kriegstage. Du legst fest, wer dabei ist, wer gesetzt wird und welche Regeln gelten. Im gemeinsamen Cloud-Clan können nach Kriegsende die tatsächlichen Einsätze und Ergebnisse ergänzt werden.</div>
-  <p class="statusline">Alle veröffentlichten Änderungen findest du im Zahnrad unter „Alle Updates ansehen“. Ohne verbundenen Cloud-Clan bleibt auch Mehr → Update-Verlauf verfügbar.</p>
-  <button class="btn" type="button" id="helpInstallOpen">App installieren · iPhone, Android und PC</button>
-  <p class="statusline">Das Zahnrad enthält Darstellung, App-Version und Clan &amp; Konto. Unter Mehr findest du Verwaltung, Verlosungen, Archiv und Sicherungen. Im verbundenen Clan steht der Status des automatischen Mitgliederabgleichs direkt unter Mitglieder; er läuft bei geöffneter App.</p>
-  <div id="cloudHelpSection" hidden class="helpbox cloud-help">
-   <h4>Gemeinsam planen</h4>
-   <p>Nach der Anmeldung arbeitest du ausschließlich im ausgewählten Cloud-Clan. Änderungen werden gemeinsam gespeichert und nach Möglichkeit automatisch auf anderen Geräten übernommen. Der lokale Gastmodus bleibt getrennt.</p>
-   <p><b>Benachrichtigungen:</b> Die Glocke in der Kopfzeile zeigt relevante Änderungen anderer Clanmitglieder und bestätigte Freigabeereignisse. Unter „Handlungsbedarf“ findest du offene Freigabeaufgaben. Gelesen-Markierungen gelten nur auf diesem Gerät und für den jeweiligen Clan und Account. Der Änderungslog enthält weitere Aktivitäten; echte Speicherkonflikte werden weiterhin direkt angezeigt.</p>
-   <p><b>CWL auf breiten Bildschirmen:</b> Die Kriegstagsansicht nutzt bei genügend Platz drei Bereiche für Übersicht, Aufstellung und Gruppenkontext. Auf normalen Bildschirmen und Mobilgeräten passt sich die Anordnung automatisch an. Der Planungsmodus bleibt separat erreichbar.</p>
-   <p><b>Berechnungsdetails:</b> Unter Plan → Planungsmodus → Berechnungsdetails prüfen findest du „Warum diese Aufstellung?“. Wähle einen Kriegstag; die vorherige Veröffentlichung und das in Clash erfasste Team werden getrennt verglichen. Form, Einsatzzahlen, Vorgaben und Gegnerstichprobe beziehen sich auf den jeweiligen Berechnungszeitpunkt. Fehlende alte Begründungen werden nicht durch heutige Daten ersetzt. Ein niedrigerer Tageskostenwert ist nur ein Teil der gemeinsamen Mehrtagesoptimierung.</p>
-   <p><b>Kurzfristige Wechsel:</b> Wenn der serverseitige Aufstellungsschutz aktiv ist und du kurz vor dem bestätigten Kampfbeginn eine Tagesregel änderst, werden möglichst wenige Spieler des nächsten Teams ausgetauscht. FIX, MUSS, RAUS, feste Einsatzziele und Mindestteilnahme bleiben gültig. Neue Angriffe allein lösen keinen Notfallwechsel aus. Der zuletzt reparierte Kader bleibt bis zum Kampfbeginn geschützt; bei einem ausdrücklichen Moduswechsel endet der Schutz. Die Änderung in Clash erfolgt weiterhin manuell.</p>
-   <div class="cloud-help-grid">
-    <div><b>Intelligenter CWL-Planer (Beta)</b><p>In allen mit Clash verbundenen Cloud-Clans findest du vor der CWL die Kaderempfehlungen unter Mitglieder, während der Liga die Strategie unter Plan. Wähle Leistung, Ausgewogen oder Förderung. Deine Mitgliedervorgaben (Dabei, Fix, Ausfälle und Einsatzziele) gelten weiterhin. Bei gesperrten Vorgaben kann der Vize Änderungen vorschlagen; erst der Clanführer gibt sie frei. Die aktivierte automatische Planung berechnet die gemeinsame Aufstellung serverseitig auch ohne geöffneten Browser. Neue gespeicherte Vorgaben können zeitnah, Kriegsdaten regelmäßig neu einfließen. Gestartete Kriege verwenden die bestätigte tatsächliche Aufstellung. Bei fehlenden oder widersprüchlichen Daten kann die strategische Berechnung ausstehen; der normale Plan bleibt verfügbar. Angriffsziele und Kaderempfehlungen sind unverbindliche Hinweise, keine automatischen Änderungen in Clash. Basislayout, Armeestrategie und individuelle Matchups bleiben eure Entscheidung. Die Bewertung ist noch nicht in einer echten Liga erprobt.</p></div>
-    <div><b>Planer-Zugänge</b><p>Über das Wolkensymbol öffnest du „Clan & Konto“. Der Besitzer verwaltet alle Zugänge und Einladungen. Vizes dürfen eigene Links bearbeiten sowie Beobachter entfernen oder sperren. Die Rollen betreffen nur den Planer, nicht den Clash-Clan. Ohne verbundenen Clan gibt es noch keine Planer-Zugänge; der Clanname und Clan-Tag beim Hinzufügen sind nur Eingabebeispiele und keine Kontoempfehlungen.</p></div>
-    <div><b>Clanverwaltung – Handlungsbedarf</b><p>Nur der Besitzer des verknüpften Cloud-Clans öffnet unter Mehr → Clanverwaltung einen aktuellen, nur lesenden Clash-Rangabgleich. Unter „Handlungsbedarf → Übersicht“ stehen bestehende Beförderungs-, Rückkehr-, CW- und CWL-Hinweise je Spieler. Die Personenzahl zählt jeden Spieler einmal; offene Fälle zählen jede offene Rangprüfung und jeden Krieg mit offenem Fehlangriff einzeln. Bei fehlenden Quellen gelten die Zahlen nur für die verfügbaren Daten. „Ränge“, „Clankriege“ und „CWL“ öffnen die vorhandenen Nachweise und Entscheidungen. „Mitgliedsmerkmale“ enthält Discord und Mehrfachaccounts; „Regeln“ enthält die Kriterien für diesen Clan. Die Zahl offener belegter Fehlangriffe zählt bei normalen CWs bis zu zwei Angriffe pro Krieg und in der CWL einen pro Krieg. Bei fehlenden Quellen ist sie nur eine Untergrenze; eine kriegsübergreifende Serie wird daraus nicht abgeleitet. Fehlende Quellen werden ausdrücklich genannt; die Schaltflächen führen zu den jeweiligen Nachweisen. Unter „Ränge“ zeigt „Offene Vorschläge“ die noch zu prüfenden Beförderungs- und Rückkehrhinweise. Sind frühere Prüfentscheidungen nicht abrufbar, sind Ranghinweise vorläufig und können nicht gespeichert werden. Unter „Gesamte Liste“ sind auch Mitglieder ohne Empfehlung und mit fehlenden Nachweisen sichtbar. „Details anzeigen“ öffnet die Clanzeit, die Angriffs- und Spendenbelege sowie die vorhandenen Prüfentscheidungen; beim Aktualisieren bleiben geöffnete Details erhalten, beim Clanwechsel werden sie zurückgesetzt. Eine Beförderung, Degradierung oder ein Kick wird niemals durch diese Seite automatisch durchgeführt. Mitglied und Ältester sind mögliche Prüffälle. Vizes und Clanführer werden von Beförderungs-, Degradierungs- und Kick-Prüfungen ausgenommen. Die Clash-API liefert weder ein historisches Eintrittsdatum noch den letzten Login. Seit Aktivierung werden regelmäßige vollständige Clanlisten automatisch ausgewertet. Zeit wird nur zwischen zwei bestätigten Listen mit höchstens drei Stunden Abstand gutgeschrieben. Austritte pausieren den Zähler, Rückkehr setzt ihn nicht zurück; ältere und nicht beobachtete Zeit bleibt unbekannt. Der Owner sieht belegte Zeit, aktuelle API-Spenden und bestätigte Spendenzuwächse. Frühere Ingame-Ränge werden nur nach tatsächlich beobachtetem Austritt gespeichert und bei Rückkehr gegebenenfalls als manuelle Prüferinnerung angezeigt. Positive Spendenveränderungen sind ein Aktivitätssignal, aber weder letzter Login noch Beweis für Offline-Zeit. Vor dem ersten Snapshot und bei unbemerkten Kurzwechseln bleibt die Historie unbekannt. Unter „Kriterien für Beförderungen“ kannst du je Clan die Mindest-Clanzeit (Standard 14 Tage), Mindestangriffe (10), Hitrate (80 %) und den Zeitraum (14 Tage) ändern. Der Leistungspfad zeigt eine manuelle Beförderungsprüfung ausschließlich bei genügend belegter Clanzeit und dokumentierten Angriffen aus abgeschlossenen API-Kriegen dieses Clans. Fehlende Daten zählen nicht als 0★; 1/1 ist keine belastbare Quote. Der Treuepfad ist optional und standardmäßig aus: Nach Aktivierung können bestätigte Clanzeit, positive beobachtete Spendenzuwächse an mehreren Tagen sowie ein frisches Spendenereignis eine <b>manuelle Beförderungsprüfung</b> auslösen – auch ohne CW-Teilnahme. Die voreingestellten Werte sind 60 Clantage, 50 nachweislich hinzugekommene Spenden und 3 Spendentage in 30 Tagen. Bei einer beobachteten längeren Abwesenheitsserie (Standard 10 Tage) wird die Qualifikation nur zur Überprüfung markiert, niemals stillschweigend zurückgesetzt. Nicht beobachtete Spenden, lückenhafte API-Zeiten und tatsächliche Offline-Zeit bleiben unbekannt. Ob Pflichtangriffe versäumt wurden, kann der Treuepfad nicht beweisen. Einen belegten Vorschlag kann der Besitzer im Planer mit <b>„Als geprüft markieren“</b> abhaken: Er bleibt bei unveränderten relevanten Nachweisen abgehakt und wird bei neuen entscheidenden Belegen wieder offen. Mit <b>„Vorschlag ausblenden“</b> wird nur dieser Hinweis für diesen Clan und Spieler unterdrückt, bis er mit „Wieder anzeigen“ zurückgeholt wird. Diese Entscheidungen bleiben innerhalb des verknüpften Cloud-Clans und ändern nichts in Clash. „Prüfung wieder öffnen“ macht einen abgehakten Hinweis erneut sichtbar. Für künftig vollständig belegte normale CW-Fehlangriffe gibt es im getrennten CW-Prüfbereich jetzt eine eigene, nachvollziehbare Entschuldigung; alte unbekannte Kriege werden nicht nachträglich bewertet. Auswärtige Clanangriffe werden erst nach datenschutzsicherer Freigabe einbezogen. Es gibt keine automatische Degradierung, Kick- oder Ingame-Rangänderung; der Abruf ändert keine CWL-Pläne.</p></div>
-    <div><b>Normale CWs prüfen</b><p>Für vollständig belegte normale CWs werden zwei Angriffe pro Spieler gewertet. 0/2 oder zwei aufeinanderfolgende dokumentierte Kriege mit Fehlangriffen können beim Ältesten einen manuellen Ranghinweis auslösen. Einzelne Ereignisse lassen sich quittieren, entschuldigen, wieder öffnen und anhand der chronologischen Entscheidungen nachprüfen. Unvollständige Kriege und der letzte Login bleiben unbekannt; im Spiel ändert sich nichts automatisch.</p></div>
-    <div><b>Verpasste CWL-Angriffe</b><p>Unter „Handlungsbedarf → CWL“ gibt es eine eigene Auswertung für bestätigte CWL-Fehlangriffe der letzten 90 Tage. Ein aktueller Ältester mit zwei aufeinanderfolgenden, vollständig belegten Fehlangriffen erhält den Hinweis „Degradierung prüfen“; eine in der App dokumentierte Entschuldigung wird berücksichtigt. Nicht bestätigte und importierte Kriege zählen ausdrücklich nicht. Normale Clankriege mit vollständig belegten Angriffen werden getrennt ausgewertet. Ohne letzten Login gibt es keine Offline-Kick-Regel. Hier kannst du nichts automatisch degradieren oder als schuldhaft markieren.</p></div>
-     <div><b>Clash-Mitglieder abgleichen</b><p>Der gemeinsame Planer kann die Mitglieder automatisch abgleichen. Unter „Mehr → CWL-Regeln & Grunddaten“ lässt sich das ausschalten. Bei ausgetretenen Spielern, die noch eingeplant sind, prüfst du die Änderung vor dem Übernehmen. Bei einem Clash-Ausfall ist die manuelle Notfallbearbeitung nur nach ausdrücklicher Aktivierung möglich.</p></div>
-    <div><b>Mitglieder bearbeiten</b><p>„Dabei“, „Fix“, Rotation, Einsatzziel und Notizen verwaltest du in der Mitgliederliste. Name und Rathaus kommen bei API-verknüpften Spielern aus Clash und sind normalerweise schreibgeschützt. Die Statistik berechnet Angriffskennzahlen aus vorhandenen Kriegsdaten.</p></div>
-    <div><b>Was-wäre-wenn für CWL-Tage</b><p>Im Tab „Plan“ öffnest du über das Info-Symbol (ⓘ) eines noch nicht fixierten Kriegstags „Auswahl erklärt“. Unter „Was wäre, wenn …?“ kannst du für einen Teilnehmer testweise AUTO, MUSS oder RAUS setzen. Die Vorschau berechnet mit demselben fairen Planer alle Tage erneut und zeigt Wechsel, Gesamteinsätze und Regelkonflikte. Sie verändert <strong>weder deine Tagesregeln noch den Cloud-Plan oder die Aufstellung in Clash</strong>. Tatsächlich ändern kannst du die Regel nur unter „Mitglieder → Tagesregeln“. Es ist keine gegner- oder statistikorientierte Leistungsprognose.</p></div>
-    <div><b>Änderungen und Konflikte</b><p>Bei Änderungen anderer Clanführer erscheint ein Hinweis. Ist deine eigene Bearbeitung noch offen, wird nicht unbemerkt überschrieben. Unter „Clan & Konto“ kannst du den aktuellen Stand prüfen und den Änderungsverlauf ansehen. Belegte Planänderungen, die letzte gespeicherte Freigabe und Vorschlagsentscheidungen der Clanführung stehen zuerst. Ältere Freigabewechsel wurden nicht vollständig protokolliert.</p></div>
-    <div id="cloudPortableHelp"><b>Vollständiges Cloud-Backup / Full Cloud backup</b>
-     <p lang="de"><strong>Mehr → Backup & Import:</strong> Nur der Clanbesitzer kann mit „Backup herunterladen“ alle 17 Datenbereiche je ausgewähltem Clan als JSON mit serverseitigem Herkunftsbeleg sichern: Plan, gespielte und gesperrte CWL-Tage, Angriffshistorie, Archive und Entscheidungen. Das Backup enthält weder Passwörter noch Zugangsrechte. „Backup wiederherstellen“ prüft die Datei zuerst. Wähle für jeden Quellclan einen zuvor unter „Clan & Konto“ neu angelegten, noch unbenutzten eigenen Clan mit identischem Clash-Tag. Aktive Clans und alte Clan-UUIDs können nicht überschrieben werden. Prüfe die Vorschau, bestätige die Zuordnung und gib das Bestätigungswort ein. Bei mehreren Clans wird alles zusammen oder gar nichts wiederhergestellt. Die letzten fünf automatischen Sicherungen unter „Mehr → Backup & Import → Erweiterte Wiederherstellung“ betreffen weiterhin nur den gemeinsamen CWL-Plan, nicht die komplette Angriffshistorie.</p>
-     <p lang="de"><strong>Bei Datenbank-Totalverlust:</strong> Die JSON-Datei allein ist kein fälschungssicherer Beleg für alte API-Angriffe. Der ursprüngliche Serverbeleg muss zusammen mit alten Auth-Konten aus einem nach Ausstellung erstellten, verschlüsselten Betreiber-Backup erhalten sein. Die App erfindet keine Konten, historischen Angriffe oder Herkunftsnachweise.</p>
-     <p lang="en"><strong>More → Backup & Import:</strong> Only a clan owner can download all 17 portable data areas per selected clan, including the plan, locked/played CWL days, verified attacks, archives and decisions, with an original server receipt. Passwords and access roles are excluded. Restore backup first checks the file, then requires a newly created, unused owner-controlled replacement clan with the same Clash tag for every source. It never overwrites an active clan or restores into the old clan UUID. Review the preview, confirm the mapping and type the confirmation word. Multiple clans restore together or not at all. Existing automatic snapshots under More → Backup & Import → Advanced recovery still protect only the plan.</p>
-     <p lang="en"><strong>Total database loss:</strong> A JSON file alone cannot establish historic API-attack provenance. An independently retained encrypted operator database backup created after the original receipt must preserve that receipt and the original Auth identities. Lost accounts, collector evidence and attack authors are never fabricated.</p></div>
-    <div><b>Einladungen annehmen</b><p>Ein Link öffnet direkt ein kleines Beitrittsfenster mit Planername und Zugriffsrolle. Bereits angemeldete Personen müssen nur ihren angezeigten Namen prüfen und „Beitreten“ wählen. Ohne Konto erfolgt zunächst die Anmeldung oder Registrierung. Nach der E-Mail-Bestätigung bleibt die Einladung erhalten. Gruppenlinks gelten 24 Stunden, sieben Tage oder bis zum Widerruf.</p></div>
-    <div><b>Passwort vergessen?</b><p>Bei der Anmeldung kannst du einen Wiederherstellungslink per E-Mail anfordern und ein neues Passwort vergeben. Deine Clanrechte und CWL-Daten bleiben dabei erhalten.</p></div>
-   </div>
-   <p class="cloud-help-note">Während einer CWL führt „Kriegstage“ direkt zu den aktuellen Aufgaben; unter „Planungsmodus“ findest du Automatik und Leistungsmodus. Die Planfreigabe und Vorschläge verwaltest du ausschließlich bei „Mitglieder“. Beim Übernehmen eines Vorschlags bleiben unabhängige neuere Änderungen erhalten. Hat sich dieselbe Einstellung oder die Kriegsphase geändert, prüfe den Vorschlag erneut. Bei ausreichend Platz stehen Tagesauswahl und Übersicht neben dem Kriegstag; auf schmaleren Fenstern bleibt der Kriegstag über die ganze Inhaltsbreite lesbar. Sind die CWL-Daten kurzzeitig nicht aktuell, bleibt der Planungsmodus sichtbar, Änderungen sind aber gesperrt, bis Daten und Zugriff wieder bestätigt sind. Der Gruppenstand bleibt bei den Kriegstagen. Im Vorbereitungstag zeigt „Aufstellung“ den Clash-Abgleich mit rot markierten Auswechselspielern; die Liste darüber nennt Raus und Rein, und beim Antippen einer roten Kachel erscheinen die möglichen Einwechselspieler. „In Clash“ zeigt die tatsächliche Aufstellung ohne Wechselmarkierungen. Bei aktivierter Automatik ist keine manuelle Vorschau erforderlich: Der sichtbare Planstatus zeigt, ob die serverseitige Berechnung vorliegt. Vor Wechseln immer die aktuellen Clash-Daten prüfen. Der Plan zeigt bekannte Gegner, Rathaus-Verteilungen und – soweit von Clash freigegeben – vorläufige Tagesaufstellungen. Wechselhinweise vergleichen Clash mit der Empfehlung und verändern deinen Plan nicht. Nach Kriegsende kann der Planer tatsächliche Aufstellungen übernehmen. <b>Nach der CWL</b> zeigt „Plan“ die gespeicherten Saisonergebnisse, Gruppentabelle, Kriegsrunden und Spielerleistungen direkt auf der Seite statt der bisherigen Tagesaufstellungen. Fehlt das letzte offiziell bestätigte Ergebnis, bleibt der Abschluss offen; ein Krieg wird nicht einfach als gespielt gezählt. Der <b>CWL-Rückblick</b> hat die drei Bereiche Kriegstage, Tabelle und Spieler. Läuft ein normaler Clankrieg oder ist dessen Abschluss noch bei Clash abrufbar, steht er oben; die letzte CWL bleibt darunter aufklappbar. Ohne angezeigten Clankrieg ist die letzte CWL dagegen der Hauptinhalt und kann nicht zu einer leeren Planseite eingeklappt werden. Bei der Vorbereitung des ersten normalen CWs nach der CWL bleibt der Rückblick geöffnet und die Vorbereitung folgt darunter. Sobald ein früherer normaler CW dieser Pause belegt ist, steht auch die nächste Vorbereitung oben. Fehlt der Nachweis, bleibt die bisherige Reihenfolge erhalten. Beim Öffnen mit gespeicherter Cloud-Anmeldung und beim Wechsel zwischen Cloud-Clans erscheint eine Ladeansicht, bis das gewählte Profil und der erste Clash-Status geladen wurden. Im Clankrieg siehst du Sterne, Zerstörung und die Angriffe beider Seiten. Unter „Unser Team“ und „Gegner“ werden die Angriffe je Spieler als „1. Angriff“ und „2. Angriff“ aufgeführt, sobald Clash sie meldet. Ein noch fehlender Eintrag bedeutet nicht automatisch, dass ein Angriff verpasst wurde. „Top-Angriff“ ist die beste dokumentierte Leistung nach Sternen und Schaden, nicht die offizielle Clash-Auszeichnung „Heroischster Angriff“. <b>Neue CWL automatisch:</b> Sobald Clash die neue Liga meldet, legt der Cloud-Clanführer den bisherigen Saisonstand im Archiv ab – notfalls als unvollständigen 6/7-Stand – und öffnet den neuen Plan. Voraussetzung sind eine Cloudverbindung und die erforderlichen Clanrechte; bis zur erfolgreichen Sicherung bleibt der bisherige Stand geschützt. Deshalb gibt es im API-verbundenen Cloud-Clan keinen manuellen Neustart-Knopf. In der Offline-PWA werden Abschluss und Neustart weiterhin selbst ausgelöst. Ohne aktuelle Clash-Daten bleibt der gespeicherte Plan erhalten. In einer bestätigten CWL-Pause wird der Planstatus ausgeblendet; bei unklarer Saison oder lokaler Planung bleibt er sichtbar.</p>
+  <div class="section-title"><div><h3 id="helpTitle">Hilfe zum CWL Planer</h3><div class="statusline">Anleitungen, Erklärungen und Antworten auf häufige Fragen.</div></div><button class="btn small" id="helpClose" type="button">Zurück zu Mehr</button></div>
+  <div id="helpRoot" class="help-root"><p class="statusline">Die Hilfe wird geladen …</p></div>
+  <div class="help-quick">
+   <button class="btn small" type="button" id="helpInstallOpen">App installieren · iPhone, Android und PC</button>
+   <button class="btn small" type="button" id="helpReportBug">Fehler / Problem melden</button>
+   <p class="help-report-note">Fehlermeldungen sind auf GitHub öffentlich lesbar. Schreib keine persönlichen Daten hinein.</p>
   </div>
-  <p><b>Mitglieder nach einer CWL:</b> Spieler, die für die alte CWL in den Zweitclan gewechselt sind und inzwischen zurückgekehrt sind, lösen keine neuen Aufstellungsentscheidungen für die bereits beendete CWL aus. Der Mitgliederabgleich zeigt echte Clanwechsel weiterhin an; bei ungewöhnlich vielen Änderungen ist vor der Übernahme eine manuelle Prüfung nötig.</p>
-  <p><b>Clan-Statistik → Ranked:</b> Vergleiche die zuletzt erfassten Turniere oder wähle eine Saison. Die Zahl vor dem Namen ist der Clanrang in deiner Auswahl. Der Name öffnet das Profil. Über die Werte oder den Pfeil kommst du direkt zu Turnierplatz, Kampflog und Ligaverlauf. Der Überblick zählt bestätigte aktuelle Teilnehmer. Die Leistung zeigt belegte Kämpfe je Liga, Woche, Modus und Limitprofil, auch bei unbekannten Limits. Mit den Pfeilen wechselst du zwischen aktueller und abgeschlossener Woche. Leistungsdetails zeigen die Datenbasis und bei Bedarf die Gruppenauswahl. Jede Kennzahl verwendet ihre eigene Stichprobe. Verteidigung zeigt gegnerische Dreier und Sterne gegen eigene Spieler. Niedrigere Werte sind dort besser. Duelle und Rangbewertungen erfordern weiterhin belegte Vergleichbarkeit. Die Auszeichnung „Bester Spieler“ zeigt den Spieler mit dem besten belegten Endergebnis der höchsten nachweisbaren Liga in der angegebenen abgeschlossenen Woche. Der Planer synchronisiert Ranked im Hintergrund. Über Aktualisieren prüfst du die gespeicherte Kriegshistorie und Ranked gemeinsam; dabei bleibt deine Auswahl erhalten. Bei historischen Importen kann das Kampflog fehlen.</p>
-  <p><b>Live im Goldpass Grind</b> zeigt den Zwischenstand seit der letzten Erfassung. Erst die bestätigte Wertung zählt für Lose. Normalerweise muss das ganze Raid-Wochenende im Event liegen. Beim Weihnachts-Grind zählt auch der 11.–14. Dezember mit allen Angriffen vor Eventstart.</p>
-  <p>Die Importvorschau erlaubt es, Konflikte auszuschließen. Bei einem vorläufigen Krieg müssen alle bekannten Angriffe und die Aufstellung zum vollständigen Export passen. Das Infozeichen im Verlauf erklärt offene Bilanzen.</p>
-  <p><b>Alte Kriege aus ClashPerk ergänzen:</b> Öffne Discord und erstelle für den gewünschten Clan vier Exporte: zweimal <strong>/export attack-log</strong> (jeweils für <strong>Regular</strong> und <strong>CWL</strong>) und zweimal <strong>/export missed</strong> (wenn angeboten ebenfalls getrennt nach <strong>Regular</strong> und <strong>CWL</strong>), jeweils mit <strong>limit 100</strong>. Ein gemeinsamer Missed-Export kann weniger historische Kriege abdecken. Wähle unter <strong>clans</strong> jedes Mal denselben Clan wie in der App. Unter <strong>Statistik → Überblick</strong> lassen sich die originalen Excel-Dateien gemeinsam oder nacheinander hochladen. Die Vorschau zeigt je Datei den erkannten Inhalt und Zeitraum, Duplikate, Ergänzungen und Konflikte. Du kannst neue Kriege mit offenen Angaben bewusst einbeziehen. Identische API-/ClashPerk-Kriege zählen in der Statistik nur einmal; unklare Überschneidungen werden blockiert. Fehlende Nachweise bleiben unbekannt.</p>
-  <h4 class="help-section-heading">So gehst du vor</h4>
-  <div class="help-steps">
-    <div><b>1</b><span><strong>Mitglieder prüfen</strong> – Im gemeinsamen Clan kannst du Spieler aus Clash übernehmen, im Gastmodus fügst du sie selbst hinzu. Prüfe unter „Mitglieder“, wer für die CWL auf „Dabei“ steht.</span></div>
-    <div><b>2</b><span><strong>Besonderheiten festlegen</strong> – Fixspieler markieren und bei Bedarf einzelne Tage auf „MUSS“ oder „RAUS“ setzen.</span></div>
-    <div><b>3</b><span><strong>Plan prüfen</strong> – Unter „Plan“ siehst du die Aufstellung für jeden Krieg. Du kannst zwischen den Tagen wechseln oder sie alle anzeigen.</span></div>
-    <div><b>4</b><span><strong>Aufstellung prüfen</strong> – Während der Vorbereitung zeigt Clash eine vorläufige Auswahl. Der Planer nennt nötige Wechsel. Nach dem Krieg können tatsächliche Einsätze aus Clash übernommen oder von der Clanführung bestätigt werden.</span></div>
-  </div>
-  <h4 class="help-section-heading">Was bedeuten die Einstellungen?</h4>
-  <div class="help-grid">
-    <div class="help-item"><b>Dabei / Pause</b><div>„Dabei“ bedeutet: Der Spieler kann für diese CWL eingeplant werden. Bei „Pause“ bleibt er in der Mitgliederliste, wird aber nicht neu eingeteilt.</div></div>
-    <div class="help-item"><b>Fix</b><div>Der Spieler ist für jeden verfügbaren CWL-Tag gesetzt. „RAUS“ und bereits gespielte oder freigegebene Tage werden berücksichtigt. Wenn die Regeln nicht zusammenpassen, zeigt der Planer den Konflikt an.</div></div>
-    <div class="help-item"><b>AUTO / MUSS / RAUS</b><div>Pro Kriegstag: „AUTO“ lässt den Planer entscheiden, „MUSS“ verlangt den Einsatz, „RAUS“ schließt ihn für diesen Tag aus. Durch Antippen wechselst du die Einstellung.</div></div>
-    <div class="help-item"><b>Erst ab / Raus ab</b><div>Damit begrenzt du die verfügbaren Tage. Beispiel: „Erst ab Tag 2“ und „Raus ab Tag 6“ bedeutet: Tag 2 bis 5 sind möglich.</div></div>
-    <div class="help-item"><b>Rotation & Einsatzziel</b><div>Für Rotationsspieler wählst du „Bevorzugt“, „Ausgewogen“ oder „Seltener“. Ein genaues Einsatzziel hat Vorrang; die wählbaren Tage passen zur aktuellen CWL-Länge. Wer an allen verfügbaren Tagen spielen soll, wird als Fixspieler markiert. Alte Prioritäten bleiben erhalten, bis du sie bewusst umstellst.</div></div>
-    <div class="help-item"><b>Clan wechseln &amp; Laden</b><div>Beim Wechsel zwischen verknüpften Clans bleibt die vorherige Clanansicht verborgen, bis das neue Profil geladen wurde. Bei einem Verbindungsproblem erscheint „Erneut laden“ statt gemischter Clan-Daten. Bereits gespeicherte Pläne bleiben bestehen. Beim Start und bei längeren Abrufen zeigen Ladeleiste und Text den tatsächlichen Arbeitsschritt. In der laufenden Planung bleibt die App bedienbar; „Planstand prüfen“ ist auch bei gültiger Aufstellung verfügbar und prüft die aktuelle Profilrevision und das gespeicherte Serverergebnis, ohne eine zusätzliche Berechnung zu starten. „Neu berechnen“ fordert dagegen eine erneute Serverberechnung an; bei gültigem bisherigen Plan bleibt dieser währenddessen sichtbar. Der Auftragsstatus zeigt auch unveränderte Ergebnisse. Letzte Berechnung, Aufstellungsänderung und Clash-Datenstand sind getrennt; der Serverabruf bleibt ein eigener Zeitpunkt. Unbekannte ältere Zeiten werden nicht nachträglich geschätzt. Bei ausstehender intelligenter Aufstellung zeigt der Balken eine ausdrücklich geschätzte Wartezeit und den geschätzten Fortschritt. Die normale Serverprüfung läuft ungefähr einmal pro Minute; die App prüft neue Ergebnisse häufiger. Bei Verzögerung endet die Prozent- und Restzeitschätzung; der Ergebnisabruf läuft weiter. Modus und Automatik können bei gültigem Clan- und Zyklusstand unabhängig von der Berechnung gespeichert werden. Die App bestätigt den Speicherstatus; erst ein bestätigtes Ergebnis gilt als fertig. Unter Kriegstage kannst du Clash-Daten direkt abgleichen. Der vorläufige Standardplan ist in dieser Phase keine Wechselanweisung. Erfolgreiche gemeinsame Aktualisierungen laufen im Hintergrund; nicht automatisch auflösbare Konflikte schützen deine offenen Änderungen. Im lokalen Offline-Planer gelten eigene Profile.</div></div>
-    <div class="help-item"><b>Rathaus &amp; Planung</b><div>RH bedeutet Rathausstufe. Im verbundenen Cloud-Clan stammt die aktuelle Stufe aus Clash, nicht aus einer manuellen Eingabe. Historische Angriffe behalten ihre damalige Rathausstufe. In der Offline-Planung kann die Stärke manuell geschätzt werden. Die automatische CWL-Einteilung nutzt weiterhin Fairness, Einsatzziele und Tagesregeln; der Formwert ist keine automatische Einsatzgarantie.</div></div>
-    <div class="help-item"><b>Formwerte in Mitglieder</b><div>Wähle CW-Form (30 Tage), CWL-Form (letzte abgeschlossene Liga) oder Kombi-Form (CW der letzten 30 Tage, letzte abgeschlossene CWL und bereits abgeschlossene Tage der laufenden CWL; keine ältere persönliche Liga als Ersatz). Der gewählte Wert steht groß auf der Karte. Angriffe gegen dasselbe Rathaus zum Zeitpunkt des Angriffs zählen für die Leistung. Auch nach einem Upgrade bleiben diese Angriffe im jeweiligen Zeitraum gültig. Nur wenn frühere Rathausstufen einfließen, zeigt die Liste die tatsächliche Basis (z. B. Basis: RH18 + 19). In der geöffneten Karte stehen die Angriffszahlen je Rathausstufe. Ein Upgrade allein macht den Wert nicht vorläufig. Die Sortierung nach Leistung verwendet genau den angezeigten Wert. Kleine Stichproben sind vorläufig. Die Hitrate umfasst nur vergleichbare ausgeführte Angriffe. Zuverlässigkeit berücksichtigt alle belegten ausgeführten und verpassten Pflichtangriffe im gewählten Zeitraum, unabhängig vom RH. Die Form kombiniert 65 % Leistung und 35 % Zuverlässigkeit. Ist die Zuverlässigkeit nicht ausreichend belegt, erscheint nur der Leistungsindex mit „≈“ und „Nur Leistung“. Unvollständige Nachweise bleiben vorläufig oder unbekannt. Die Sortierung ist deine persönliche Ansicht und verändert nicht die Planung. Bei weiteren verknüpften Clans, für die du bereits Leserechte hast, zählen dokumentierte Angriffe desselben Spielertags mit. Die Quellen stehen auf der Karte. Nicht sicher abgleichbare Doppelimporte werden für diese Form ausgelassen.</div></div>
-    <div class="help-item"><b>Spielerstatistik &amp; Spielerform</b><div>Öffne unter CW &amp; CWL oder Spielerform einen Namen für das Profil. Mit ✕ kommst du zur gleichen Liste zurück. Im Überblick gelten 30 Tage. Der Formrang setzt je nach Zeitraum 6, 12 oder 20 gleichwertige Angriffe voraus. Die Statistik beeinflusst die Aufstellung nicht. Ø Sterne bedeutet durchschnittlich erreichte Sterne pro Angriff. Nutze das Info-Symbol für die berücksichtigten Rathausstufen. Lücken bei anderen Spielern verhindern deinen Formrang nicht, wenn deine eigenen Angriffe und Ausfälle vollständig belegt sind. Ohne bestätigte persönliche Zuverlässigkeit gibt es keinen Formrang. Aktuelles RH und berechtigte Clan-Historien kannst du im Profil abfragen.</div></div>
-    <div class="help-item"><b>Nachweise &amp; andere Clans</b><div>Unbekannte Angriffe werden nicht als verpasst angenommen. Importierte und über Clash erfasste Angriffe bleiben mit ihrer Herkunft und Datenabdeckung nachvollziehbar. Bei berechtigtem Zugriff kannst du in „Angriffsdetails“ auch dokumentierte Angriffe eines Spielers aus anderen eigenen Clans gezielt anzeigen; sie werden nicht ungeprüft addiert. Das <b>aktuelle öffentliche Clash-Profil</b> kann mit Prüfzeitpunkt gesondert abgerufen werden und verändert historische Angriffe nicht.</div></div>
-    <div class="help-item"><b>Mehr: Goldpass-Verlosung</b><div>Der Clanbesitzer kann je CWL-Saison eine optionale Verlosung vorbereiten. Die empfohlene Vorlage zählt 1 Los je Angriff und 3 Zusatzlose je Dreier. Mindestanzahl an Dreiern und Ausschluss bei bestätigten Fehlangriffen lassen sich einstellen; eine ausdrücklich erlaubte Ausnahme betrifft nur den Fehlangriff. Andere Vorlagen bleiben verfügbar. Startlose gelten einmal je Teilnehmer. Mindestleistung und eigene Regeln bleiben einstellbar. Eine unverbindliche Testziehung mit Losbahn ist jederzeit möglich, sobald gültige Lose vorhanden sind. Während der CWL ist die Vorschau vorläufig. Der Server bestätigt die vollständigen Aufstellungen und Angriffszahlen, bevor die offizielle Ziehung möglich ist. Speichere die Regeln und prüfe den Veranstalter. Erst die ausdrückliche Bestätigung zieht einen Gewinner entsprechend den Losen. Das Ergebnis ist einmalig und bleibt mit seinen Regeln und Teilnehmerdaten erhalten. Kein automatischer Kauf oder Versand.</div></div>
-    <div class="help-item"><b>Goldpass: Flexible Grind-Ziele</b><div>Standardmäßig müssen alle gewählten Ziele erfüllt sein. Neue Grind-Events werten einzelne Pflicht- und Wahlziele; alte Kategorien bleiben unverändert. Die drei Stufen schlagen zeitabhängige Ziele vor, die du vor dem Start anpassen kannst. Multiplayer, Ranked und Clanspiele sind separat wählbar. Clanspiele nutzen beobachtete Games-Champion-Zuwächse; echte Punkte sind erst während der Spiele überprüfbar. Wähle sie daher als optionales Ziel. Bonuslose sind optional und begrenzt. Die Gewinngewichtung bezeichnet das relative Losgewicht, nicht die absolute Gewinnwahrscheinlichkeit. Die öffentliche Eventseite bietet private Problemmeldungen an die Clanverwaltung. Discord bleibt als Alternative verfügbar. Offene Nachweise werden vor der Ziehung geprüft. CWL hat eine eigene Verlosung.</div></div>
-    <div class="help-item"><b>Goldpass: Grind-Raids</b><div>Neue Raid-Ziele stehen bereit, sobald der Hintergrunddienst aktiv ist. Nur belegte abgeschlossene Wochenenden innerhalb des Kampagnenzeitraums zählen; das persönliche Angriffslimit enthält den Bonusangriff. Fehlende oder widersprüchliche Daten bleiben offen. Die Zeitraumvorschau ist eine Schätzung, noch keine Ranked-Wertung. Raid-Rohdaten sind im verschlüsselten Serverbackup, nicht im manuellen Clanexport enthalten.</div></div>
-    <div class="help-item"><b>Goldpass: Grind-Spenden</b><div>Der Spendenfortschritt beginnt bei null. Nur Zuwächse zwischen bestätigten Beobachtungen, die vollständig im Kampagnenzeitraum liegen, zählen. Bereits belegte Zuwächse bleiben bei einem Zählerreset oder einer Rückkehr in den Clan erhalten. Alte Spendenstände werden nicht übernommen. Spieler können während der Kampagne beitreten. Nicht eindeutig zuordenbare Intervalle und unbemerkte Resets können Lücken verursachen; offene Teilnahmefälle werden vor der Ziehung geprüft.</div></div>\n    <div class="help-item"><b>Mehr: Clan &amp; Konto, Archiv und Sicherungen</b><div>Unter <b>Clan &amp; Konto</b> wechselst du zwischen deinen verbundenen Clans und siehst deine <b>App-Rolle</b>. Beobachter können lesen, aber nicht den CWL-Plan oder die Clanregeln bearbeiten. Vizes können je nach Planfreigabe mitplanen; der Besitzer verwaltet die wichtigsten Rechte. Diese App-Rollen sind keine Clash-Ränge. Im <b>CWL-Archiv</b> erscheint jede offiziell zugeordnete Saison nur einmal. Öffne den Monat und wechsle zwischen <b>Kriegstage, Tabelle, Spieler und Einsätze</b>. Die <b>Gruppenergebnisse aus Clash</b> und deine <b>archivierten CWL-Pläne</b> bleiben technisch unabhängig, werden aber innerhalb desselben Saisonrückblicks angezeigt. Manuelle und importierte Pläne ohne sichere Clan-Zuordnung behalten einen eigenen Eintrag – allein derselbe Monatsname reicht nicht für eine Zusammenführung. Bei fehlenden Clash-Ergebnissen bleiben gesicherte <b>Planaufstellungen</b> sichtbar, ohne als tatsächliche Einsätze zu gelten. Unter <b>Einsätze</b> gibt es eine Übersicht mit geplanter Aufstellung, bestätigter Clash-Aufstellung, Angriffs-/Sternbelegen und einer ausklappbaren Tagesmatrix. Über <b>Mit Clash abgleichen</b> kannst du bekannte Endstände erneut prüfen; unbekannte Ergebnisse werden nicht geschätzt. Nur mit Bearbeitungsrecht lassen sich einzelne gespeicherte Pläne im Reiter Einsätze löschen. <b>Automatische Plan-Sicherungspunkte</b> unter Backup &amp; Import → Erweiterte Wiederherstellung enthalten frühere CWL-Planstände, nicht die Statistik oder Benutzerkonten; nur der Besitzer kann sie wiederherstellen. Unter <b>Backup &amp; Import</b> kannst du zusätzlich eine JSON-Datei exportieren. Vor dem Löschen eines Archivplans solltest du eine eigene Sicherung anlegen.</div></div>
-    <div class="help-item"><b>Statistik: Vergleiche &amp; Verlauf</b><div>Vergleiche zwei Spieler, historische Rathausstufen oder zwei gleich lange Zeiträume. Ranked-Duelle setzen dieselbe Liga, denselben Modus, Turnierstart und belegte Limits voraus. Im Verlauf markieren gestrichelte Linien Abstände zwischen Messungen. Öffne im Kriegsarchiv einen Gegner oder CWL-Tag für Aufstellung und Log. Bestätigte Endsterne entscheiden; bei Gleichstand zählt die Gesamtzerstörung. Fehlende oder widersprüchliche Ergebnisse bleiben offen. Eine Aufstellung allein belegt keine verpassten Angriffe.</div></div>
-    <div class="help-item"><b>Einsatzverteilung</b><div>Im <b>gemeinsamen Cloud-Clan</b> bedeutet <b>Ausgeführt</b> einen durch Clash belegten Angriff dieser CWL – auch wenn der Krieg noch läuft. <b>Offen</b> sind geplante oder in Clash fixierte Einsätze ohne belegten Angriff; ein bereits abgeschlossener Kriegstag ohne Angriffsbeleg ist <b>ungeklärt</b>, nicht automatisch ein verpasster oder ausgeführter Angriff. <b>Gesamt</b> umfasst die dokumentierten Einsätze und die Planung. Im <b>lokalen Gastmodus</b> bleiben Gespielt/Geplant die manuell bestätigten Kriegstage. „6 von 7 Tagen verfügbar“ bedeutet: An sechs Kriegstagen gilt kein „RAUS“. Das ist <b>kein Einsatzziel</b>. Tippe auf einen Spieler für einzelne Kriegstage: geplant, in Clash fix, gespielt oder bereits angegriffen, mit belegten 0–3★-Ergebnissen; daneben stehen in der Cloud die <b>Hitrate und Ø Sterne der aktuell erfassten CWL-Angriffe</b> mit Fallzahl. Die Mitgliederliste zeigt dagegen bevorzugt die Form aus der letzten belegten CWL, sonst ausdrücklich die letzten fünf normalen CWs; das ist eine andere Datenbasis als die aktuelle Einsatzverteilung. Das <b>8★-Ziel</b> zählt kumulierte CWL-Sterne, keine Durchschnittssterne. Bei unvollständigem Datenstand ist ein unbekannter Angriff keine 0★ und ein geplanter Angriff keine Garantie.</div></div>
-    <div class="help-item"><b>Kriegsgröße und verkürzte CWL</b><div>Mit einem verknüpften Clash-Clan übernimmt die Cloud-Planung die offiziell gemeldete Größe der Tagesaufstellung (etwa 15 oder 30) und die Zahl der Kriege. Acht Clans spielen normalerweise sieben Kriege; bei sechs Clans sind es fünf. Während Clash noch keine verlässlichen Gruppendaten liefert, bleibt der bisherige Plan erhalten. Gespielte Tage werden bei einer Abweichung nicht automatisch umgeschrieben. Die Teilnehmerliste ist nicht dasselbe wie die Größe einer einzelnen Kriegsaufstellung. Für lokale Pläne ohne API kannst du Größe und Kriegstage weiterhin selbst wählen; alte 5-gegen-5-CWLs bleiben im Archiv nachvollziehbar.</div></div>
-    <div class="help-item"><b>Planfreigabe zwischen den CWLs</b><div>Im verknüpften Cloud-Clan kann der Clanführer die aktuelle Planung während der Vorbereitung und laufenden CWL freigeben. Nach einem durch Clash bestätigten Saisonende oder während einer bestätigten Pause zeigt „Mitglieder“ stattdessen einen kurzen Hinweis. Sobald eine neue CWL offiziell erkannt und der neue Plan eröffnet ist, steht die Freigabe wieder bereit. Alte Freigaben und Vorschläge bleiben bei ihrer Saison. Bei unklaren Clash-Daten wird kein Saisonende angenommen. Im Gastmodus ändert sich nichts. Serverseitig werden Freigaben und Vorschläge außerdem an Saison und Planzyklus gebunden. Ein alter Tab muss nach einem Zykluswechsel neu laden. Ist der letzte CWL-Krieg durch Clash als beendet belegt, sperrt der Server weitere Freigaben für diese Saison. Fehlen Abschlussnachweise, wird kein Ende erfunden.</div></div>
-     <div class="help-item"><b>Einsätze zwischen den CWLs</b><div>Nach einer durch Clash bestätigten beendeten CWL oder in einer bestätigten CWL-Pause zeigt „Einsätze“ keine alten Balken, Filter oder 8-Sterne-Ziele mehr als aktuell. Stattdessen öffnet „Letzte CWL im Archiv ansehen“ direkt den jüngsten verfügbaren Archiv-Eintrag im Tab „Einsätze“. Wenn kein Archiv vorliegt, erscheint die normale Archiv-Leermeldung. Im Archiv unterscheidet die Einsatzübersicht damalige <b>Planaufstellungen</b> (P) von <b>nachweislich in Clash aufgestellten Teams</b> (✓) und nur bei beendetem Krieg belegten Angriffs-Sternen. Die 8★-Anzeige ist bei Datenlücken ausdrücklich unklar. Einsatzziel und Fix-/Rotationsstatus werden erst für neu archivierte CWLs als Stand beim Archivieren gespeichert; ältere Ziele bleiben „nicht überliefert“. Fehlende Sterne oder Einsätze werden nicht nachträglich berechnet. Sobald Clash eine neue CWL meldet, erscheinen die neuen Einsätze bereits in der Vorbereitung vor Tag 1. Bei unklaren oder verzögerten Clash-Daten bleibt der bekannte Stand geschützt.</div></div>
-    <div class="help-item"><b>Filter in Einsätze</b><div>Mit <b>＋ Filter</b> wählst du beispielsweise <b>Rotierende Spieler</b>, <b>Ziel offen</b> oder <b>8 Sterne offen</b>. Jeder Filter erscheint als Chip und lässt sich mit <b>×</b> einzeln entfernen. Verschiedene Filter kannst du kombinieren; eine andere Auswahl innerhalb derselben Gruppe ersetzt die vorige. <b>Ziel offen</b> zeigt Spieler, denen laut Plan oder persönlichem Einsatzziel noch bestätigte Angriffe fehlen – beispielsweise <b>3/4</b> oder <b>1/5</b>. <b>Ziel erreicht</b> bedeutet, dass die entsprechende Zahl bestätigt ist. <b>Im Plan: 3/4 Einsätze</b> meint die aktuell vorgesehenen Einsätze, <b>Ziel: 3/4 Einsätze</b> ein ausdrücklich festgelegtes Einsatzziel. Nur echte Angriffe zählen als ausgeführt. <b>8 Sterne offen</b> und <b>8 Sterne erreicht</b> beziehen sich auf die bestätigten Sterne dieser CWL. Bei unvollständigen Clash-Daten bleibt der Status ungeklärt, statt fehlende Angriffe zu erfinden. Mit der Suche kannst du einen Spieler direkt finden.</div></div>
-    <div class="help-item"><b>Mitglieder und Leistungsanzeige</b><div>Die Mitgliederliste ist die einzige verbindliche Quelle für Dabei, Fix, Tagesregeln und Einsatzziele. Die persönliche Leistungsanzeige ist unabhängig von der Sortierung. Sortiere nach Leistung, um exakt nach dem ausgewählten Wert zu ordnen. CW-Form und kombinierte Kennzahlen verwenden die letzten 30 Tage; CWL-Form die letzte dokumentierte Liga. CWL-Form bleibt bis zur nächsten abgeschlossenen Liga gültig, auch nach einem Rathaus-Upgrade. Für CW-Form und kombinierte Kennzahlen zählen auch Angriffe auf dem früheren Rathaus innerhalb der letzten 30 Tage. Außerhalb des Zeitfensters bleiben ältere Ergebnisse nur im Rückblick. Fehlende vergleichbare Angriffe erscheinen als Strich; die CWL-Form greift nicht auf eine ältere Liga zurück. Die Anzeige verändert keine Planungsformel. Im intelligenten Planer siehst du, ob die Automatik aktiviert ist; im Plan siehst du, ob die strategische Aufstellung tatsächlich angewendet wird.</div></div>
-    <div class="help-item"><b>Kriegstag direkt bedienen</b><div>Unter Plan führt die Schnellwahl bei eindeutigem aktuellem Clash-Stand zum laufenden Krieg oder zur Vorbereitung. In der Vorbereitung stehen die geplante Aufstellung und der Abgleich zuerst; „In Clash“ und „Gegner“ zeigen die gemeldeten Teams. Im laufenden Krieg stehen offene Angriffe zuerst, nach Kriegsende die Ergebnisse. Über die Reiter wechselst du zwischen den Ansichten. Gespeicherte oder unvollständige Daten sind gekennzeichnet. Die Aufstellung in Clash ändert sich dadurch nicht.</div></div>
-    <div class="help-item"><b>Letzte Stunde im CWL-Krieg</b><div>Bei frischem Clash-Datenstand und belegter Kriegsendzeit erinnert der Plan an offene Angriffe innerhalb der letzten 60 Minuten. Das bedeutet <b>noch nicht angegriffen laut letztem Abruf</b>, nicht „vergessen“. Ist der Datenstand veraltet, erscheint nur ein neutraler Prüfhinweis. Berechtigte Clanführer können „Im Spiel erinnert“ auf <b>diesem Gerät</b> quittieren: Das markiert keinen Angriff, ändert keine Aufstellung und wird nicht mit anderen Geräten synchronisiert. Neue offene Spieler werden erneut angezeigt. Bei geschlossener App gibt es damit keine Push-Erinnerung; nach Kriegsende bleibt eine spätere Entscheidung über weitere Einsätze manuell.</div></div>
-    <div class="help-item"><b>Verpasster CWL-Angriff – weitere Einsätze</b><div>Nur wenn ein CWL-Krieg laut vollständiger, frischer Clash-Datenlage abgeschlossen ist und der Angriff tatsächlich nicht erfolgte, zeigt der Plan eine <b>schreibgeschützte Prüfempfehlung</b> je Spieler. Dabei unterscheidet er spätere noch prüfbare Plan-Tage von bereits gesperrten oder laufenden Clash-Kriegen und nennt Fix/MUSS-Regeln sowie feste Einsatzziele. Die <b>Prüfempfehlung allein</b> verändert weder Spieler noch Aufstellungen. Der Clanführer kann bei zusätzlich bestätigtem Collector-Nachweis eine Entscheidung mit gemeinsamer Historie dokumentieren und einen noch änderbaren Vorbereitungstag anschließend <b>einzeln</b> zur Übernahme prüfen. Ältere belegte Vorfälle bleiben auch während neuer Erinnerungen über die Tagesauswahl erreichbar. Es gibt keinen automatischen Ersatzwechsel in Clash.</div></div>
-    <div class="help-item"><b>Clanverwaltung: normale CWs prüfen</b><div>Jeder Teilnehmer eines normalen Clankriegs kann zwei Angriffe ausführen. Nur bei endgültig abgeschlossenem Krieg, vollständiger Aufstellung und übereinstimmender Angriffsanzahl wird ein fehlender Angriff belegt. Unter Mehr → Clanverwaltung → Handlungsbedarf → Clankriege stehen die nachgewiesenen normalen Clankriege aus den letzten 90 Tagen. 0/2 ausgeführte Angriffe ist ein schwerwiegender Prüfgrund; bei einem Ältesten kann daraus „Degradierung prüfen“ entstehen, ebenso bei Fehlangriffen in zwei aufeinanderfolgenden dokumentierten CWs. Der Clanführer kann einen einzelnen belegten Fall mit Notiz <b>als geprüft markieren</b>, <b>entschuldigen</b> oder <b>wieder öffnen</b>. Der Verlauf bleibt sichtbar; nichts wird in Clash oder im Einsatzplan automatisch geändert. Die Auswertung beginnt erst bei neuen vollständig beobachteten Kriegen und gilt nicht für unbekannte Historie. Wenn ein Abruf ausfällt, erscheint keine künstliche Null oder Degradierung. Der letzte Login ist nicht verfügbar; daraus kann kein Kick berechnet werden.</div></div>
-    <div class="help-item"><b>Clanverwaltung: verpasste CWL-Angriffe</b><div>Unter Mehr → Clanverwaltung → Handlungsbedarf → CWL kann der Clanführer belegte verpasste CWL-Angriffe der letzten 90 Tage sehen. Nur abgeschlossene CWL-Kriege mit vollständig bestätigter Aufstellung und Angriffserfassung aus dem eigenen Clan zählen. Als entschuldigt dokumentierte Fälle sind keine offenen Hinweise. Bei zwei zeitlich aufeinanderfolgenden vollständig erfassten CWL-Kriegen mit bestätigtem Fehlangriff kann für einen aktuellen Ältesten „Degradierung prüfen“ erscheinen. Das ist <b>keine automatische Degradierung</b> und nicht der Nachweis eines schuldhaften Verhaltens. Ein einzelner Fehlangriff wird nur zur Prüfung gezeigt. Historische Importlücken und unvollständige Kriege bleiben unbekannt. Normale Clankriege werden separat bei vollständigem Nachweis geprüft; die Clash-API kennt keinen letzten Login, deshalb kein „Kick nach 3 Tagen offline“.</div></div>
-    <div class="help-item"><b>Owner-Entscheidungen bei CWL-Misses</b><div>Ist ein verpasster Angriff sowohl im abgeschlossenen Clash-Krieg als auch im vollständigen Statistik-Collector nachgewiesen, kann der <b>Clanführer</b> den Fall mit einer optionalen Notiz als <b>Entschuldigt</b>, <b>Später prüfen</b> oder <b>Pause prüfen</b> dokumentieren. Die Entscheidungen sind für berechtigte Mitglieder des gemeinsamen Clans sichtbar, chronologisch nachvollziehbar und nachträglich nicht löschbar. Die neueste Entscheidung wird direkt am Spieler angezeigt; ein neuer Beschluss ergänzt den Verlauf statt den alten zu überschreiben. Diese Funktion <b>pausiert den Spieler nicht automatisch</b> und verändert weder Fix-/MUSS-Regeln noch bereits fixierte Aufstellungen. Wenn der Collector noch keinen vollständigen Miss bestätigt hat, ist keine verbindliche Dokumentation möglich. Für eine echte Umbesetzung muss der Owner den Plan separat prüfen und bearbeiten.</div></div>
-    <div class="help-item"><b>Eine bestätigte CWL-Tagespause übernehmen</b><div>Nach einem <b>belegten</b> verpassten CWL-Angriff kann der Clanführer zunächst „Pause prüfen“ dokumentieren. Für einen späteren Kriegstag, der sich nach einem frischen Clash-Abgleich noch <b>in der Vorbereitung</b> befindet (mindestens 30 Minuten bis Kampfbeginn), erscheint gegebenenfalls die Schaltfläche „Pause im Plan übernehmen“. Vor der verbindlichen Bestätigung prüft der Planer die exakten Einsatzziele, Fix-/MUSS-Regeln, vollständig besetzte Aufstellungen, unveränderbare Clash-Tage und den rechnerischen 8★-Bonus. Nur wenn keine neuen Konflikte entstehen, wird für <b>diesen einen Tag</b> die bisherige AUTO-Regel auf RAUS gesetzt, zusammen mit einem gemeinsamen Audit-Eintrag. Die Änderung ist kein Clash-Wechsel: <b>Die Aufstellung im Spiel muss weiterhin manuell angepasst werden.</b> In der Bestätigung siehst du außerdem die geänderten Gesamteinsätze pro Spieler sowie die Rotationsspanne vor/nach dem Solver-Lauf. Diese Spannweite ist eine Orientierung, keine Fairnessgarantie. Weitere Tage sind nicht automatisch pausiert und müssen jeweils separat nachgeprüft werden. Bei Datenlücken oder Konflikten wird die Übernahme blockiert; der normale manuelle Plan bleibt unverändert.</div></div>
-    <div class="help-item"><b>Tagesregel unverbindlich durchrechnen</b><div>Unter <b>Plan → Tag → ⓘ Auswahl erklären</b> gibt es für noch offene Kriegstage die ausklappbare Was-wäre-wenn-Vorschau. Wähle Spieler und eine hypothetische Tagesregel (AUTO / MUSS / RAUS). Der Planer prüft alle CWL-Tage, behält gesperrte Aufstellungen und konkrete Einsatzziele bei und zeigt veränderte Aufstellungen sowie Einsatzzahlen. Bei Widersprüchen erscheint ein Konflikt statt eines vermeintlich gültigen Vorschlags. <b>Es wird nichts gespeichert oder übernommen.</b> Echte Änderungen erfolgen wie bisher unter Mitglieder → Tagesregeln; im Cloud-Plan gelten weiterhin die Freigabe- und Rollenrechte. Es gibt noch keinen automatischen Strategiemodus und keine Siegwahrscheinlichkeiten.</div></div>
-    <div class="help-item"><b>Fairness-Anzeige</b><div>Sie vergleicht die Anzahl der Einsätze von Rotationsspielern. Fixspieler und unterschiedliche Verfügbarkeiten können die Verteilung beeinflussen – die Anzeige ist eine Orientierung, keine Garantie.</div></div>
-    <div class="help-item"><b>Gespielten Tag korrigieren</b><div>Wenn andere Spieler teilgenommen haben als geplant, kann die berechtigte Clanführung die gespeicherte Aufstellung korrigieren. Bereits bestätigte Tage bleiben geschützt; der Plan für kommende Tage wird neu berechnet.</div></div>
-    <div class="help-item"><b>Neue CWL starten</b><div>Eine abgeschlossene oder begonnene CWL wird vorher im Archiv abgelegt. Die Mitglieder bleiben erhalten, die gespielten Tage und Tagesregeln beginnen neu.</div></div>
-  </div>
-  <h4 class="help-section-heading">Speicherung und Backup</h4>
-  <div class="helpbox"><b>Gemeinsamer Cloud-Clan:</b> Änderungen werden online gespeichert und zwischen berechtigten Geräten abgeglichen. Bei einem Speicherkonflikt musst du den Cloud-Stand neu laden. <b>Ohne Anmeldung:</b> Dein Plan bleibt nur in diesem Browser bzw. in der installierten App. Über <b>Mehr → Backup & Import</b> kannst du eine eigene JSON-Sicherung erstellen. Beim Wiederherstellen können vorhandene Profile ersetzt werden.</div>
 </div></section>
 <section id="view-clan-management" class="view more-subview" aria-labelledby="clanManagementTitle">
  <div class="more-detail-header">
   <div><span class="more-eyebrow">VERWALTUNG</span><h2 id="clanManagementTitle">Clanverwaltung</h2>
    <p>Rangänderungen führst du selbst in Clash durch.</p>
+   <p id="clanManagementReadOnly" class="statusline" hidden>Nur Ansicht: Regeln und Prüfentscheidungen ändert der Clanführer.</p>
+   <button type="button" class="help-context-link" data-open-help="management">Wie die Hinweise entstehen</button>
   </div>
   <button type="button" class="btn small more-detail-back" id="clanManagementBack">Zurück zu Mehr</button>
  </div>
@@ -5411,16 +5334,16 @@ Spieler Charlie</div></div><textarea id="bulkNames" rows="10" placeholder="Spiel
  <div class="cloud-change-actions"><button class="btn small" id="cloudChangeDetails" type="button">Änderungen ansehen</button><button class="btn small primary" id="cloudChangeReload" type="button" hidden>Cloud-Stand laden</button><button class="btn small" id="cloudChangeDismiss" type="button" aria-label="Hinweis schließen">✕</button></div>
 </div>
 <div class="toast" id="toast">Änderungen gespeichert ✓</div>
-<script src="./clan-management-core.js?v=1.74.0"></script>
-<script src="./clan-management-missed-core.js?v=1.74.0"></script>
-<script src="./clan-management-cw-core.js?v=1.74.0"></script>
-<script src="./clan-management-cw-view.js?v=1.74.0"></script>
-<script src="./cwl-deployment-filters.js?v=1.74.0"></script>
-<script src="./cwl-planning-core.js?v=1.74.0"></script>
-<script src="./cwl-plan-rules.js?v=1.74.0"></script>
-<script src="./cwl-plan-whatif.js?v=1.74.0"></script>
+<script src="./clan-management-core.js?v=1.76.0"></script>
+<script src="./clan-management-missed-core.js?v=1.76.0"></script>
+<script src="./clan-management-cw-core.js?v=1.76.0"></script>
+<script src="./clan-management-cw-view.js?v=1.76.0"></script>
+<script src="./cwl-deployment-filters.js?v=1.76.0"></script>
+<script src="./cwl-planning-core.js?v=1.76.0"></script>
+<script src="./cwl-plan-rules.js?v=1.76.0"></script>
+<script src="./cwl-plan-whatif.js?v=1.76.0"></script>
 <script>
-const APP_VERSION="v1.74.0";
+const APP_VERSION="v1.76.0";
 const DATA_VERSION=9;
 const STORAGE_KEY="cwl_planer_mobile_v9";
 const RECOVERY_KEY="cwl_planer_mobile_v9_recovery";
@@ -6986,6 +6909,7 @@ function showPlannerView(view){
 }
 // Explicit return paths, not browser history mutations. Do not intercept
 // platform edge gestures or make a hidden settings form active again.
+// Ausnahme: Unterseiten der Hilfe legen einen Verlaufseintrag an (cloud-help-view.mjs).
 const returnLabels={plan:"zum Plan",members:"zu Mitgliedern",summary:"zu Einsätzen",stats:"zur Statistik",more:"zu Mehr",account:"zu Clan & Konto"};
 let accountReturn=null,helpReturn=null,accountFromSettings=false;
 function captureNavigationReturn(destination,settings=false){
@@ -7024,11 +6948,71 @@ function openAccountFromSettings(){
   document.getElementById("cloudOpen").click();
  }finally{accountFromSettings=false}
 }
-function openHelpPage(){
- if(window.__previousPlannerView==="help")return;
+// Hilfe: Inhalte und Darstellung werden erst beim Öffnen geladen (cloud-help-*.mjs).
+let helpView=null,helpViewLoading=null,helpRequest=0;
+const helpViewNames={"clan-management":"management","cwl-season":"season","activity-goldpass":"grind"};
+function helpContextFor(view){
+ if(view==="more-settings")return activeMoreSettings==="appearance"?"settings":activeMoreSettings;
+ if(view==="stats"){
+  const section=document.querySelector("[data-stats-section].active")?.dataset.statsSection;
+  return section?"stats:"+section:"stats";
+ }
+ return helpViewNames[view]||view;
+}
+function helpTargetAvailable(target,who){
+ // „Direkt dorthin“ nur, wenn die Zielseite die beschriebene Funktion für diese Person auch hat.
+ const cloudActive=!!window.CWLCloud?.active;
+ if(who==="guest"&&cloudActive)return false;
+ if((who==="cloud"||who==="lead"||who==="owner")&&target!=="account"&&!cloudActive)return false;
+ if(who==="owner"&&!window.CWLCloud?.isOwner?.())return false;
+ if(who==="lead"&&document.body.classList.contains("cloud-role-viewer"))return false;
+ if(target==="stats"){const nav=document.querySelector('.navbtn[data-view="stats"]');return !!nav&&!nav.hidden&&getComputedStyle(nav).display!=="none"}
+ const action=target==="grind"?"goldpass":target;
+ if(action==="management"||action==="goldpass")return document.querySelector('[data-more-action="'+action+'"]')?.hidden===false;
+ return true;
+}
+function openFromHelp(target){
+ helpReturn=null;
+ if(target==="account")document.getElementById("cloudOpen").click();
+ else if(target==="rules"||target==="backup"||target==="profiles")openMoreSettings(target);
+ else if(target==="management")window.CWLClanManagementView?.open?.();
+ else if(target==="goldpass")openGoldpassPreview();
+ else if(target==="grind")openActivityGoldpass();
+ else if(target==="archive"){showPlannerView("archive");window.CWLGroupArchive?.open?.()}
+ else if(target==="install")openInstallFrom("help");
+ else showPlannerView(target);
+}
+let helpContext=null;
+async function showHelpContent(topic){
+ const request=++helpRequest,root=document.getElementById("helpRoot");
+ if(!root)return;
+ try{
+  if(!helpView){
+   helpViewLoading||=import("./cloud-help-view.mjs?v=1.76.0");
+   const module=await helpViewLoading;
+   helpView||=module.createHelpView({root,context:()=>({view:helpContext,guest:!window.CWLCloud?.active}),open:openFromHelp,available:helpTargetAvailable,close:returnFromHelp,closeLabel:()=>document.getElementById("helpClose").textContent.replace(/^Zurück (.)/,(m,first)=>first.toUpperCase())});
+  }
+  if(request!==helpRequest)return;
+  const bar=document.querySelector(".topbar");
+  root.style.setProperty("--help-sticky-top",(bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+12:12)+"px");
+  helpView.show(topic);
+ }catch(error){
+  helpViewLoading=null;
+  console.error("Hilfe nicht geladen",error);
+  const retry=document.createElement("button");retry.type="button";retry.className="btn";retry.textContent="Erneut versuchen";
+  retry.onclick=()=>showHelpContent(topic);
+  const note=document.createElement("p");note.textContent="Die Hilfe konnte nicht geladen werden. Prüfe deine Verbindung.";
+  root.replaceChildren(note,retry);
+ }
+}
+function openHelpPage(topic){
+ const target=typeof topic==="string"?topic:null;
+ if(window.__previousPlannerView==="help"){if(target)showHelpContent(target);return}
  helpReturn=captureNavigationReturn("help");
- document.getElementById("helpClose").textContent="Zurück "+returnLabels[helpReturn.view];
+ helpContext=helpContextFor(window.__previousPlannerView||"plan");
+ document.getElementById("helpClose").textContent="Zurück "+(returnLabels[helpReturn.view]);
  showPlannerView("help");
+ showHelpContent(target);
 }
 function returnFromHelp(){
  const origin=helpReturn;helpReturn=null;restoreNavigationReturn(origin,"helpBtn");
@@ -7117,6 +7101,7 @@ sidebarCollapse.onclick=()=>setSidebarCollapsed(!document.body.classList.contain
 /* #183: do not reuse the roster import path – it writes planning members.
    This panel deliberately makes a fresh owner-only, read-only API request. */
 let clanManagementContext=null,clanManagementRequest=0;
+let clanManagementReadOnly=false;
 let clanRulesLoaded=false,clanRulesRevision=null,clanRulesDirty=false;
 let clanManagementLastPreview=null,clanManagementReviewsReadable=false;
 let clanManagementCwlRows=null,clanManagementNormalResult=null;
@@ -7269,6 +7254,7 @@ function renderClanManagementReviewAction(group,person,item){
  state.textContent=item.state==="acknowledged"?"Geprüft":
   item.state==="exception"?"Ausgeblendet":"Offen";
  group.appendChild(state);
+ if(clanManagementReadOnly)return;
  const actions=item.state==="open"
   ?[["Als geprüft markieren","acknowledged"],["Vorschlag ausblenden","exception"]]:
    [[item.state==="exception"?"Wieder anzeigen":"Prüfung wieder öffnen","open"]];
@@ -7490,8 +7476,18 @@ function selectManagementSource(key){
 }
 document.querySelectorAll("[data-management-section]").forEach(b=>b.addEventListener("click",()=>selectManagementSection(b.dataset.managementSection)));
 document.querySelectorAll("[data-management-source]").forEach(b=>b.addEventListener("click",()=>selectManagementSource(b.dataset.managementSource)));
+// Vices see the same evidence but cannot change rules, decisions or members.
+function applyClanManagementAccess(){
+ const readOnly=clanManagementReadOnly;
+ for(const id of Object.values(clanRuleFields).concat("clanRuleEnabled","clanRuleLoyaltyEnabled"))
+  document.getElementById(id).disabled=readOnly;
+ document.getElementById("clanRulesSave").hidden=readOnly;
+ document.getElementById("clanManagementReadOnly").hidden=!readOnly;
+ document.querySelector('[data-management-section="members"]').hidden=readOnly;
+}
 function clearClanManagement(){
  clanManagementRequest++;
+ applyClanManagementAccess();
  selectManagementSection("actions");selectManagementSource("overview");
  document.getElementById("clanActivityMembers").open=false;
  document.getElementById("clanManagementCriteria").open=false;
@@ -7517,15 +7513,19 @@ function clearClanManagement(){
  setClanRulesStatus("Kriterien werden geladen …");
 }
 window.CWLClanManagementView={
- accessChanged(next){
-  if(next===clanManagementContext)return;
-  clanManagementContext=next;clearClanManagement();
+ accessChanged(next,owner=true){
+  const readOnly=!!next&&!owner;
+  if(next===clanManagementContext&&readOnly===clanManagementReadOnly)return;
+  const reload=next&&next===clanManagementContext;
+  clanManagementContext=next;clanManagementReadOnly=readOnly;clearClanManagement();
+  // A changed role in the open clan reloads instead of leaving an empty page.
+  if(reload&&document.getElementById("view-clan-management").classList.contains("active"))this.refresh();
   if(!next&&document.getElementById("view-clan-management").classList.contains("active"))
    showPlannerView("more");
  },
  open(){
   const cloud=window.CWLCloud;
-  if(!cloud?.active||!cloud?.isOwner?.()||!cloud?.hasApiClan?.())return;
+  if(!cloud?.active||!cloud?.canReadManagement?.()||!cloud?.hasApiClan?.())return;
   const id=cloud.getActiveClanId();
   if(id!==clanManagementContext){clanManagementContext=id;clearClanManagement()}
   showPlannerView("clan-management");
@@ -7533,7 +7533,7 @@ window.CWLClanManagementView={
  },
  async refresh(){
   const cloud=window.CWLCloud;
-  if(!cloud?.active||!cloud?.isOwner?.()||!cloud?.hasApiClan?.())return;
+  if(!cloud?.active||!cloud?.canReadManagement?.()||!cloud?.hasApiClan?.())return;
   const request=++clanManagementRequest,clan=cloud.getActiveClanId();
   const status=document.getElementById("clanManagementStatus");
   const refresh=document.getElementById("clanManagementRefresh");
@@ -7541,7 +7541,7 @@ window.CWLClanManagementView={
   try{
    const result=await cloud.fetchManagementRoster();
    if(request!==clanManagementRequest||clan!==cloud.getActiveClanId()||
-      !cloud.active||!cloud.isOwner()||clan!==clanManagementContext)return;
+      !cloud.active||!cloud.canReadManagement()||clan!==clanManagementContext)return;
    const loadedRules=result.rules||null;
    const basePreview=window.CWLClanManagement?.buildPreview(
     result.members,result.tenure,result.evidence,loadedRules,result.loyalty);
@@ -7562,7 +7562,7 @@ window.CWLClanManagementView={
    renderClanManagementRows();
    window.CWLNormalCwUI?.render(result.members,result.normalCwReview,result.clashTag,normalResult=>{
     if(request!==clanManagementRequest||clan!==cloud.getActiveClanId()||
-       !cloud.active||!cloud.isOwner())return;
+       !cloud.active||!cloud.canReadManagement())return;
     clanManagementNormalResult=normalResult;
     renderClanManagementReviewSummary();
    });
@@ -7741,7 +7741,7 @@ async function openReleaseHistory(source="more"){
  const host=document.getElementById("updatesHistory");
  try{
   // Load only when opened, never during the Cloud login or live-war refresh.
-  releaseHistoryData=await import("./cloud-release-history.mjs?v=1.74.0");
+  releaseHistoryData=await import("./cloud-release-history.mjs?v=1.76.0");
   if(document.getElementById("view-updates").classList.contains("active"))renderReleaseHistory();
  }catch(error){
   if(document.getElementById("view-updates").classList.contains("active"))
@@ -7849,6 +7849,14 @@ document.getElementById("installBack").onclick=()=>{
  if(source==="help")document.getElementById("helpInstallOpen").focus({preventScroll:true});
 };
 document.getElementById("helpInstallOpen").onclick=()=>openInstallFrom("help");
+document.getElementById("helpReportBug").onclick=()=>window.open(buildBugUrl(),"_blank");
+document.addEventListener("click",event=>{
+ const link=event.target.closest?.("[data-open-help]");
+ if(!link)return;
+ // „Werte und Reiter erklärt“ führt zum Thema des offenen Statistik-Reiters.
+ const section=link.dataset.openHelp==="stats-tabs"&&document.querySelector("[data-stats-section].active")?.dataset.statsSection;
+ openHelpPage({form:"form",ranked:"ranked",compare:"compare",players:"stat-values"}[section]||link.dataset.openHelp);
+});
 document.getElementById("installSuggestionOpen").onclick=()=>{
  dismissInstallHint();openInstallFrom("more");
 };
@@ -7882,7 +7890,7 @@ async function openGoldpassPreview(){
  try{
   if(!goldpassView){
    root.textContent="Vorschau wird geladen …";
-   const module=await import("./cwl-goldpass-view.mjs?v=1.74.0");
+   const module=await import("./cwl-goldpass-view.mjs?v=1.76.0");
    const now=goldpassContext();
    if(now?.clanId!==context.clanId||now?.clanTag!==context.clanTag||now?.session!==context.session||!document.getElementById("view-goldpass").classList.contains("active"))return;
    goldpassView=module.createGoldpassPreview({root,getProfile:()=>state,getContext:goldpassContext,
@@ -7916,7 +7924,7 @@ let activityMemberView=null,activityMemberImport=0,activityMemberScope=null;
   try{
    if(!activityMemberView){
     root.textContent="Mitgliedsmerkmale werden geladen …";
-    const m=await import("./cwl-activity-member-view.mjs?v=1.74.0");
+    const m=await import("./cwl-activity-member-view.mjs?v=1.76.0");
     const now=activityGoldpassContext();
     if(token!==activityMemberImport||!activityMemberPanel.open||now?.clanId!==c.clanId||now?.clanTag!==c.clanTag||now?.session!==c.session)return;
     activityMemberView=m.createActivityMemberView({root,getContext:activityGoldpassContext,api:r=>window.CWLCloud.activityMemberRequest(r)});
@@ -7940,7 +7948,7 @@ async function openActivityGoldpass(){
  try{
   if(!activityGoldpassView){
    root.textContent="Verlosungen werden geladen …";
-   const module=await import("./cwl-activity-campaign-view.mjs?v=1.74.0");
+   const module=await import("./cwl-activity-campaign-view.mjs?v=1.76.0");
    const now=activityGoldpassContext();
    if(now?.clanId!==context.clanId||now?.clanTag!==context.clanTag||now?.session!==context.session||!document.getElementById("view-activity-goldpass").classList.contains("active"))return;
    activityGoldpassView=module.createActivityCampaignView({root,getContext:activityGoldpassContext,api:request=>window.CWLCloud.activityCampaignRequest(request),
@@ -8164,6 +8172,8 @@ const shellGate=()=>{const c=window.CWLCloud;
 const shellDraft=()=>{const c=window.CWLCloud;return!!(c?.active&&!c.isViewer?.()&&!c.isOwner?.()&&c.isPlanLocked?.())};
 window.CWLLegacy={
  version:APP_VERSION,
+ // Address of the prefilled public bug form (same text as the button of this help page).
+ bugReportUrl:()=>buildBugUrl(),
  getProfile:()=>state,
  // Read-only change feed for the new shell (see legacy-source module of the shell): called after every full render.
  subscribe:fn=>{if(typeof fn!=="function")return()=>{};shellListeners.add(fn);return()=>{shellListeners.delete(fn)}},
@@ -8510,7 +8520,7 @@ window.CWLLegacy={
  saveJson:()=>exportActiveProfile()
 };
 </script>
-<script type="module" src="./cloud-sync.mjs?v=1.74.0"></script>
+<script type="module" src="./cloud-sync.mjs?v=1.76.0"></script>
 <script>
 /* Neue Oberfläche (App-Shell): lädt, wenn die Entscheidung am Seitenanfang (window.CWLShellBoot) dafür gefallen ist. Rückfall: Laden oder Starten schlägt fehl,
    dann bleibt die bestehende Oberfläche unverändert sichtbar. Daten liefert window.CWLShellSource, sonst die Quelle aus dem bestehenden Profil
@@ -8524,10 +8534,10 @@ window.CWLLegacy={
   const links=[];
   try{
    const styles=["shell-tokens.css","shell-components.css"].map(f=>new Promise((ok,fail)=>{
-    const l=document.createElement("link");l.rel="stylesheet";l.href="./"+f+"?v=1.74.0";l.onload=ok;l.onerror=()=>fail(new Error(f));
+    const l=document.createElement("link");l.rel="stylesheet";l.href="./"+f+"?v=1.76.0";l.onload=ok;l.onerror=()=>fail(new Error(f));
     document.head.append(l);links.push(l);
    }));
-   const [m,legacySource]=await Promise.all([import("./shell-app.mjs?v=1.74.0"),window.CWLShellSource?null:import("./shell-legacy-source.mjs?v=1.74.0"),...styles]);
+   const [m,legacySource]=await Promise.all([import("./shell-app.mjs?v=1.76.0"),window.CWLShellSource?null:import("./shell-legacy-source.mjs?v=1.76.0"),...styles]);
    // Only the app frame and the bottom bar are hidden: the dialogs of the existing app (modals, confirmations, toast, login overlay) stay usable on top of the shell.
    const legacy=[...document.querySelectorAll("body > .app, body > nav.bottomnav")];
    document.body.append(root);

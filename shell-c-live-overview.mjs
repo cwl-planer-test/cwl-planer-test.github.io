@@ -3,8 +3,8 @@
 // review with the owner's decisions and verified pauses, jump buttons to the current war and the preparation.
 // Texts, rules and buttons come from the existing cwl-live module (`source.live`); the shell only renders them and calls the same
 // actions as the buttons of the plan page. Owner decisions and pauses ask for confirmation in the existing dialog (also in the shell).
-import { h, append } from "./shell-dom.mjs?v=1.74.0";
-import { button, surface, banner } from "./shell-c-ui.mjs?v=1.74.0";
+import { h, append } from "./shell-dom.mjs?v=1.76.0";
+import { button, surface, banner } from "./shell-c-ui.mjs?v=1.76.0";
 /** Append children; null/undefined/false are skipped (native Element.append would write the text "null"). */
 const put = (el, ...kids) => append(el, kids);
 

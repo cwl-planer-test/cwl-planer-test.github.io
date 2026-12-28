@@ -2,10 +2,10 @@
 // Einsätze: one page with fairness, 8★ goal, search, filters, sort and one aligned row per player (tap: day chips). All numbers and texts come
 // from the existing app (source.summaryDetail = same model as the old view); unknown numbers stay "–", never 0. A source without that model
 // (preview) gets the same rows from the shell's own plan.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, chip, field, emptyState, button, lockedPanel, pill, donePill } from "./shell-c-ui.mjs?v=1.74.0";
-import { planModel, rosterEmptyState } from "./shell-v-plan.mjs?v=1.74.0";
-import { participants } from "./shell-plan-adapter.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, chip, field, emptyState, button, lockedPanel, pill, donePill } from "./shell-c-ui.mjs?v=1.76.0";
+import { planModel, rosterEmptyState } from "./shell-v-plan.mjs?v=1.76.0";
+import { participants } from "./shell-plan-adapter.mjs?v=1.76.0";
 
 const num = v => (v == null ? "–" : v);
 const FILTERS = [["all", "Alle Spieler"], ["zero", "Ohne geplanten Einsatz"], ["played", "Bereits gespielt"], ["future", "Noch geplant"]];

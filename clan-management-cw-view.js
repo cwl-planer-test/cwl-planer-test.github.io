@@ -1,4 +1,4 @@
-/* Owner-only normal CW incident rendering. No rank/plan writes. */
+/* Normal CW incident rendering for leader and vice. Only the leader decides. */
 (function(root){
 "use strict";
 const element=(tag,text="",className="")=>{
@@ -85,7 +85,7 @@ function render(members,payload,sourceTag,onResult=null){
    group.setAttribute("aria-label","Prüfung für "+person.name+" am "+date(incident.war.started_at));
    const note=document.createElement("input");
    note.type="text";note.maxLength=280;note.className="clan-management-cw-note";
-   note.placeholder="Notiz (optional)";
+   note.placeholder="Notiz (optional, für Vizes sichtbar)";
    note.setAttribute("aria-label","Notiz zu "+person.name+" am "+date(incident.war.started_at));
    group.append(note);
    const choices=incident.state==="open"?
@@ -98,7 +98,9 @@ function render(members,payload,sourceTag,onResult=null){
     button.onclick=()=>save(incident.war.war_key,person.tag,choice,note.value,group);
     group.append(button);
    }
-   section.append(group);body.append(section);
+   // Without the leader role there is nothing to write: history stays visible.
+   if(root.CWLCloud?.isOwner?.())section.append(group);
+   body.append(section);
   }
   disclosure.append(body);
   disclosure.addEventListener("toggle",()=>{

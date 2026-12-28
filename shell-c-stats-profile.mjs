@@ -1,10 +1,10 @@
 // GENERIERT aus planner-ui/components/stats-profile.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // Native player profile of the statistics (tabs Überblick, CW & CWL, Spielerform). The view model (profileView) is computed by the same
 // functions as the old profile drawer; this file only draws it. Nothing is stored: the query lives in the dialog.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { openDialog, segmented, button, list, row, meter } from "./shell-c-ui.mjs?v=1.74.0";
-import { statChart } from "./shell-c-stat-chart.mjs?v=1.74.0";
-import { profileView, PROFILE_TABS, applyListChange } from "./shell-stats-model.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { openDialog, segmented, button, list, row, meter } from "./shell-c-ui.mjs?v=1.76.0";
+import { statChart } from "./shell-c-stat-chart.mjs?v=1.76.0";
+import { profileView, PROFILE_TABS, applyListChange } from "./shell-stats-model.mjs?v=1.76.0";
 
 const select = (label, key, value, options, onChange) => h("label", { class: "pl-field pl-statsel" }, h("span", { text: label }),
   h("select", { class: "pl-select", "data-key": "profile-" + key, "aria-label": label, onChange: e => onChange(e.target.value) },

@@ -1,9 +1,9 @@
 // GENERIERT aus planner-ui/views/saison.mjs durch scripts/shell/build-flat.cjs. Nicht von Hand ändern.
 // CWL-Saison (Plan → CWL aktuell): group table, rounds and clan of the running or last CWL, natively in the shell. Caption, texts and values come from the
 // model of the existing season page (`source.season`, cwl-season-view.mjs); the shell draws them and calls the same refresh action as its button.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, button, emptyState } from "./shell-c-ui.mjs?v=1.74.0";
-import { seasonViewBody, seasonTabs } from "./shell-c-season-views.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, button, emptyState } from "./shell-c-ui.mjs?v=1.76.0";
+import { seasonViewBody, seasonTabs } from "./shell-c-season-views.mjs?v=1.76.0";
 
 export function renderSaison(ctx) {
   const { state } = ctx, s = state.season;

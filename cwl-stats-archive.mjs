@@ -1,5 +1,5 @@
-import { summarizeCwlGroup } from "./cwl-group-core.mjs?v=1.74.0";
-import { groupCwlRuns, cleanTag } from "./cwl-stats-core.mjs?v=1.74.0";
+import { summarizeCwlGroup } from "./cwl-group-core.mjs?v=1.76.0";
+import { groupCwlRuns, cleanTag } from "./cwl-stats-core.mjs?v=1.76.0";
 const outcomes = { win: "Sieg", loss: "Niederlage", draw: "Unentschieden" };
 // End scores only. CWL group bonuses and individual attack totals are not scores.
 export function scoreOutcome(size,ours,theirs,ownPct,enemyPct) {

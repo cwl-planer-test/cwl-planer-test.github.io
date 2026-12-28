@@ -2,12 +2,12 @@
 // Roster tools of the Kader page: display order and performance chip, adding (one, many, list file, template), selection tools and removal.
 // Everything writes through the SAME functions as the buttons of the existing page (source.members -> CWLLegacy.commands.members): rules, texts,
 // confirmation prompts and the save path are those of the existing app. The shell only shows the controls and passes ids/values.
-import { openChoiceDialog } from "./shell-c-choice-picker.mjs?v=1.74.0";
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { surface, button, chip, check } from "./shell-c-ui.mjs?v=1.74.0";
-import { can } from "./shell-permissions.mjs?v=1.74.0";
-import { openDialog } from "./shell-c-ui.mjs?v=1.74.0";
-import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.74.0";
+import { openChoiceDialog } from "./shell-c-choice-picker.mjs?v=1.76.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { surface, button, chip, check } from "./shell-c-ui.mjs?v=1.76.0";
+import { can } from "./shell-permissions.mjs?v=1.76.0";
+import { openDialog } from "./shell-c-ui.mjs?v=1.76.0";
+import { askDialog } from "./shell-c-legacy-dialog.mjs?v=1.76.0";
 
 /** Texts of the existing page (drift-tested against cloud-app.html). */
 export const MEMBER_COPY = {

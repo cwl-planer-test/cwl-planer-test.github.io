@@ -2,9 +2,9 @@
 // Archive of past CWLs, natively in the shell: one row per season with the tabs Kriegstage / Tabelle / Spieler / Einsätze (group table, all
 // encounters with our line-ups, saved plans with deployment evidence and deletion). Texts, rules and numbers come from the model of the
 // existing archive module (`source.archive`, cwl-group-archive.mjs); the shell draws them and calls the same load / refresh / delete actions.
-import { h } from "./shell-dom.mjs?v=1.74.0";
-import { button, surface, segmented } from "./shell-c-ui.mjs?v=1.74.0";
-import { roundsView, playersView, badgeNode, clanNode, tableNode } from "./shell-c-season-views.mjs?v=1.74.0";
+import { h } from "./shell-dom.mjs?v=1.76.0";
+import { button, surface, segmented } from "./shell-c-ui.mjs?v=1.76.0";
+import { roundsView, playersView, badgeNode, clanNode, tableNode } from "./shell-c-season-views.mjs?v=1.76.0";
 
 /** `<details>` whose open state is kept in the shell state (survives every re-render and refresh of the model). */
 function disclosure(ctx, key, defaultOpen, summaryNodes, children, cls = "") {

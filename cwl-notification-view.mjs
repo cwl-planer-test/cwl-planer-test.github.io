@@ -1,4 +1,4 @@
-import {notificationScopeKey,projectCwlNotifications,updateNotificationReadState} from "./cwl-notification-core.mjs?v=1.74.0";
+import {notificationScopeKey,projectCwlNotifications,updateNotificationReadState} from "./cwl-notification-core.mjs?v=1.76.0";
 // Only authorized audit snapshots reach this view. No independent poll, RPC or
 // permission escalation. Read markers contain IDs only, on this device.
 export function createCwlNotificationView({doc=document,context,storage,onOpenAudit}){

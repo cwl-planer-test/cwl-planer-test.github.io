@@ -2,8 +2,8 @@
 // Live CWL part of one war-day card, natively in the shell: scoreboard, enemy town halls, Clash comparison of the lineup,
 // and the day views (open attacks / our team / opponent / plan). Every text and number comes from the existing cwl-live module
 // (`source.live`, model `CWLCloud.live.model`); the shell only renders it and calls the same copy-swaps action as the legacy button.
-import { h, icon, append } from "./shell-dom.mjs?v=1.74.0";
-import { chip, banner, button, iconButton } from "./shell-c-ui.mjs?v=1.74.0";
+import { h, icon, append } from "./shell-dom.mjs?v=1.76.0";
+import { chip, banner, button, iconButton } from "./shell-c-ui.mjs?v=1.76.0";
 /** Append children; null/undefined/false are skipped (native Element.append would write the text "null"). */
 const put = (el, ...kids) => append(el, kids);
 
